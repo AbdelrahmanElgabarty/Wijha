@@ -6374,6 +6374,11 @@ Used the change after reading it. Checked with the hotel cancel tests.
 Date: 2026-12-05
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN-01 (deployment, SCRUM-214)
+Prompt:
+Use an email API.
+How the output was used:
+Added sending through Brevo's HTTPS API when BREVO_API_KEY is set. Checked with unit tests that fake the network; not tried against real Brevo.
 Related Requirement: GEN (deployment, SCRUM-214)
 Prompt:
 Do what is left on the deployment tickets that does not need hosting accounts or secrets.
