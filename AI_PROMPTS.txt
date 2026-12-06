@@ -6393,6 +6393,14 @@ How the output was used:
 Rebased the held branch on the new develop. The branch now adds one "Flights" row to the shared itinerary tabs instead of its own link bar. Review before the pull request added two things test-first: each listed flight links to its details page with the party size, and the search accepts at most 9 passengers like the flights search. The details link was given a full touch target in this module's styles.
 Verification: lint, typecheck and build pass; 1439 of 1441 tests pass, the 2 failures being in the untouched src/lib/api.test.ts on local Node 24. Checked in a browser on the production build against the real backend on a throwaway in-memory database: no-days state, round trip, one way, origin airport error, more than 9 passengers, the link to a flight page, and 375 px in light mode. Not checked in the browser: pagination and the error state with Try again.
 
+Date: 2026-12-05
+Student: Abdelrahman ElGabarty
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: BON-02 (SCRUM-153)
+Prompt:
+Implement SCRUM-153: a favourites page and a reusable heart button for hotels and public itineraries, using the existing favourites API and the theme tokens.
+How the output was used:
+Used the change after reading it, with fixes from an AI review (temporary password, failed list load, background 401). Checked with frontend tests, lint, tsc, build, and in a browser against the real backend with an in-memory MongoDB; the heart was pressed on a temporary page that is not committed.
 ================================================
 Date: 2026-12-05
 Student: Yusuf Eser
