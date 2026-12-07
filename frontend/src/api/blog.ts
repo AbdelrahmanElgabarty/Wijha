@@ -34,6 +34,44 @@ export type PostDetail = Schema<'PostDetailDto'>;
 export type PostComment = Schema<'CommentResponseDto'>;
 export const postDetailPath = (id: string) => `/api/posts/${encodeURIComponent(id)}`;
 
+// BLG-05, BLG-06, BLG-07: likes and comments, used in the browser on the post page.
+
+export type PostLike = Schema<'PostLikeResponseDto'>;
+
+/** Backend limit (backend/src/common/constants.ts, contracts: comment max 500 chars). */
+export const COMMENT_MAX_LENGTH = 500;
+export const COMMENTS_PER_PAGE = 10;
+
+/**
+ * One page of a post's comments, oldest first, read from the public post endpoint so it works for guests too.
+ * A signed-in reader's own hidden comments are included by the backend.
+ */
+export const postCommentsPageKey = (id: string, page: number) =>
+  withQuery(postDetailPath(id), { page, limit: COMMENTS_PER_PAGE });
+
+/** Whether the signed-in reader liked the post, and its like count (the cached post page cannot say). */
+export const postLikeKey = (id: string) => `${postDetailPath(id)}/like`;
+
+export function likePost(id: string): Promise<PostLike> {
+  return api<PostLike>(postLikeKey(id), { method: 'POST' });
+}
+
+export function unlikePost(id: string): Promise<PostLike> {
+  return api<PostLike>(postLikeKey(id), { method: 'DELETE' });
+}
+
+export function addComment(postId: string, body: string): Promise<PostComment> {
+  return api<PostComment>(`${postDetailPath(postId)}/comments`, { method: 'POST', body: { body } });
+}
+
+export function editComment(commentId: string, body: string): Promise<PostComment> {
+  return api<PostComment>(`/api/comments/${encodeURIComponent(commentId)}`, { method: 'PATCH', body: { body } });
+}
+
+export function deleteComment(commentId: string): Promise<void> {
+  return api<void>(`/api/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' });
+}
+
 /** Site link to a post page and to a tag page. */
 export const postHref = (id: string) => `/blog/${encodeURIComponent(id)}`;
 export const tagHref = (tag: string) => `/blog/tag/${encodeURIComponent(tag)}`;

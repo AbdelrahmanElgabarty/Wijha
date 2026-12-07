@@ -6447,6 +6447,19 @@ Make a pull request that changes the README so the frontend deployment works, af
 How the output was used:
 Added the Vercel notes (import not clone, lowercase project name, deploy order, branch to track) to the README. Documentation only; checked against what happened while deploying.
 
+================================================
+Date: 2026-12-07
+Student: Yusuf Eser
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BLG-05, BLG-06, BLG-07, GEN-09 (SCRUM-195, M2: likes, comments and report button)
+
+Prompt:
+Frontend: on the blog post page, signed-in users like a post, comment on it (add, edit, delete) and report it or a comment; guests are sent to login. Acceptance: like toggles; comments add, edit, delete; report opens the report dialog; guests are sent to login. Needs SCRUM-194 (post page) and SCRUM-182 (report dialog), both merged.
+
+How the output was used:
+Backend (blog module, mine): GET /api/posts/:id/like returns { postId, liked, likeCount } for the signed-in reader (same visibility as liking, 401 for guests, 404 for a draft/hidden/unknown post), because the post page is cached for everyone (ISR) and cannot know who liked it; 2 new tests in likes.integration.spec.ts. Regenerated openapi.json and schema.d.ts (only the new operation). Frontend: api/blog.ts (like, unlike, comment add/edit/delete, comment page key); features/blog/engagement with LikeButton (loads the reader's own like state, toggles with POST/DELETE and uses the count the backend returns), PostComments (comments oldest first, 10 per page, read through the public post endpoint so guests see them too and refreshed in the browser; Edit and Delete with confirmation on my own comments, Report on others'; a 409 on edit explains the comment was hidden), CommentBox (non-empty, max 500, counter), ReportButton (opens the shared ReportDialog), useSignInRedirect (guests go to /login and come back), PostEngagement (no "Report post" on my own post). PostView now renders PostEngagement in place of the static counts and comment list; the SCRUM-194 page tests mock the providers and match the new wording.
+Verification: backend lint clean, unit tests 1342/1342, blog and pagination e2e 471/471. Frontend typecheck and lint clean; 11 new tests; full suite 1489/1491, the 2 failures are the known src/lib/api.test.ts download tests (jsdom Blob without text() on Node 26), in a file this branch does not change. Not checked: the page in a browser; the student skipped it and Vercel previews in CI will show display problems.
+================================================
 Student: Yassin Yahya
 Tool: Claude Code (Claude Sonnet 5.5)
 Related Requirement: ITN-28 (SCRUM-192)

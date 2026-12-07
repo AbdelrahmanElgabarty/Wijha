@@ -2,7 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { describePost } from '@/features/blog/describePost';
 
-vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND'); } }));
+vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND'); }, useRouter: () => ({ push: vi.fn() }) }));
+// The like, comment and report parts (SCRUM-195) are client components; here the reader is a guest.
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+vi.mock('@/components/ConfirmProvider', () => ({ useConfirm: () => vi.fn() }));
 
 const page = await import('./page');
 const { default: PostPage, generateMetadata, generateStaticParams, revalidate } = page;
@@ -49,10 +53,11 @@ describe('/blog/[slug] (BLG-02)', () => {
     expect(tags.getByRole('link', { name: '#road trip' })).toHaveAttribute('href', '/blog/tag/road%20trip');
     expect(screen.getAllByRole('img')).toHaveLength(2);
     expect(screen.getByRole('img', { name: 'Image 1 of 2 from "Three days in Cairo"' })).toHaveAttribute('src', '/uploads/posts/i1.jpg');
-    expect(screen.getByText('1 like · 12 comments')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Like · 1 like/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Comments (12)' })).toBeInTheDocument();
     expect(screen.getByText('Great tips!')).toBeInTheDocument();
-    expect(screen.getByText('Showing the first 1 of 12 comments.')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Pagination' })).toHaveTextContent('Page 1 of 2');
+    expect(screen.getByRole('link', { name: 'Log in to comment' })).toHaveAttribute('href', '/login?returnTo=%2Fblog%2Fp1');
   });
 
   it('says when there are no comments yet and shows no gallery without images', async () => {

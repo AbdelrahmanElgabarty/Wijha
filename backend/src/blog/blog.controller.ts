@@ -159,6 +159,21 @@ export class BlogController {
     return this.blogService.findOne(id, request.user, query);
   }
 
+  @Get(':id/like')
+  @ApiOperation({
+    summary: 'Have I liked this post? (BLG-06)',
+    description: 'For the signed-in reader: whether they liked the post, and its current like count. The public post page is cached for everyone, so the page reads this in the browser.',
+  })
+  @ApiOkResponse({ type: PostLikeResponseDto })
+  @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in' })
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Unknown, unpublished, or hidden post' })
+  likeStatus(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<PostLikeResponseDto> {
+    return this.blogService.likeStatus(id, user);
+  }
+
   @Post(':id/like')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Like a published post (BLG-06)' })
