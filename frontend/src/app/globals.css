@@ -2197,3 +2197,14 @@ textarea.field-input {
 .favourite-unavailable p {
   margin: 0;
 }
+/* N24: the home page's next steps */
+.home-actions {
+  margin-block: var(--space-4) var(--space-8);
+}
+.home-signup {
+  max-width: 40rem;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}

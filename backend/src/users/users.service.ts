@@ -21,6 +21,9 @@ export interface CreateUserInput {
 }
 
 /** Data access for users. Hashing and registration rules live in AuthService; this only reads and writes. */
+/** m10: the name every self-deleted account gets, so their published posts name no one. */
+export const DELETED_USER_NAME = 'Deleted user';
+
 @Injectable()
 export class UsersService {
   constructor(@InjectModel(User.name) private readonly userModel: Model<UserDocument>) {}
@@ -149,20 +152,28 @@ export class UsersService {
   }
 
   /**
-   * ACC-12: ids of every DEACTIVATED user, so other modules can leave their content out of a database
-   * filter (`authorId: { $nin: ids }`) and keep pagination totals correct. Reversible: a reactivated user is no
-   * longer returned. The collection is small and `status` is not indexed, so this is a scan of users.
+   * ACC-12: ids of the DEACTIVATED users whose content must stay hidden, so other modules can leave it out of a
+   * database filter (`authorId: { $nin: ids }`) and keep pagination totals correct. m10: an account deleted with
+   * its name and email anonymised (`anonymizedAt`) is not returned: its published posts stay up as "Deleted user".
+   * The collection is small and `status` is not indexed, so this is a scan of users.
    */
   async findDeactivatedIds(): Promise<Types.ObjectId[]> {
-    const rows = await this.userModel.find({ status: AccountStatus.DEACTIVATED }).select('_id').lean().exec();
+    const rows = await this.userModel
+      .find({ status: AccountStatus.DEACTIVATED, anonymizedAt: { $exists: false } })
+      .select('_id')
+      .lean()
+      .exec();
     return rows.map((row) => row._id as Types.ObjectId);
   }
 
-  /** ACC-12: true only for an existing user whose status is DEACTIVATED (unknown or malformed ids are false). */
+  /**
+   * ACC-12: true only for an existing DEACTIVATED user whose content must stay hidden (unknown or malformed ids are
+   * false). m10: an anonymised deleted account is false, like in `findDeactivatedIds`.
+   */
   async isDeactivated(id: string): Promise<boolean> {
     if (!Types.ObjectId.isValid(id)) return false;
-    const user = await this.userModel.findById(id).select('status').lean().exec();
-    return user?.status === AccountStatus.DEACTIVATED;
+    const user = await this.userModel.findById(id).select('status anonymizedAt').lean().exec();
+    return user?.status === AccountStatus.DEACTIVATED && !user.anonymizedAt;
   }
 
   /**
@@ -183,11 +194,25 @@ export class UsersService {
   /**
    * ACC-12: ONE conditional update, ACTIVE -> DEACTIVATED, filtered on the id AND the current status (no
    * read-then-write). Returns false when the user was not ACTIVE any more (e.g. a parallel call won).
+   * m10 (Ahmed's decision): the same update anonymises the account. The name becomes "Deleted user", the email a
+   * placeholder that can never receive mail (`.invalid`), so the real address can register again, and the phone
+   * number is removed. Published posts stay up under "Deleted user".
    */
-  async deactivate(id: string): Promise<boolean> {
+  async deactivate(id: string, now = new Date()): Promise<boolean> {
     if (!Types.ObjectId.isValid(id)) return false;
     const result = await this.userModel
-      .updateOne({ _id: id, status: AccountStatus.ACTIVE }, { $set: { status: AccountStatus.DEACTIVATED } })
+      .updateOne(
+        { _id: id, status: AccountStatus.ACTIVE },
+        {
+          $set: {
+            status: AccountStatus.DEACTIVATED,
+            name: DELETED_USER_NAME,
+            email: `deleted-${id}@deleted.invalid`,
+            anonymizedAt: now,
+          },
+          $unset: { phone: 1 },
+        },
+      )
       .exec();
     return result.modifiedCount === 1;
   }

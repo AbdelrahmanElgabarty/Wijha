@@ -56,6 +56,12 @@ export class User {
   @Prop({ default: PLATFORM_CURRENCY })
   preferredCurrency: string;
 
+  // m10: set when the user deleted their own account (ACC-12). The name became "Deleted user" and the email a placeholder,
+  // so their published posts can stay up without naming them and the address is free to register again. Accounts
+  // deactivated before this existed have no marker and keep their real name, so their content stays hidden.
+  @Prop({ type: Date })
+  anonymizedAt?: Date;
+
   // Optional contact number (ACC-09), stored normalized: optional "+" and 7 to 15 digits. Absent when never set or removed.
   @Prop({ type: String })
   phone?: string;

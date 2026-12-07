@@ -883,7 +883,7 @@
             "cookie": []
           }
         ],
-        "summary": "Deactivate your own account (ACC-12). Needs { \"confirm\": true }. Blocked while you have an upcoming CONFIRMED flight or hotel booking. Clears the auth cookies; the account can no longer log in. Nothing is deleted.",
+        "summary": "Deactivate your own account (ACC-12). Needs { \"confirm\": true }. Blocked while you have an upcoming CONFIRMED flight or hotel booking. Clears the auth cookies; the account can no longer log in. The account is anonymised in the same update: its name becomes \"Deleted user\", its email a placeholder (so the address can register again) and its phone number is removed. Published posts stay up under \"Deleted user\"; bookings, itineraries and other records stay in the database.",
         "tags": [
           "users"
         ]
