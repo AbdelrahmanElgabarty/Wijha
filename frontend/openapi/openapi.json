@@ -22031,6 +22031,7 @@
           },
           "fromDayNumber": {
             "type": "number",
+            "minimum": 1,
             "example": 1,
             "description": "The day where the city stay starts (the same `fromDayNumber` as GET /api/itineraries/:id/hotels). The stay dates are taken from the itinerary."
           }
