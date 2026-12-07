@@ -66,17 +66,31 @@ function readCardOptions(): StripeCardElementOptions {
  */
 export function Checkout({ type, bookingId }: CheckoutProps) {
   const stripePromise = getStripe();
+  // The page's one h1 is shown in every state (loading, expired, errors), not only once the booking has loaded.
+  const header = (
+    <PageHeader
+      title="Checkout"
+      description={type === 'flight' ? 'Read the policies, then pay to confirm your flight.' : 'Read the policies, then pay to confirm your stay.'}
+    />
+  );
   if (!stripePromise) {
+    // NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (a pk_test_ key) is missing from this build. Travellers see a plain message.
     return (
-      <Alert variant="error" hint="Ask the team to set NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY (a pk_test_ key) for the frontend.">
-        Card payments are not set up yet.
-      </Alert>
+      <>
+        {header}
+        <Alert variant="error" hint="Please try again later. Nothing was charged.">
+          Card payments are unavailable right now.
+        </Alert>
+      </>
     );
   }
   return (
-    <Elements stripe={stripePromise}>
-      <CheckoutBody type={type} bookingId={bookingId} />
-    </Elements>
+    <>
+      {header}
+      <Elements stripe={stripePromise}>
+        <CheckoutBody type={type} bookingId={bookingId} />
+      </Elements>
+    </>
   );
 }
 
@@ -256,11 +270,6 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
 
   return (
     <div className="checkout">
-      <PageHeader
-        title="Checkout"
-        description={type === 'flight' ? 'Read the policies, then pay to confirm your flight.' : 'Read the policies, then pay to confirm your stay.'}
-      />
-
       <Card title="Amount due">
         <p>
           Total: <strong>{amount}</strong>

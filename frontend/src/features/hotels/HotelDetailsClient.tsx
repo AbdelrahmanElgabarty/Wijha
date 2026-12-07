@@ -11,6 +11,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { toFriendlyError } from '@/lib/apiError';
+import { useCityNames } from '@/features/itineraries/useCities';
+import { useCountries } from '@/features/itineraries/useCountries';
 import { HotelReviews } from './HotelReviews';
 import { HotelRoomSelection } from './HotelRoomSelection';
 import { addDaysUtc, hotelStars, isRealCalendarDate, stayDateError, todayUtc } from './hotelDetails';
@@ -31,6 +33,8 @@ function amenityLabel(value: string): string {
 
 export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: HotelDetailsClientProps) {
   const dateId = useId();
+  const cityName = useCityNames();
+  const { nameOf: countryName } = useCountries();
   const dateError = stayDateError(checkIn, checkOut);
   const validStay = Boolean(checkIn && checkOut && !dateError);
   const detail = useApi<HotelDetails>(
@@ -89,7 +93,7 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
             <div className={styles.overviewHeading}>
               <div>
                 <h2 id="hotel-overview-title">About this hotel</h2>
-                <p className={styles.location}>{hotel.cityId} · {hotel.countryCode}</p>
+                <p className={styles.location}>{cityName(hotel.cityId)}, {countryName(hotel.countryCode)}</p>
               </div>
               <p className={styles.hotelStars} aria-label={`${hotel.starRating} out of 5 hotel stars`}>
                 <span aria-hidden="true">{hotelStars(hotel.starRating)}</span>

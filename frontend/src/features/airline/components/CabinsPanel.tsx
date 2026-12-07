@@ -34,7 +34,7 @@ export function CabinsPanel({ flightId, currency, editable }: { flightId: string
   }
   return (
     <>
-      <DataTable caption="cabins" columns={columns} rows={cabins} rowKey={(c) => c.id} isLoading={list.isLoading} error={list.error} emptyTitle="No cabins yet. Add one so passengers can book this flight." onRetry={() => void list.mutate()} />
+      <DataTable caption="seats, prices and bags per cabin" columns={columns} rows={cabins} rowKey={(c) => c.id} isLoading={list.isLoading} error={list.error} emptyTitle="No cabins yet. Add one so passengers can book this flight." onRetry={() => void list.mutate()} />
       {editable && cabins.length < 4 && !list.isLoading && !list.error ? (
         <button type="button" className="btn btn-primary" onClick={() => setMode('add')}>
           Add a cabin

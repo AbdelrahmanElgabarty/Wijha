@@ -7,6 +7,8 @@ import { cancelFlight } from '../api';
 import { FlightManage } from './FlightManage';
 
 vi.mock('../api', async (original) => ({ ...(await original<typeof import('../api')>()), cancelFlight: vi.fn() }));
+const auth = vi.hoisted(() => ({ user: { id: 'u1', role: 'AIRLINE_MODERATOR', airlineId: 'a1' } }));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => auth }));
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock('@/components/ConfirmProvider', () => ({
   useConfirm: () => async (options: { onConfirm?: () => Promise<void> }) => {
@@ -16,8 +18,9 @@ vi.mock('@/components/ConfirmProvider', () => ({
 }));
 
 let status = 'SCHEDULED';
+let airlineId = 'a1';
 const flightJson = () => ({
-  id: 'f1', flightNumber: 'MS777', status, currency: 'USD',
+  id: 'f1', flightNumber: 'MS777', status, currency: 'USD', airline: { id: airlineId, name: 'Nile Air', code: 'MS' },
   departureAirport: { iataCode: 'CAI', name: 'Cairo', timeZone: 'Africa/Cairo' },
   arrivalAirport: { iataCode: 'JFK', name: 'JFK', timeZone: 'America/New_York' },
   departureAt: '2026-12-01T12:30:00.000Z', departureLocal: '2026-12-01T14:30:00+02:00',
@@ -27,6 +30,7 @@ const flightJson = () => ({
 
 beforeEach(() => {
   status = 'SCHEDULED';
+  airlineId = 'a1';
   vi.stubGlobal('fetch', vi.fn((url: string) => {
     const body = url.includes('/cabins') ? { items: [], page: 1, limit: 50, total: 0, totalPages: 0 } : url.includes('/airports') ? { items: [], page: 1, limit: 50, total: 0, totalPages: 0 } : flightJson();
     return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
@@ -34,6 +38,18 @@ beforeEach(() => {
 });
 
 describe('FlightManage (FLT-06)', () => {
+  it("shows another airline's flight as not found, without its header or cabins", async () => {
+    airlineId = 'other';
+    render(
+      <SWRConfig value={{ ...swrDefaults, provider: () => new Map() }}>
+        <FlightManage flightId="f1" />
+      </SWRConfig>,
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Flight not found' })).toBeInTheDocument();
+    expect(screen.queryByText(/MS777/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Your flights' })).toHaveAttribute('href', '/airline/flights');
+  });
+
   it('still shows the refund summary after the refetch turns the flight CANCELLED', async () => {
     vi.mocked(cancelFlight).mockImplementation(async () => {
       status = 'CANCELLED';

@@ -8,7 +8,7 @@ const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 const toast = { success: vi.fn(), error: vi.fn() };
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => toast }));
-let auth: { user: { role: string; mustChangePassword?: boolean } | null; loading: boolean };
+let auth: { user: { id?: string; role: string; mustChangePassword?: boolean } | null; loading: boolean };
 vi.mock('@/components/AuthProvider', () => ({ useAuth: () => auth }));
 
 const fetchMock = vi.fn();
@@ -40,6 +40,12 @@ describe('CloneButton (ITN-21)', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/itineraries/p1/clone');
     expect(fetchMock.mock.calls[0][1].method).toBe('POST');
     expect(toast.success).toHaveBeenCalledWith('Copied to your itineraries. Your copy is private.');
+  });
+
+  it('is not offered to the author of the itinerary', () => {
+    auth = { user: { id: 'author1', role: 'USER' }, loading: false };
+    mountWithProviders(<CloneButton id="p1" authorId="author1" />);
+    expect(screen.queryByRole('button', { name: 'Clone to my itineraries' })).not.toBeInTheDocument();
   });
 
   it('cannot copy twice by clicking again while leaving', async () => {

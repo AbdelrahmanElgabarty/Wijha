@@ -312,32 +312,42 @@ export function FlightBookingWizard({
     );
   }
 
+  // The early states below still get the page's one h1, like the full wizard.
+  const errorHeader = <PageHeader title="Book your flight" />;
+
   if (!flight && notFound) {
     return (
-      <EmptyState
-        title="Flight not found"
-        description="This flight may have been removed, or the link is wrong. Search again to find another flight."
-        action={{ label: 'Search flights', href: '/flights' }}
-      />
+      <>
+        {errorHeader}
+        <EmptyState
+          title="Flight not found"
+          description="This flight may have been removed, or the link is wrong. Search again to find another flight."
+          action={{ label: 'Search flights', href: '/flights' }}
+        />
+      </>
     );
   }
 
   if (!flight) {
     return (
-      <Alert
-        variant="error"
-        title="We couldn’t load this flight"
-        hint={friendly?.hint}
-        onRetry={friendly?.retryable ? () => void detail.mutate() : undefined}
-      >
-        {friendly?.message ?? 'Please try again.'}
-      </Alert>
+      <>
+        {errorHeader}
+        <Alert
+          variant="error"
+          title="We couldn’t load this flight"
+          hint={friendly?.hint}
+          onRetry={friendly?.retryable ? () => void detail.mutate() : undefined}
+        >
+          {friendly?.message ?? 'Please try again.'}
+        </Alert>
+      </>
     );
   }
 
   if (!cabinClass || !outboundCabin) {
     return (
       <>
+        {errorHeader}
         <Alert variant="error" title="This booking link is incomplete" hint="Choose a cabin on the flight page first.">
           <p>The booking wizard needs a flight and a cabin.</p>
         </Alert>
@@ -360,20 +370,24 @@ export function FlightBookingWizard({
 
   if (roundTrip && !returnFlight) {
     return (
-      <Alert
-        variant="error"
-        title="We couldn’t load the return flight"
-        hint={returnFriendly?.hint}
-        onRetry={returnFriendly?.retryable ? () => void returnDetail.mutate() : undefined}
-      >
-        {returnFriendly?.message ?? 'Please try again.'}
-      </Alert>
+      <>
+        {errorHeader}
+        <Alert
+          variant="error"
+          title="We couldn’t load the return flight"
+          hint={returnFriendly?.hint}
+          onRetry={returnFriendly?.retryable ? () => void returnDetail.mutate() : undefined}
+        >
+          {returnFriendly?.message ?? 'Please try again.'}
+        </Alert>
+      </>
     );
   }
 
   if (roundTrip && !returnCabin) {
     return (
       <>
+        {errorHeader}
         <Alert variant="error" title="This booking link is incomplete" hint="Choose a return cabin on the flight page first.">
           <p>The return leg of this trip is missing its cabin.</p>
         </Alert>

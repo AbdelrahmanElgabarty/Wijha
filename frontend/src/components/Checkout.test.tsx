@@ -343,8 +343,15 @@ describe('Checkout (PAY-01 / PAY-02)', () => {
   it('explains when no Stripe key is set, and shows no form', () => {
     getStripe.mockReturnValue(null);
     renderCheckout();
-    expect(screen.getByText('Card payments are not set up yet.')).toBeInTheDocument();
+    expect(screen.getByText('Card payments are unavailable right now.')).toBeInTheDocument();
+    expect(screen.queryByText(/NEXT_PUBLIC_STRIPE/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps the Checkout heading while the booking loads', () => {
+    renderCheckout();
+    expect(screen.getByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument();
   });
 
   it('shows an error with a retry when the booking cannot be loaded', async () => {
