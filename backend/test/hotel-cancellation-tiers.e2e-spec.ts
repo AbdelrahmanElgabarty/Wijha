@@ -132,6 +132,19 @@ describe('HTL-10 hotel cancellation tiers (e2e)', () => {
       expect(await stored(hotelA)).toEqual([tier(9, 10)]);
     });
 
+    it('m5: 400 when cancelling later would refund more, naming the tier; equal percents are fine', async () => {
+      await put(hotelA, modA, { cancellationTiers: [tier(9, 10)] }).expect(200);
+      const res = await put(hotelA, modA, { cancellationTiers: [tier(3, 90), tier(14, 10)] }).expect(400);
+      expect(res.body.details).toEqual([
+        {
+          field: 'cancellationTiers.0.refundPercent',
+          message: 'refundPercent 90 at 3 days is higher than 10 at 14 days; cancelling later must not refund more',
+        },
+      ]);
+      expect(await stored(hotelA)).toEqual([tier(9, 10)]);
+      await put(hotelA, modA, { cancellationTiers: [tier(14, 50), tier(3, 50), tier(30, 100)] }).expect(200);
+    });
+
     it.each([
       ['a negative threshold', [tier(-1, 50)]],
       ['a threshold over 365', [tier(366, 50)]],

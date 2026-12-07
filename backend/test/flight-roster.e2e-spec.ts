@@ -174,7 +174,7 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
       await http()
         .post('/api/airlines')
         .set('Cookie', admin)
-        .send({ name: 'Airline A', code: 'AA' })
+        .send({ name: 'Airline A', code: 'MS' })
         .expect(201)
     ).body;
     otherAirline = (
@@ -427,6 +427,11 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
           passenger('Omar "Ozzy" Hassan'),
           passenger('=HYPERLINK("http://evil")', 'CHILD'),
         ],
+        // N12: Sara chose 12A on this flight; Omar chose 3C on another flight only, so his seat here is empty.
+        seatSelections: [
+          { flightId: new Types.ObjectId(flightId), passengerIndex: 0, seat: '12A' },
+          { flightId: new Types.ObjectId(), passengerIndex: 1, seat: '3C' },
+        ],
       });
       await seedBooking(flightId, {
         bookingReference: 'FLT-LEGACYLEGACY',
@@ -454,19 +459,19 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
       );
       const lines = res.text.split('\r\n').filter((l) => l !== '');
       expect(lines[0]).toBe(
-        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seats',
+        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seat',
       );
       expect(lines).toContain(
-        'FLT-AAAAAAAAAAAA,CONFIRMED,"Hassan, Sara",ADULT,ECONOMY,3',
+        'FLT-AAAAAAAAAAAA,CONFIRMED,"Hassan, Sara",ADULT,ECONOMY,12A',
       );
       expect(lines).toContain(
-        'FLT-AAAAAAAAAAAA,CONFIRMED,"Omar ""Ozzy"" Hassan",ADULT,ECONOMY,3',
+        'FLT-AAAAAAAAAAAA,CONFIRMED,"Omar ""Ozzy"" Hassan",ADULT,ECONOMY,',
       );
       // A value a spreadsheet would run as a formula is neutralised.
       const formula = lines.find((l) => l.includes('HYPERLINK'))!;
       expect(formula).toContain(`"'=HYPERLINK(""http://evil"")"`);
       // A legacy booking keeps a row with an empty name.
-      expect(lines).toContain('FLT-LEGACYLEGACY,COMPLETED,,,ECONOMY,1');
+      expect(lines).toContain('FLT-LEGACYLEGACY,COMPLETED,,,ECONOMY,');
       expect(res.text).not.toContain('Cancelled Person');
       expect(res.text).not.toContain('Unpaid Person');
       expect(res.text).not.toContain('SECRET-PASSPORT');
@@ -480,7 +485,7 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
         .buffer(true)
         .expect(200);
       expect(res.text.trim()).toBe(
-        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seats',
+        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seat',
       );
     });
   });

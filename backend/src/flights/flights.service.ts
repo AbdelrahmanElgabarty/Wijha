@@ -149,6 +149,14 @@ export class FlightsService {
     ]);
 
     const errors: FieldError[] = [];
+    // m3: the airline's code starts every one of its flight numbers (the airline profile says so).
+    const code = airline.code.toUpperCase();
+    if (!dto.flightNumber.startsWith(code) || !/^\d{1,4}$/.test(dto.flightNumber.slice(code.length))) {
+      errors.push({
+        field: 'flightNumber',
+        message: `flightNumber must be this airline's code ${code} followed by 1-4 digits (e.g. ${code}123)`,
+      });
+    }
     if (!departure) {
       errors.push({
         field: 'departureAirport',

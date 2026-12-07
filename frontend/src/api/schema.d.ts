@@ -1312,7 +1312,7 @@ export interface paths {
         };
         /**
          * Download the passenger list of your own flight as CSV - FLT-29
-         * @description text/csv with a header row (bookingReference, bookingStatus, passengerName, passengerType, cabinClass, seats), one row per passenger of every CONFIRMED or COMPLETED booking. Values are quoted where needed, and a value starting with = + - or @ is prefixed so a spreadsheet cannot run it as a formula. Passport/ID numbers and dates of birth are not exported.
+         * @description text/csv with a header row (bookingReference, bookingStatus, passengerName, passengerType, cabinClass, seat), one row per passenger of every CONFIRMED or COMPLETED booking; seat is the seat number the passenger chose on this flight, empty when none was chosen. Values are quoted where needed, and a value starting with = + - or @ is prefixed so a spreadsheet cannot run it as a formula. Passport/ID numbers and dates of birth are not exported.
          */
         get: operations["FlightsController_exportPassengers"];
         put?: never;
@@ -1396,7 +1396,7 @@ export interface paths {
         };
         /**
          * Get a flight booking for its owner - FLT-21/FLT-23
-         * @description Returns flight, passenger, baggage and payable-total details for the booking owner. While the booking waits for payment this is the pending summary and the total is read from the same getPayable amount used by Payments. After payment it returns the confirmed booking with its unique booking reference, status CONFIRMED, null hold expiry, every one-way or round-trip segment, and the latest refund read through PAY-03's getLatestForBooking (null when none was issued). Passport/identity-document numbers, Stripe ids and payment credentials are never included.
+         * @description Returns flight, passenger, baggage and payable-total details for the booking owner. While the booking waits for payment this is the pending summary and the total is read from the same getPayable amount used by Payments. After payment it returns the confirmed booking with its unique booking reference, status CONFIRMED, null hold expiry, every one-way or round-trip segment, and the latest refund read through PAY-03's getLatestForBooking (null when none was issued). A completed, cancelled or expired booking is returned the same way with its status and refund. Passport/identity-document numbers, Stripe ids and payment credentials are never included.
          */
         get: operations["FlightBookingsController_getSummary"];
         put?: never;
@@ -3825,7 +3825,7 @@ export interface components {
         };
         UpdateHotelPoliciesDto: {
             /**
-             * @description The full list of tiers (replaces the stored list). [] = no refunds. No two tiers may share a daysBeforeThreshold.
+             * @description The full list of tiers (replaces the stored list). [] = no refunds. No two tiers may share a daysBeforeThreshold, and a tier with a smaller threshold (a later cancellation) may not have a higher refundPercent.
              * @example [
              *       {
              *         "daysBeforeThreshold": 14,
@@ -3975,7 +3975,7 @@ export interface components {
              */
             startDate: string;
             /**
-             * @description Check-out day, YYYY-MM-DD, must be after startDate. The night of endDate itself is NOT included (the range is [startDate, endDate)).
+             * @description Check-out day, YYYY-MM-DD, must be after startDate and after today (UTC). The night of endDate itself is NOT included (the range is [startDate, endDate)).
              * @example 2026-12-15
              */
             endDate: string;
@@ -4099,7 +4099,7 @@ export interface components {
         };
         SetCancellationPolicyDto: {
             /**
-             * @description The full list of tiers (replaces the stored list). [] = no refunds. No two tiers may share a daysBeforeThreshold.
+             * @description The full list of tiers (replaces the stored list). [] = no refunds. No two tiers may share a daysBeforeThreshold, and a tier with a smaller threshold (a later cancellation) may not have a higher refundPercent.
              * @example [
              *       {
              *         "daysBeforeThreshold": 14,
@@ -4389,7 +4389,7 @@ export interface components {
         };
         CreateFlightDto: {
             /**
-             * @description 2-3 letters/digits for the airline, then 1-4 digits.
+             * @description The moderator's airline code (2-3 letters/digits), then 1-4 digits. Another airline's code is a 400.
              * @example MS777
              */
             flightNumber: string;
@@ -4728,7 +4728,7 @@ export interface components {
             bookingReference?: string;
             /** @description Seats the traveler chose (FLT-28), at most one per passenger per flight. Absent until a seat is chosen. */
             seatSelections?: components["schemas"]["SeatSelectionDto"][];
-            /** @description Latest refund for this booking, read through RefundsService.getLatestForBooking; null when no refund was issued. Present only on a confirmed booking. */
+            /** @description Latest refund for this booking, read through RefundsService.getLatestForBooking; null when no refund was issued. Present on every booking that is no longer pending payment. */
             refund?: components["schemas"]["FlightBookingRefundDto"] | null;
         };
         ChangeFlightBookingDto: {
@@ -11554,7 +11554,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description The booking is neither pending payment nor confirmed (for example expired or cancelled) */
+            /** @description The booking changed status while it was being read; read it again */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -81,7 +81,7 @@ export function CreateFlightForm() {
         <TextField
           label="Flight number"
           name="flightNumber"
-          hint="For example MS777."
+          hint="Your airline's code followed by 1-4 digits, for example MS777."
           required
           value={values.flightNumber}
           onChange={(event) => set('flightNumber')(event.target.value)}

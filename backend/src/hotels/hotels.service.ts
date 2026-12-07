@@ -142,7 +142,7 @@ export class HotelsService {
     };
   }
 
-  private assertUniqueThresholds(tiers: Array<{ daysBeforeThreshold: number }>): void {
+  private assertUniqueThresholds(tiers: Array<{ daysBeforeThreshold: number; refundPercent: number }>): void {
     const seen = new Set<number>();
     const details: Array<{ field: string; message: string }> = [];
     tiers.forEach((tier, index) => {
@@ -153,6 +153,21 @@ export class HotelsService {
         });
       }
       seen.add(tier.daysBeforeThreshold);
+    });
+    // m5: cancelling later must never refund more. Ordered from the earliest cancellation (largest threshold)
+    // to the latest, each tier's refundPercent must not be higher than the one before it. Checked only when the
+    // thresholds are unique, so a repeated threshold is reported on its own.
+    const ordered = tiers
+      .map((tier, index) => ({ ...tier, index }))
+      .sort((a, b) => b.daysBeforeThreshold - a.daysBeforeThreshold);
+    if (details.length === 0) ordered.forEach((tier, position) => {
+      const earlier = ordered[position - 1];
+      if (earlier && tier.refundPercent > earlier.refundPercent) {
+        details.push({
+          field: `cancellationTiers.${tier.index}.refundPercent`,
+          message: `refundPercent ${tier.refundPercent} at ${tier.daysBeforeThreshold} days is higher than ${earlier.refundPercent} at ${earlier.daysBeforeThreshold} days; cancelling later must not refund more`,
+        });
+      }
     });
     if (details.length > 0) throw new BadRequestException({ message: 'Validation failed', details });
   }

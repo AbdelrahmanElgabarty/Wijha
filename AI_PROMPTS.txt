@@ -6542,3 +6542,14 @@ Fix the docs and scaffolding nits from the full test of develop: the /examples p
 How the output was used:
 /examples: the layout already calls notFound() in production, but the root loading.tsx starts streaming first, so the status stays 200 (documented Next.js behaviour). A production-only beforeFiles rewrite in next.config.ts now sends /examples to a missing path, which answers a real 404 before any page code runs. Added UPLOAD_STORAGE_ROOT to .env.example. The warning was traced with --trace-warnings to supertest starting the server itself while 10-12 parallel requests waited (lockout and reports race tests); those two specs now listen once up front. Removed app/hotel/[section] and HotelSectionPlaceholder, whose three sections all have real routes.
 Verification: full backend e2e on develop before the change 82/82 suites, 2142 tests; the two changed specs 39/39 with no warning. Frontend vitest 1559 passed (one test updated, one added), tsc and eslint clean. next build plus next start: /examples, /examples/theme, /examples/server-fetch and /hotel/whatever answer 404.
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: FLT and HTL (full develop test report, items m2, m3, m5, N7, N12)
+Prompt:
+Fix the flights, airlines and hotels items from the full test of develop: a cancelled or expired flight booking cannot be opened (409), a flight number is not tied to the airline's code, cancellation tiers can refund more for a later cancellation, hotel availability can be set for a range that already ended, and the passenger CSV lists a seat count instead of seat numbers. Re-check each on current develop first.
+How the output was used:
+GET /api/flight-bookings/{id} now returns every status of the owner's booking with its refund; 409 only for a status change during the read. Flight creation checks that the number starts with the airline's code. Airline and hotel tiers must not refund more for a smaller threshold. Adding an availability range, or moving its end, to today or earlier is a 400. The CSV's seat column holds each passenger's chosen seat on that flight. Test fixtures whose airline code did not match their flight numbers, and hotel fixtures with 2026/2027 dates, were updated. Snapshot patched.
+Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1353 tests (the 11 failures of the first run were a fixture airline code, fixed and the flights specs re-run 72/72); tsc and eslint clean. Frontend vitest 1561/1561, tsc and eslint clean. Not checked in a browser.

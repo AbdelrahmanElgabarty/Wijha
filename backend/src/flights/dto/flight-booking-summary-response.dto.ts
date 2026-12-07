@@ -115,7 +115,7 @@ export class FlightBookingSummaryResponseDto {
     type: FlightBookingRefundDto,
     nullable: true,
     description:
-      'Latest refund for this booking, read through RefundsService.getLatestForBooking; null when no refund was issued. Present only on a confirmed booking.',
+      'Latest refund for this booking, read through RefundsService.getLatestForBooking; null when no refund was issued. Present on every booking that is no longer pending payment.',
   })
   refund?: FlightBookingRefundDto | null;
 }

@@ -117,7 +117,7 @@ describe('flights (FLT-03) over HTTP (e2e)', () => {
       await http()
         .post('/api/airlines')
         .set('Cookie', admin)
-        .send({ name: 'Airline A', code: 'AA' })
+        .send({ name: 'Airline A', code: 'MS' })
         .expect(201)
     ).body;
     airlineB = (
@@ -191,6 +191,29 @@ describe('flights (FLT-03) over HTTP (e2e)', () => {
         departureAirport: 'CAI',
         arrivalAirport: 'JFK',
       });
+    });
+
+    it("m3: the flight number must start with the airline's own code", async () => {
+      for (const flightNumber of ['XX999', 'BB777', 'MSX77']) {
+        const res = await http()
+          .post('/api/flights')
+          .set('Cookie', modOfA)
+          .send({ ...valid(), flightNumber })
+          .expect(400);
+        expect(res.body.details).toEqual([
+          {
+            field: 'flightNumber',
+            message: "flightNumber must be this airline's code MS followed by 1-4 digits (e.g. MS123)",
+          },
+        ]);
+      }
+      expect(await connection.collection('flights').countDocuments()).toBe(0);
+      // Airline B's moderator may use its own code.
+      await http()
+        .post('/api/flights')
+        .set('Cookie', modOfB)
+        .send({ ...valid(), flightNumber: 'BB777' })
+        .expect(201);
     });
 
     it('the airline comes from the login: an airlineId in the body is rejected, not obeyed', async () => {
@@ -317,7 +340,7 @@ describe('flights (FLT-03) over HTTP (e2e)', () => {
       await http()
         .post('/api/flights')
         .set('Cookie', modOfB)
-        .send(valid())
+        .send({ ...valid(), flightNumber: 'BB777' })
         .expect(201);
     });
 
@@ -325,7 +348,7 @@ describe('flights (FLT-03) over HTTP (e2e)', () => {
       const res = await http()
         .post('/api/flights')
         .set('Cookie', modOfB)
-        .send(valid())
+        .send({ ...valid(), flightNumber: 'BB777' })
         .expect(201);
       expect(res.body.airlineId).toBe(airlineB.id);
     });

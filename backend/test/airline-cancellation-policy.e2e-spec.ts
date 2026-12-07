@@ -249,6 +249,22 @@ describe('airline cancellation policy (FLT-09) over HTTP (e2e)', () => {
     expect((await stored(airlineA.id)).cancellationTiers).toBeUndefined();
   });
 
+  it('m5: rejects tiers where cancelling later refunds more, naming the tier', async () => {
+    const res = await put(airlineA.id, modOfA, {
+      cancellationTiers: [
+        { daysBeforeThreshold: 14, refundPercent: 10 },
+        { daysBeforeThreshold: 3, refundPercent: 90 },
+      ],
+    }).expect(400);
+    expect(res.body.details).toEqual([
+      {
+        field: 'cancellationTiers.1.refundPercent',
+        message: 'refundPercent 90 at 3 days is higher than 10 at 14 days; cancelling later must not refund more',
+      },
+    ]);
+    expect((await stored(airlineA.id)).cancellationTiers).toBeUndefined();
+  });
+
   it('rejects a missing or non-array list, more than 20 tiers, and unknown body fields', async () => {
     await put(airlineA.id, modOfA, {}).expect(400);
     await put(airlineA.id, modOfA, { cancellationTiers: 'none' }).expect(400);

@@ -108,23 +108,23 @@ describe('HTL-04 room availability ranges (e2e)', () => {
   });
 
   it('moderator defines a range for their own room', async () => {
-    const res = await addRange(hotelA, roomA1, modA, { startDate: '2026-12-01', endDate: '2026-12-10' }).expect(201);
-    expect(res.body).toMatchObject({ roomId: roomA1, hotelId: hotelA, startDate: '2026-12-01', endDate: '2026-12-10' });
+    const res = await addRange(hotelA, roomA1, modA, { startDate: '2096-12-01', endDate: '2096-12-10' }).expect(201);
+    expect(res.body).toMatchObject({ roomId: roomA1, hotelId: hotelA, startDate: '2096-12-01', endDate: '2096-12-10' });
     expect(typeof res.body.id).toBe('string');
 
     const stored = await connection.collection('rooms').findOne({ _id: new Types.ObjectId(roomA1) });
     expect(stored?.availability).toHaveLength(1);
-    expect(stored?.availability[0]).toMatchObject({ startDate: '2026-12-01', endDate: '2026-12-10' });
+    expect(stored?.availability[0]).toMatchObject({ startDate: '2096-12-01', endDate: '2096-12-10' });
   });
 
   it('409 for every kind of overlap with an existing range of the same room', async () => {
-    // existing: [2026-12-01, 2026-12-10)
+    // existing: [2096-12-01, 2096-12-10)
     const overlapping = [
-      ['2026-12-01', '2026-12-10'], // identical
-      ['2026-12-05', '2026-12-08'], // inside
-      ['2026-11-25', '2026-12-02'], // overlaps the start
-      ['2026-12-09', '2026-12-20'], // overlaps the end
-      ['2026-11-01', '2027-01-01'], // contains it
+      ['2096-12-01', '2096-12-10'], // identical
+      ['2096-12-05', '2096-12-08'], // inside
+      ['2096-11-25', '2096-12-02'], // overlaps the start
+      ['2096-12-09', '2096-12-20'], // overlaps the end
+      ['2096-11-01', '2097-01-01'], // contains it
     ];
     for (const [startDate, endDate] of overlapping) {
       const res = await addRange(hotelA, roomA1, modA, { startDate, endDate }).expect(409);
@@ -135,34 +135,48 @@ describe('HTL-04 room availability ranges (e2e)', () => {
   });
 
   it('adjacent ranges are allowed (check-out day = next check-in day) and so are gaps', async () => {
-    await addRange(hotelA, roomA1, modA, { startDate: '2026-12-10', endDate: '2026-12-15' }).expect(201);
-    await addRange(hotelA, roomA1, modA, { startDate: '2026-11-20', endDate: '2026-12-01' }).expect(201);
-    await addRange(hotelA, roomA1, modA, { startDate: '2027-01-10', endDate: '2027-01-20' }).expect(201);
-    // the gap [2026-12-15, 2027-01-10) can still be filled, but not partly past its edges
-    await addRange(hotelA, roomA1, modA, { startDate: '2026-12-14', endDate: '2026-12-20' }).expect(409);
-    await addRange(hotelA, roomA1, modA, { startDate: '2026-12-15', endDate: '2027-01-10' }).expect(201);
+    await addRange(hotelA, roomA1, modA, { startDate: '2096-12-10', endDate: '2096-12-15' }).expect(201);
+    await addRange(hotelA, roomA1, modA, { startDate: '2096-11-20', endDate: '2096-12-01' }).expect(201);
+    await addRange(hotelA, roomA1, modA, { startDate: '2097-01-10', endDate: '2097-01-20' }).expect(201);
+    // the gap [2096-12-15, 2097-01-10) can still be filled, but not partly past its edges
+    await addRange(hotelA, roomA1, modA, { startDate: '2096-12-14', endDate: '2096-12-20' }).expect(409);
+    await addRange(hotelA, roomA1, modA, { startDate: '2096-12-15', endDate: '2097-01-10' }).expect(201);
   });
 
   it('the same dates are fine on a different room, in the same or another hotel', async () => {
-    await addRange(hotelA, roomA2, modA, { startDate: '2026-12-01', endDate: '2026-12-10' }).expect(201);
-    await addRange(hotelB, roomB1, modB, { startDate: '2026-12-01', endDate: '2026-12-10' }).expect(201);
+    await addRange(hotelA, roomA2, modA, { startDate: '2096-12-01', endDate: '2096-12-10' }).expect(201);
+    await addRange(hotelB, roomB1, modB, { startDate: '2096-12-01', endDate: '2096-12-10' }).expect(201);
   });
 
   it('400 when endDate is not after startDate (equal or earlier)', async () => {
-    for (const endDate of ['2026-06-10', '2026-06-09']) {
-      const res = await addRange(hotelA, roomA2, modA, { startDate: '2026-06-10', endDate }).expect(400);
+    for (const endDate of ['2096-06-10', '2096-06-09']) {
+      const res = await addRange(hotelA, roomA2, modA, { startDate: '2096-06-10', endDate }).expect(400);
       expect(res.body).toMatchObject({ statusCode: 400, message: 'Validation failed' });
       expect(res.body.details).toEqual([{ field: 'endDate', message: 'endDate must be after startDate' }]);
     }
   });
 
+  it('N7: 400 for a range that has already ended; one that started in the past but ends later is fine', async () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    for (const range of [
+      { startDate: '2020-01-01', endDate: '2020-01-10' },
+      { startDate: day(-5), endDate: day(0) },
+    ]) {
+      const res = await addRange(hotelA, roomA1, modA, range).expect(400);
+      expect(res.body.details).toEqual([
+        expect.objectContaining({ field: 'endDate', message: expect.stringContaining('endDate must be after today') }),
+      ]);
+    }
+    await addRange(hotelA, roomA1, modA, { startDate: day(-5), endDate: day(3) }).expect(201);
+  });
+
   it('400 for missing, malformed, impossible and non-string dates, and unknown fields', async () => {
     const res = await addRange(hotelA, roomA2, modA, {}).expect(400);
     expect(res.body.details.map((d: { field: string }) => d.field)).toEqual(expect.arrayContaining(['startDate', 'endDate']));
-    for (const bad of ['2026-02-30', '2026-13-01', '01/06/2026', '2026-6-1', '2026-06-01T00:00:00Z', 20260601, null]) {
-      await addRange(hotelA, roomA2, modA, { startDate: bad, endDate: '2027-06-10' }).expect(400);
+    for (const bad of ['2096-02-30', '2096-13-01', '01/06/2026', '2026-6-1', '2026-06-01T00:00:00Z', 20260601, null]) {
+      await addRange(hotelA, roomA2, modA, { startDate: bad, endDate: '2097-06-10' }).expect(400);
     }
-    await addRange(hotelA, roomA2, modA, { startDate: '2027-06-01', endDate: '2027-06-10', roomId: roomA1 }).expect(400);
+    await addRange(hotelA, roomA2, modA, { startDate: '2097-06-01', endDate: '2097-06-10', roomId: roomA1 }).expect(400);
   });
 
   it('404 for a room that does not exist, is malformed, or belongs to another hotel', async () => {

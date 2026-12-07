@@ -543,7 +543,8 @@ export class FlightBookingsService {
    * FLT-21/FLT-23: show the booking only to its owner, resolving an overdue hold first. While the booking
    * waits for payment the response is the unchanged pending summary; once it is confirmed the same shape is
    * returned with the booking reference, status CONFIRMED and a null hold expiry. Another owner and an
-   * unknown id both answer 404, and expired/cancelled bookings keep answering 409.
+   * unknown id both answer 404. A completed, cancelled or expired booking is shown too (m2), with its refund,
+   * so the BOOKING_CANCELLED notification link opens it; only a stale read (status changed meanwhile) is a 409.
    */
   async getSummary(
     user: AuthenticatedUser,
@@ -570,14 +571,8 @@ export class FlightBookingsService {
     if (!booking) throw new NotFoundException('Flight booking not found');
     const payable = await this.bookingProvider.getPayable(id, user.userId);
     if (!payable) throw new NotFoundException('Flight booking not found');
-    if (
-      (booking.status !== BookingStatus.PENDING_PAYMENT &&
-        booking.status !== BookingStatus.CONFIRMED) ||
-      payable.status !== booking.status
-    ) {
-      throw new ConflictException(
-        'A booking is available only while it is pending payment or after it is confirmed',
-      );
+    if (payable.status !== booking.status) {
+      throw new ConflictException('The booking changed while it was being read. Please try again.');
     }
 
     return this.summaryResponse(
@@ -585,7 +580,7 @@ export class FlightBookingsService {
       payable.amountCents,
       payable.currency,
       payable.status,
-      payable.holdExpiresAt ?? null,
+      payable.status === BookingStatus.PENDING_PAYMENT ? payable.holdExpiresAt ?? null : null,
       now,
     );
   }
@@ -623,8 +618,9 @@ export class FlightBookingsService {
     }
 
     // PAY-03's published read contract: the refund is its exact summary, or null when none was issued.
+    const showsRefund = status !== BookingStatus.PENDING_PAYMENT;
     const refund =
-      status === BookingStatus.CONFIRMED
+      showsRefund
         ? await this.refunds.getLatestForBooking(BookingType.FLIGHT, booking._id.toString())
         : null;
 
@@ -656,7 +652,7 @@ export class FlightBookingsService {
             })),
           }
         : {}),
-      ...(status === BookingStatus.CONFIRMED
+      ...(showsRefund
         ? { refund: refund ? this.toRefundResponse(refund) : null }
         : {}),
     };

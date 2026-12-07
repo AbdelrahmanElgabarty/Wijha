@@ -278,7 +278,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       await http()
         .post('/api/airlines')
         .set('Cookie', admin)
-        .send({ name: 'Airline A', code: 'AA' })
+        .send({ name: 'Airline A', code: 'MS' })
         .expect(201)
     ).body;
     moderator = await loginAs('moda@example.com', {
@@ -1554,10 +1554,17 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         .expect(201);
       await expireNow(created.body.id);
 
-      await http()
+      // m2: an expired booking is still shown to its owner, as EXPIRED with no hold and no refund.
+      const expired = await http()
         .get(`${BOOKING}/${created.body.id}`)
         .set('Cookie', traveler)
-        .expect(409);
+        .expect(200);
+      expect(expired.body).toMatchObject({
+        id: created.body.id,
+        status: BookingStatus.EXPIRED,
+        holdExpiresAt: null,
+        refund: null,
+      });
 
       const stored = await connection
         .collection('flightBookings')
@@ -2473,6 +2480,18 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
           }),
         ]),
       );
+
+      // m2: the notification's link opens: the cancelled booking is shown with its refund.
+      const opened = await http()
+        .get(`${BOOKING}/${bookingId}`)
+        .set('Cookie', traveler)
+        .expect(200);
+      expect(opened.body).toMatchObject({
+        id: bookingId,
+        status: BookingStatus.CANCELLED,
+        holdExpiresAt: null,
+        refund: { amountCents: 22500, currency: 'USD' },
+      });
 
       // The booking is no longer CONFIRMED: a repeated cancellation is a 409 and changes nothing.
       await cancelRequest(bookingId, { confirm: false }).expect(409);

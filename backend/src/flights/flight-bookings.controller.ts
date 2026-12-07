@@ -150,6 +150,7 @@ export class FlightBookingsController {
       'getPayable amount used by Payments. After payment it returns the confirmed booking with its unique ' +
       'booking reference, status CONFIRMED, null hold expiry, every one-way or round-trip segment, and the ' +
       'latest refund read through PAY-03\'s getLatestForBooking (null when none was issued). ' +
+      'A completed, cancelled or expired booking is returned the same way with its status and refund. ' +
       'Passport/identity-document numbers, Stripe ids and payment credentials are never included.',
   })
   @ApiOkResponse({ type: FlightBookingSummaryResponseDto })
@@ -164,7 +165,7 @@ export class FlightBookingsController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'The booking is neither pending payment nor confirmed (for example expired or cancelled)',
+      'The booking changed status while it was being read; read it again',
   })
   getSummary(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
     return this.bookings.getSummary(user, id);

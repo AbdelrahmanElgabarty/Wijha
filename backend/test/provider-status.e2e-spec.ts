@@ -541,7 +541,7 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
     it('suspending a moderator changes no provider, which stays searchable and bookable', async () => {
       const hotel = await makeHotel('Sep Hotel 2');
       const airline = await makeAirline('S2');
-      const flightId = await makeFlight(airline.moderator.email, 'SP202');
+      const flightId = await makeFlight(airline.moderator.email, 'S2202');
       await accountPatch('suspend', hotel.moderator.id).expect(200);
       await accountPatch('suspend', airline.moderator.id).expect(200);
       expect(await flag('hotels', hotel.id)).toBe(true);

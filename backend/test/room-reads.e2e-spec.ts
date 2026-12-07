@@ -88,9 +88,9 @@ describe('HTL-03..06 read my rooms (e2e)', () => {
     const seaView = rooms.find((r) => r.name === 'Sea View')!._id.toString();
     await http().patch(`/api/hotels/${hotelA}/rooms/${seaView}/availability`).set('Cookie', modA).send({ isActive: false }).expect(200);
     rangeId = (await http().post(`/api/hotels/${hotelA}/rooms/${roomA}/availability`).set('Cookie', modA)
-      .send({ startDate: '2027-03-01', endDate: '2027-03-31' }).expect(201)).body.id;
+      .send({ startDate: '2097-03-01', endDate: '2097-03-31' }).expect(201)).body.id;
     blockId = (await http().patch(`/api/hotels/${hotelA}/rooms/${roomA}/availability`).set('Cookie', modA)
-      .send({ block: { startDate: '2027-03-10', endDate: '2027-03-12' } }).expect(200)).body.id;
+      .send({ block: { startDate: '2097-03-10', endDate: '2097-03-12' } }).expect(200)).body.id;
     roomB = (await http().post(`/api/hotels/${hotelB}/rooms`).set('Cookie', modB).send(room('B1')).expect(201)).body.id;
   });
 
@@ -136,16 +136,16 @@ describe('HTL-03..06 read my rooms (e2e)', () => {
     it('returns my room with its availability ranges and blocks, each with an id', async () => {
       const res = await http().get(`/api/hotels/${hotelA}/rooms/${roomA}`).set('Cookie', modA).expect(200);
       expect(res.body).toMatchObject({ id: roomA, name: '101', beds: 2, maxOccupancy: 3, pricePerNightCents: 8500, isActive: true });
-      expect(res.body.availability).toEqual([{ id: rangeId, roomId: roomA, hotelId: hotelA, startDate: '2027-03-01', endDate: '2027-03-31' }]);
-      expect(res.body.blockedRanges).toEqual([{ id: blockId, roomId: roomA, hotelId: hotelA, startDate: '2027-03-10', endDate: '2027-03-12' }]);
+      expect(res.body.availability).toEqual([{ id: rangeId, roomId: roomA, hotelId: hotelA, startDate: '2097-03-01', endDate: '2097-03-31' }]);
+      expect(res.body.blockedRanges).toEqual([{ id: blockId, roomId: roomA, hotelId: hotelA, startDate: '2097-03-10', endDate: '2097-03-12' }]);
       expect(res.body.nameKey).toBeUndefined();
     });
 
     it('the range id it returns can be used to change that range (HTL-05)', async () => {
       await http().patch(`/api/hotels/${hotelA}/rooms/${roomA}/availability`).set('Cookie', modA)
-        .send({ rangeId, endDate: '2027-04-15' }).expect(200);
+        .send({ rangeId, endDate: '2097-04-15' }).expect(200);
       const res = await http().get(`/api/hotels/${hotelA}/rooms/${roomA}`).set('Cookie', modA).expect(200);
-      expect(res.body.availability[0]).toMatchObject({ id: rangeId, endDate: '2027-04-15' });
+      expect(res.body.availability[0]).toMatchObject({ id: rangeId, endDate: '2097-04-15' });
     });
 
     it('404 for a room of another hotel, an unknown room and a malformed room id', async () => {
@@ -163,7 +163,7 @@ describe('HTL-03..06 read my rooms (e2e)', () => {
     });
 
     it('does not take over the public GET .../rooms/available route', async () => {
-      const res = await http().get(`/api/hotels/${hotelA}/rooms/available?checkIn=2027-03-02&checkOut=2027-03-04`).expect(200);
+      const res = await http().get(`/api/hotels/${hotelA}/rooms/available?checkIn=2097-03-02&checkOut=2097-03-04`).expect(200);
       expect(res.body.items.map((r: { name: string }) => r.name)).toEqual(['101']);
     });
   });
