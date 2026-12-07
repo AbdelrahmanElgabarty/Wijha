@@ -6525,3 +6525,14 @@ Fix GitHub issue #308: password reset cannot be done from the UI. Confirm in cod
 How the output was used:
 Added the two pages and their forms, a no-referrer header and a dev-log exclusion for /reset-password in next.config.ts, and let a user with a temporary password stay on /reset-password. No backend change. A read-only AI review followed and its findings were checked one by one.
 Verification: scoped frontend specs 69/69, eslint, tsc --noEmit and next build passed. The flow was run in a browser on a production build against the real backend on a throwaway in-memory database (not Atlas), which found two signed-in bugs, both fixed with tests. Not checked in the browser: the 429 answer, an expired-by-time token, and the two changes made after the review (temporary-password user, remounted form). Full suites left to CI.
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN (full develop test report, items N15, N22, N24, N25)
+Prompt:
+Fix the docs and scaffolding nits from the full test of develop: the /examples pages answer 200 in production, .env.example lacks UPLOAD_STORAGE_ROOT, the backend e2e run prints MaxListenersExceededWarning, and the hotel [section] placeholder route is dead code. Re-check each on current develop first and find the root cause before changing anything.
+How the output was used:
+/examples: the layout already calls notFound() in production, but the root loading.tsx starts streaming first, so the status stays 200 (documented Next.js behaviour). A production-only beforeFiles rewrite in next.config.ts now sends /examples to a missing path, which answers a real 404 before any page code runs. Added UPLOAD_STORAGE_ROOT to .env.example. The warning was traced with --trace-warnings to supertest starting the server itself while 10-12 parallel requests waited (lockout and reports race tests); those two specs now listen once up front. Removed app/hotel/[section] and HotelSectionPlaceholder, whose three sections all have real routes.
+Verification: full backend e2e on develop before the change 82/82 suites, 2142 tests; the two changed specs 39/39 with no warning. Frontend vitest 1559 passed (one test updated, one added), tsc and eslint clean. next build plus next start: /examples, /examples/theme, /examples/server-fetch and /hotel/whatever answer 404.

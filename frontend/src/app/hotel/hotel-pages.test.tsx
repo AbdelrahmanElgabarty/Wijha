@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HotelAreaNavigation } from '@/features/hotels/moderator/HotelAreaNavigation';
-import { HotelSectionPlaceholder } from '@/features/hotels/moderator/HotelSectionPlaceholder';
 
 const current = vi.hoisted(() => ({ pathname: '/hotel' }));
 
@@ -23,12 +22,5 @@ describe('hotel moderator navigation', () => {
     expect(screen.getByRole('link', { name: 'Policies' })).toHaveAttribute('href', '/hotel/policies');
     expect(screen.getByRole('link', { name: 'Reservations' })).toHaveAttribute('href', '/hotel/reservations');
     expect(screen.getByRole('link', { name: 'Reviews' })).toHaveAttribute('href', '/hotel/reviews');
-  });
-
-  it('shows a real placeholder for planned sections and rejects unknown sections at the route', () => {
-    render(<HotelSectionPlaceholder section="rooms" />);
-    expect(screen.getByRole('heading', { name: 'Rooms' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to hotel overview' })).toHaveAttribute('href', '/hotel');
-    expect(HotelSectionPlaceholder({ section: 'unknown' })).toBeNull();
   });
 });

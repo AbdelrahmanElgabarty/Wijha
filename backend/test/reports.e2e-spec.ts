@@ -138,7 +138,9 @@ describe('Report content (GEN-09)', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     setupApp(app);
-    await app.init();
+    // Listen once up front: the race test below fires 10 parallel requests, and if supertest had to start the
+    // server itself each pending request would add its own one-off listener (MaxListenersExceededWarning).
+    await app.listen(0, '127.0.0.1');
     db = app.get<Connection>(getConnectionToken());
     await db.model('Report').init(); // the unique index must exist before the tests run
   }, 180_000);

@@ -30,6 +30,9 @@ describe('account lockout (e2e)', () => {
   beforeAll(async () => {
     testApp = await createAuthTestApp();
     app = testApp.app;
+    // Listen once up front: the race test fires 12 parallel logins, and if supertest had to start the server
+    // itself each pending request would add its own one-off listener (MaxListenersExceededWarning).
+    await app.listen(0, '127.0.0.1');
   });
   afterAll(() => testApp.close());
   beforeEach(() => users().deleteMany({}));

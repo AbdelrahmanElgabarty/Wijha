@@ -22,10 +22,22 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
-    return [
-      { source: '/api/:path*', destination: `${backendUrl}/api/:path*` },
-      { source: '/uploads/:path*', destination: `${backendUrl}/uploads/:path*` },
-    ];
+    return {
+      // The /examples pages are developer references. Their layout calls notFound() in production, but a streamed
+      // page has already sent 200 by then, so a production server sends them to a path that does not exist and
+      // answers a real 404 before any page code runs.
+      beforeFiles: process.env.NODE_ENV === 'production'
+        ? [
+            { source: '/examples', destination: '/__examples-not-in-production' },
+            { source: '/examples/:path*', destination: '/__examples-not-in-production' },
+          ]
+        : [],
+      afterFiles: [
+        { source: '/api/:path*', destination: `${backendUrl}/api/:path*` },
+        { source: '/uploads/:path*', destination: `${backendUrl}/uploads/:path*` },
+      ],
+      fallback: [],
+    };
   },
 };
 
