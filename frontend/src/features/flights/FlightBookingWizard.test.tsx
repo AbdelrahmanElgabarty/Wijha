@@ -80,6 +80,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
+  it('keeps the page heading when the booking link has no cabin', () => {
+    renderWizard({ cabinClass: null });
+    expect(screen.getByRole('heading', { level: 1, name: 'Book your flight' })).toBeInTheDocument();
+    expect(screen.getByText('This booking link is incomplete')).toBeInTheDocument();
+  });
+
   it('starts with passenger details and shows the fare type from the date of birth', () => {
     renderWizard();
 

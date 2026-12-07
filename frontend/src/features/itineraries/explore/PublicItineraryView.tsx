@@ -104,7 +104,7 @@ export function PublicItineraryView({ trip, names }: { trip: PublicItinerary; na
       <PageHeader
         title={trip.title}
         description={`By ${trip.author.name} · ${countries} · starts ${formatCalendarDate(trip.startDate)} · ${formatDayCount(trip.days.length)}`}
-        action={<CloneButton id={trip.id} />}
+        action={<CloneButton id={trip.id} authorId={trip.author.id} />}
       />
       <p>
         <Link className={styles.title} href={`/authors/${trip.author.id}`}>

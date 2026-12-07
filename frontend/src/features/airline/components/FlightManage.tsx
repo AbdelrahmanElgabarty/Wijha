@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useApi } from '@/api/useApi';
+import { useAuth } from '@/components/AuthProvider';
+import { EmptyState } from '@/components/EmptyState';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { flightKey, type FlightDetails } from '../api';
@@ -18,6 +20,7 @@ import { FlightTimesForm } from './FlightTimesForm';
 /** FLT-04 / FLT-05 / FLT-06: one flight of the airline moderator: change it, manage its cabins, cancel it. */
 export function FlightManage({ flightId }: { flightId: string }) {
   const flight = useApi<FlightDetails>(flightKey(flightId));
+  const { user } = useAuth();
   // The refund summary lives in the cancel panel, so keep it mounted after the refetch turns the flight CANCELLED.
   const [justCancelled, setJustCancelled] = useState(false);
   const crumbs = [{ label: 'Home', href: '/airline' }, { label: 'Flights', href: '/airline/flights' }];
@@ -28,6 +31,7 @@ export function FlightManage({ flightId }: { flightId: string }) {
     return (
       <>
         <Breadcrumbs items={[...crumbs, { label: 'Flight' }]} />
+        <PageHeader title="Flight" />
         <Alert variant="error" hint={hint} onRetry={retryable ? () => void flight.mutate() : undefined}>
           {message}
         </Alert>
@@ -36,6 +40,17 @@ export function FlightManage({ flightId }: { flightId: string }) {
   }
 
   const data = flight.data;
+  // The public flight endpoint returns any airline's flight. Another airline's flight is shown as not found here,
+  // instead of its header followed by permission errors from the moderator-only parts of the page.
+  if (user?.airlineId && data.airline.id !== user.airlineId) {
+    return (
+      <>
+        <Breadcrumbs items={[...crumbs, { label: 'Flight' }]} />
+        <PageHeader title="Flight not found" description="This flight does not belong to your airline, or the link is wrong." />
+        <EmptyState title="No flight of yours here" description="Open one of your own flights from the list." action={{ label: 'Your flights', href: '/airline/flights' }} />
+      </>
+    );
+  }
   const scheduled = data.status === 'SCHEDULED';
   const refresh = () => void flight.mutate();
   const afterCancel = () => {

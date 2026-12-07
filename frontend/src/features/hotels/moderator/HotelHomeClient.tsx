@@ -10,6 +10,8 @@ import { Skeleton } from '@/components/Skeleton';
 import { useApi } from '@/api/useApi';
 import { hotelProfileKey, type HotelProfile } from '@/api/hotels';
 import { toFriendlyError } from '@/lib/apiError';
+import { useCityNames } from '@/features/itineraries/useCities';
+import { useCountries } from '@/features/itineraries/useCountries';
 import styles from './hotelModerator.module.css';
 
 export function HotelHomeClient({
@@ -20,6 +22,8 @@ export function HotelHomeClient({
   initialProfile?: HotelProfile;
 }) {
   const { user, loading } = useAuth();
+  const cityName = useCityNames();
+  const { nameOf: countryName } = useCountries();
   const hotelId =
     user?.role === 'HOTEL_MODERATOR' ? user.hotelId : loading ? initialHotelId ?? undefined : undefined;
   const hasInitial = Boolean(hotelId && hotelId === initialHotelId && initialProfile);
@@ -55,7 +59,7 @@ export function HotelHomeClient({
               <h2>{hotel.name}</h2>
               <p>{hotel.address}</p>
               <p>
-                {hotel.cityId} · {hotel.countryCode}
+                {cityName(hotel.cityId)}, {countryName(hotel.countryCode)}
               </p>
             </div>
             <Link className="btn btn-primary" href="/hotel/profile">

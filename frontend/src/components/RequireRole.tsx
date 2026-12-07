@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { homePathFor, type Role } from '@/lib/roles';
 import { Alert } from './Alert';
+import { PageHeader } from './PageHeader';
 import { useAuth } from './AuthProvider';
 import { RequireAuth } from './RequireAuth';
 
@@ -19,6 +20,7 @@ function RoleGate({ roles, children }: RequireRoleProps) {
   if (roles.includes(user.role)) return <>{children}</>;
   return (
     <>
+      <PageHeader title="No access" />
       <Alert variant="error" hint="Sign in with an account that has access, or go back to your own page.">
         You do not have access to this page.
       </Alert>

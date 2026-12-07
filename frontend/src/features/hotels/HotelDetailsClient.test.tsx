@@ -86,6 +86,12 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
     if (handled) return handled;
     return Response.json({ items: [room], page: 1, limit: 10, total: 1, totalPages: 1 });
   }
+  if (path.startsWith('/api/cities?')) {
+    return Response.json({ items: [{ cityId: 'CAI', name: 'Cairo', countryCode: 'EG' }], page: 1, limit: 100, total: 1, totalPages: 1 });
+  }
+  if (path.startsWith('/api/countries?')) {
+    return Response.json({ items: [{ code: 'EG', name: 'Egypt' }], page: 1, limit: 100, total: 1, totalPages: 1 });
+  }
   if (path === '/api/hotel-bookings' && init?.method === 'POST') {
     const handled = handlers.booking?.(path, init);
     if (handled) return handled;
@@ -135,6 +141,12 @@ describe('HotelDetailsClient (HTL-02 / HTL-15 / HTL-24)', () => {
     expect(screen.getByText('Double room 101')).toBeInTheDocument();
     expect(screen.getByText('$85.00')).toBeInTheDocument();
     expect(screen.getByText('$255.00')).toBeInTheDocument();
+  });
+
+  it('names the city and country instead of showing their ids', async () => {
+    renderHotel();
+    expect(await screen.findByText('Cairo, Egypt')).toBeInTheDocument();
+    expect(screen.queryByText(/CAI · EG/)).not.toBeInTheDocument();
   });
 
   it('shows available rooms and continues to the room booking page with the stay dates', async () => {

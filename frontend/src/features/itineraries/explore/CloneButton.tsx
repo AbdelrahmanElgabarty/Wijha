@@ -13,7 +13,7 @@ import type { Itinerary } from '../api';
  * ITN-21: copy a public itinerary into my own list. A guest is sent to log in and comes back here. Only a
  * traveller has itineraries, so other roles are not offered it; the backend enforces that on every request.
  */
-export function CloneButton({ id }: { id: string }) {
+export function CloneButton({ id, authorId }: { id: string; authorId?: string }) {
   const { user, loading } = useAuth();
   const router = useRouter();
   const toast = useToast();
@@ -21,6 +21,8 @@ export function CloneButton({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
 
   if (user && user.role !== 'USER') return null;
+  // The author already owns this itinerary: they edit it from their own list, so a copy is not offered.
+  if (user && authorId && user.id === authorId) return null;
 
   async function clone() {
     if (!user) {
