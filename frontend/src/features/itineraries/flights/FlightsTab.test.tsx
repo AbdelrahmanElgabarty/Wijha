@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ToastProvider';
 import { apiError, cities, countries, dayOf, json, mountWithProviders, page, tripWith } from '../testing';
 import { FlightsTab } from './FlightsTab';
 
@@ -42,6 +43,10 @@ const answer = (extra: object) => ({
 const fetchMock = vi.fn();
 let trip: ReturnType<typeof tripWith>;
 let flights: () => Response;
+type Saved = { id: string; itineraryId: string; kind: 'FLIGHT'; refId: string; name: string; checkIn: null; checkOut: null; departureAt: string };
+let saved: Saved[];
+let saveAnswer: (() => Response) | null;
+const savedFlight = (id: string, refId: string): Saved => ({ id, itineraryId: 'a1', kind: 'FLIGHT', refId, name: `DA${refId} LHR to CAI`, checkIn: null, checkOut: null, departureAt: '2026-12-20T08:00:00.000Z' });
 const searched = 'departureAirport=LHR&tripType=ROUND_TRIP&departureDate=2026-12-20&returnDate=2026-12-21&passengers=2';
 
 beforeEach(() => {
@@ -49,8 +54,21 @@ beforeEach(() => {
   router.push.mockReset();
   trip = tripWith([dayOf('d1', 'cairo'), dayOf('d2', 'dubai')]);
   flights = () => json(answer({}));
+  saved = [];
+  saveAnswer = null;
   fetchMock.mockReset();
-  fetchMock.mockImplementation((url: string) => {
+  fetchMock.mockImplementation((url: string, init?: { method?: string; body?: string }) => {
+    if (url === '/api/itineraries/a1/saved-flights' && init?.method === 'POST') {
+      if (saveAnswer) return Promise.resolve(saveAnswer());
+      const body = JSON.parse(String(init.body)) as { flightId: string };
+      saved.push(savedFlight('s1', body.flightId));
+      return Promise.resolve(json(saved[saved.length - 1], 201));
+    }
+    if (url.startsWith('/api/itineraries/a1/saved-flights/') && init?.method === 'DELETE') {
+      saved = saved.filter((item) => item.id !== url.split('/').pop());
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+    if (url.startsWith('/api/itineraries/a1/saved-flights')) return Promise.resolve(json(page(saved)));
     if (url.startsWith('/api/countries')) return Promise.resolve(json(countries));
     if (url.startsWith('/api/cities')) return Promise.resolve(json(cities));
     if (url.startsWith('/api/airports')) return Promise.resolve(json(airports));
@@ -62,7 +80,12 @@ beforeEach(() => {
 });
 
 const searches = () => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith('/api/itineraries/a1/flights'));
-const mount = () => mountWithProviders(<FlightsTab id="a1" />);
+const mount = () =>
+  mountWithProviders(
+    <ToastProvider>
+      <FlightsTab id="a1" />
+    </ToastProvider>,
+  );
 
 async function chooseAirport() {
   const picker = await screen.findByRole('combobox', { name: /Flying from/ });
@@ -179,7 +202,69 @@ describe('FlightsTab (ITN-26)', () => {
   });
 
   it('says not found for a trip that is not mine', async () => {
-    mountWithProviders(<FlightsTab id="other" />);
+    mountWithProviders(
+      <ToastProvider>
+        <FlightsTab id="other" />
+      </ToastProvider>,
+    );
     expect(await screen.findByText('We couldn’t find that itinerary.')).toBeInTheDocument();
+  });
+  describe('save and remove', () => {
+    const saves = () => fetchMock.mock.calls.filter(([url, init]) => url === '/api/itineraries/a1/saved-flights' && init?.method === 'POST');
+
+    it('says nothing is saved yet', async () => {
+      mount();
+      expect(await screen.findByText('No flights saved yet. Save one from the results below.')).toBeInTheDocument();
+    });
+
+    it('saves a flight, then shows it as saved and in the saved list', async () => {
+      query = searched;
+      mount();
+      await userEvent.click(await screen.findByRole('button', { name: 'Save flight DA1 to this itinerary' }));
+      expect(JSON.parse(String(saves()[0][1].body))).toEqual({ flightId: '1' });
+      expect(await screen.findByRole('button', { name: 'Remove flight DA1 from this itinerary' })).toBeInTheDocument();
+      // the return flight is a different flight and stays unsaved
+      expect(screen.getByRole('button', { name: 'Save flight DA2 to this itinerary' })).toBeEnabled();
+      const list = screen.getByRole('list', { name: 'Saved flights' });
+      expect(within(list).getByText('DA1 LHR to CAI', { selector: 'strong' })).toBeInTheDocument();
+      expect(list).toHaveTextContent('Departs');
+    });
+
+    it('removes a saved flight from its card', async () => {
+      saved = [savedFlight('s1', '1')];
+      query = searched;
+      mount();
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove flight DA1 from this itinerary' }));
+      expect(await screen.findByRole('button', { name: 'Save flight DA1 to this itinerary' })).toBeInTheDocument();
+      expect(screen.getByText('No flights saved yet. Save one from the results below.')).toBeInTheDocument();
+    });
+
+    it('removes a saved flight from the saved list, even with no search on the page', async () => {
+      saved = [savedFlight('s1', '1')];
+      mount();
+      const list = await screen.findByRole('list', { name: 'Saved flights' });
+      await userEvent.click(within(list).getByRole('button', { name: /Remove/ }));
+      expect(await screen.findByText('No flights saved yet. Save one from the results below.')).toBeInTheDocument();
+    });
+
+    it('says why a save failed and leaves the flight unsaved', async () => {
+      saveAnswer = () => apiError(500, 'Boom');
+      query = searched;
+      mount();
+      await userEvent.click(await screen.findByRole('button', { name: 'Save flight DA1 to this itinerary' }));
+      expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save flight DA1 to this itinerary' })).toBeEnabled();
+    });
+
+    it('reloads the list when the flight was already saved elsewhere (409)', async () => {
+      saveAnswer = () => {
+        saved = [savedFlight('s9', '1')];
+        return apiError(409, 'This flight is already saved');
+      };
+      query = searched;
+      mount();
+      await userEvent.click(await screen.findByRole('button', { name: 'Save flight DA1 to this itinerary' }));
+      expect(await screen.findByRole('button', { name: 'Remove flight DA1 from this itinerary' })).toBeInTheDocument();
+    });
   });
 });
