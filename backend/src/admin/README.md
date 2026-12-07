@@ -507,25 +507,28 @@ operation describes both bounds, the report DTO, and 400/401/403/500 responses.
   round trip or multi-room reservation counts once. An empty result has zero
   counts and an empty providers array. This response is one period summary.
 
-Revenue uses bookings currently `CONFIRMED`. It excludes `COMPLETED`,
-`CANCELLED`, `EXPIRED`, and `PENDING_PAYMENT` bookings, as required by BON-01.
-For each confirmed booking, subtract settled `REFUNDED` cents using both
-booking type and booking ID. Treat pending and failed refunds as unsettled.
-A fully refunded confirmed booking still counts as confirmed and contributes
-zero cents. Cancelled bookings contribute zero regardless of refund status.
+Net revenue is money paid minus money refunded. It covers `CONFIRMED` and
+`COMPLETED` bookings, plus `CANCELLED` bookings that were paid (they hold a
+`paymentRef`), so a kept cancellation fee counts. `PENDING_PAYMENT`,
+`EXPIRED` and never-paid bookings add nothing.
+For each paid booking, subtract settled `REFUNDED` cents using both
+booking type and booking ID. Treat pending and failed refunds as unsettled:
+their money still counts until the refund settles.
+A fully refunded booking contributes zero cents. `confirmedBookings` and
+`confirmedBookingCount` count `CONFIRMED` and `COMPLETED` bookings only.
 The booking period uses creation time. Refunds reflect their current settled
 state even if they settled after the period, so this is a current view of
 bookings created in that period rather than a historical cash-flow statement.
 
 Each provider's `revenueByCurrency` has one `{ currency, revenueCents }` entry
-per confirmed booking currency, ordered by code. Legacy lowercase codes are
+per paid booking currency, ordered by code. Legacy lowercase codes are
 normalized to uppercase. Currency units are not converted or combined. A
-provider without confirmed bookings has an empty revenue array. Counts appear
+provider without paid bookings has an empty revenue array. Counts appear
 only on the provider, so currency rows cannot duplicate booking counts.
 
 MongoDB aggregates booking rows and completed refunds before returning
 provider summaries. Payments are not joined, so retries cannot multiply
-bookings or revenue. Integer cents are summed exactly. Invalid confirmed
+bookings or revenue. Integer cents are summed exactly. Invalid paid-booking
 amounts, currency mismatches, excessive refunds, unsafe totals, and malformed
 bookings with no valid provider ID produce a sanitized 500. The report does
 not write booking, payment, refund, or inventory data.

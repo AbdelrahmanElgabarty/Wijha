@@ -6493,3 +6493,14 @@ Work on the open architecture issues #222 (Swagger snapshot and generated API ty
 How the output was used:
 Changed the Swagger description in backend/src/setup-app.ts to describe the whole platform (#228). Rebuilt the backend with nest build (so the @nestjs/swagger plugin metadata is included), booted it on an in-memory MongoDB, saved the Swagger document as frontend/openapi/openapi.json and regenerated src/api/schema.d.ts with npm run gen:api:file. The only difference from the committed snapshot is the new description: the two endpoints of #222 (GET /api/admin/providers, GET /api/flights/mine) are already in it.
 Verification: backend eslint and typecheck clean; frontend typecheck clean after regeneration.
+
+================================================
+Date: 2026-12-07
+Student: Abdelrahman ElGabarty
+Tool: Claude Code
+Related Requirement: BON-01 (GitHub issue #307)
+Prompt:
+Fix GitHub issue #307: admin analytics net revenue leaves out the cancellation fees the platform keeps. Confirm the root cause, reproduce the wrong number in a test first, and cover partial and full refunds, never-paid bookings, pending and failed refunds, flights, hotels and the per-provider breakdown without changing booking counts.
+How the output was used:
+Revenue in admin-analytics.service.ts now covers paid CANCELLED bookings (those holding a paymentRef) as well as CONFIRMED and COMPLETED ones, minus REFUNDED refunds only. Booking counts are unchanged. Updated the Swagger descriptions, the admin README and the e2e tests.
+Verification: against the old service the analytics e2e had 4 failed and 23 passed; with the fix 27/27 and the unit spec 9/9. ESLint on the changed files, tsc --noEmit and build passed. Full suites left to CI; not checked in a browser.

@@ -65,7 +65,12 @@ function booking(
   providerId: Types.ObjectId,
   status: BookingStatus,
   totalCents: number,
-  options: { _id?: Types.ObjectId; currency?: string; at?: string } = {},
+  options: {
+    _id?: Types.ObjectId;
+    currency?: string;
+    at?: string;
+    paid?: boolean;
+  } = {},
 ) {
   return {
     _id: options._id ?? oid(),
@@ -75,7 +80,10 @@ function booking(
     status,
     currency: options.currency ?? 'EGP',
     createdAt: new Date(options.at ?? defaultTime),
-    paymentRef: 'fixture-private-reference',
+    // Stored by the confirmation of a paid booking; a never-paid one has none.
+    ...(options.paid === false
+      ? {}
+      : { paymentRef: 'fixture-private-reference' }),
   };
 }
 
@@ -187,7 +195,7 @@ describe('BON-01 admin analytics in the real AppModule', () => {
       }),
     ]);
     await db.collection('hotelBookings').insertMany([
-      booking(HOTEL, missingHotel, CANCELLED, 350),
+      booking(HOTEL, missingHotel, CANCELLED, 350, { paid: false }),
       {
         ...booking(HOTEL, hotelA, CONFIRMED, 600, {
           at: '2026-11-20T23:59:59.999Z',
@@ -251,7 +259,7 @@ describe('BON-01 admin analytics in the real AppModule', () => {
     },
   );
 
-  it('returns the exact ordered cross-provider report with inclusive UTC bounds and net confirmed and completed cents', async () => {
+  it('returns the exact ordered cross-provider report with inclusive UTC bounds and net paid cents', async () => {
     const result = await analytics().expect(200);
     expect(result.body).toEqual({
       period,
@@ -269,7 +277,7 @@ describe('BON-01 admin analytics in the real AppModule', () => {
           bookingCount: 6,
           confirmedBookingCount: 3,
           revenueByCurrency: [
-            { currency: 'EGP', revenueCents: 1700 },
+            { currency: 'EGP', revenueCents: 2160 },
             { currency: 'USD', revenueCents: 275 },
           ],
         },
@@ -482,7 +490,7 @@ describe('BON-01 admin analytics in the real AppModule', () => {
       ]);
     });
 
-    it('keeps fully refunded confirmed bookings in counts but excludes both cancelled refund states from revenue', async () => {
+    it('keeps fully refunded bookings at zero and keeps the money of a failed refund', async () => {
       const at = atDay(2);
       const paid = booking(HOTEL, hotelA, CONFIRMED, 301, { at });
       const settledCancellation = booking(HOTEL, hotelA, CANCELLED, 80, { at });
@@ -505,9 +513,98 @@ describe('BON-01 admin analytics in the real AppModule', () => {
           providerName: 'Hotel A',
           bookingCount: 3,
           confirmedBookingCount: 1,
-          revenueByCurrency: [{ currency: 'EGP', revenueCents: 0 }],
+          revenueByCurrency: [{ currency: 'EGP', revenueCents: 70 }],
         },
       ]);
+    });
+
+    it('counts what was paid minus what was refunded for cancelled bookings (#307)', async () => {
+      const at = atDay(10);
+      const partly = booking(FLIGHT, airlineA, CANCELLED, 98000, { at });
+      const fully = booking(FLIGHT, airlineA, CANCELLED, 98000, { at });
+      const pending = booking(FLIGHT, airlineB, CANCELLED, 700, { at });
+      const failed = booking(FLIGHT, airlineB, CANCELLED, 300, { at });
+      const stay = booking(HOTEL, hotelA, CANCELLED, 1000, { at });
+      const noRefund = booking(HOTEL, hotelA, CANCELLED, 250, { at });
+      const unpaid = { at, paid: false };
+      await db
+        .collection('flightBookings')
+        .insertMany([
+          partly,
+          fully,
+          pending,
+          failed,
+          booking(FLIGHT, airlineA, CANCELLED, 5000, unpaid),
+          booking(FLIGHT, airlineA, EXPIRED, 6000, unpaid),
+        ]);
+      await db
+        .collection('hotelBookings')
+        .insertMany([
+          stay,
+          noRefund,
+          booking(HOTEL, missingHotel, CANCELLED, 400, unpaid),
+          booking(HOTEL, missingHotel, EXPIRED, 500, unpaid),
+        ]);
+      await db
+        .collection('refunds')
+        .insertMany([
+          refund(FLIGHT, partly._id, 78400, REFUNDED),
+          refund(FLIGHT, fully._id, 98000, REFUNDED),
+          refund(FLIGHT, pending._id, 500, PENDING),
+          refund(FLIGHT, failed._id, 200, FAILED),
+          refund(HOTEL, stay._id, 600, REFUNDED),
+        ]);
+
+      const result = await analytics(onDay(10)).expect(200);
+      expect(result.body.summary).toEqual({
+        totalBookings: 10,
+        flightBookings: 6,
+        hotelBookings: 4,
+        confirmedBookings: 0,
+      });
+      expect(result.body.providers).toEqual([
+        {
+          type: FLIGHT,
+          providerId: String(airlineA),
+          providerName: 'Airline A',
+          bookingCount: 4,
+          confirmedBookingCount: 0,
+          revenueByCurrency: [{ currency: 'EGP', revenueCents: 19600 }],
+        },
+        {
+          type: FLIGHT,
+          providerId: String(airlineB),
+          providerName: 'Airline B',
+          bookingCount: 2,
+          confirmedBookingCount: 0,
+          revenueByCurrency: [{ currency: 'EGP', revenueCents: 1000 }],
+        },
+        {
+          type: HOTEL,
+          providerId: String(hotelA),
+          providerName: 'Hotel A',
+          bookingCount: 2,
+          confirmedBookingCount: 0,
+          revenueByCurrency: [{ currency: 'EGP', revenueCents: 650 }],
+        },
+        {
+          type: HOTEL,
+          providerId: String(missingHotel),
+          providerName: null,
+          bookingCount: 2,
+          confirmedBookingCount: 0,
+          revenueByCurrency: [],
+        },
+      ]);
+    });
+
+    it('fails safely when a cancelled booking was refunded more than it paid', async () => {
+      const row = booking(FLIGHT, airlineA, CANCELLED, 100, { at: atDay(11) });
+      await db.collection('flightBookings').insertOne(row);
+      await db
+        .collection('refunds')
+        .insertOne(refund(FLIGHT, row._id, 101, REFUNDED));
+      await expectSafeFailure(11);
     });
 
     it('keeps a booking in revenue when the nightly sweep moves it from CONFIRMED to COMPLETED', async () => {
