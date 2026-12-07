@@ -214,6 +214,19 @@ describe('pagination on every list endpoint (GEN-05, whole app)', () => {
       auth: 'user',
       total: 25,
     },
+    // ITN-25 and ITN-26: the hotels and the flights saved to the user's first itinerary (25 of each seeded below)
+    {
+      swagger: '/api/itineraries/{id}/saved-hotels',
+      url: `/api/itineraries/${groupHotelsItineraryId.toHexString()}/saved-hotels`,
+      auth: 'user',
+      total: 25,
+    },
+    {
+      swagger: '/api/itineraries/{id}/saved-flights',
+      url: `/api/itineraries/${groupHotelsItineraryId.toHexString()}/saved-flights`,
+      auth: 'user',
+      total: 25,
+    },
     {
       swagger: '/api/admin/audit-logs',
       url: '/api/admin/audit-logs',
@@ -477,6 +490,21 @@ describe('pagination on every list endpoint (GEN-05, whole app)', () => {
         updatedAt: now,
       })),
     );
+    // ITN-25 and ITN-26: 25 hotels and 25 flights saved to the user's first itinerary (ids and snapshot fields only).
+    for (const kind of ['HOTEL', 'FLIGHT']) {
+      await db.collection('itinerarySavedItems').insertMany(
+        rows(25, (i) => ({
+          itineraryId: groupHotelsItineraryId,
+          ownerId: userId,
+          kind,
+          refId: new Types.ObjectId(),
+          name: `${kind} ${i}`,
+          ...(kind === 'HOTEL' ? { checkIn: '2099-01-01', checkOut: '2099-01-02' } : { departureAt: now }),
+          createdAt: now,
+          updatedAt: now,
+        })),
+      );
+    }
     // BON-02: 25 saved hotels (ids only; a missing hotel is simply listed as not available).
     await db.collection('favourites').insertMany(
       rows(25, (i) => ({

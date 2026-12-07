@@ -21,8 +21,11 @@ import { formatInZone } from '@/lib/formatInZone';
 import { itineraryPath, type Itinerary } from '../api';
 import { ItineraryNotFound, isMissing } from '../components/ItineraryNotFound';
 import { ItineraryTabs } from '../components/ItineraryTabs';
+import { saveFlight } from '../saved/api';
+import { SavedList } from '../saved/SavedList';
+import { useSaved } from '../saved/useSaved';
 import { useCityNames } from '../useCities';
-import { FlightResults, type ItineraryFlights } from './FlightResults';
+import { FlightResults, type FlightSaveControls, type ItineraryFlights } from './FlightResults';
 import { flightTabQuery, parseFlightTab, validateFlightTab, type FlightTabErrors, type FlightTabSearch, type FlightTabValues } from './flightTab';
 import styles from './flightsTab.module.css';
 
@@ -76,7 +79,7 @@ function FlightForm({ initial, serverErrors, onSearch }: { initial: FlightTabVal
 }
 
 /** The page of one search. Mounted anew for each search, so a new search starts on page 1. */
-function FlightSearchResults({ id, search, initial, onSearch }: { id: string; search: FlightTabSearch | null; initial: FlightTabValues; onSearch: (values: FlightTabValues) => void }) {
+function FlightSearchResults({ id, search, initial, onSearch, controls }: { id: string; search: FlightTabSearch | null; initial: FlightTabValues; onSearch: (values: FlightTabValues) => void; controls: FlightSaveControls }) {
   const [page, setPage] = useState(1);
   const key = search ? withQuery(`${itineraryPath(id)}/flights`, { ...search, page, limit: PAGE_SIZE }) : null;
   const { data, error, mutate } = useApi<ItineraryFlights>(key);
@@ -105,7 +108,7 @@ function FlightSearchResults({ id, search, initial, onSearch }: { id: string; se
           {data.returnDate ? `, back on ${calendarDate(data.returnDate)}` : ''}
         </h2>
         <p className="field-hint">Times are shown in each airport&apos;s own time zone and fares are per passenger.</p>
-        <FlightResults data={data} passengers={search.passengers} page={page} onPageChange={setPage} />
+        <FlightResults data={data} passengers={search.passengers} page={page} onPageChange={setPage} controls={controls} />
       </section>
     );
   }
@@ -125,6 +128,7 @@ function FlightsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   const router = useRouter();
   const pathname = usePathname();
   const cityName = useCityNames();
+  const saved = useSaved(id, 'FLIGHT');
 
   if (trip.days.length === 0) {
     return <EmptyState title="Add a day first" description="Flights are searched to the city of your first day." action={{ label: 'Plan your days', href: `/itineraries/${id}` }} />;
@@ -134,11 +138,13 @@ function FlightsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   return (
     <>
       <p>Flying to {cityName(trip.days[0].cityId)}, the city of your first day.</p>
+      <SavedList kind="FLIGHT" items={saved.items} failed={Boolean(saved.error)} onRetry={() => void saved.reload()} onRemove={saved.remove} />
       <FlightSearchResults
         key={searchParams.toString()}
         id={id}
         search={applied.search}
         initial={applied.values}
+        controls={{ saved: saved.items, save: (flightId) => saved.run(() => saveFlight(id, flightId), 'Flight saved to this itinerary.'), remove: saved.remove }}
         onSearch={(values) => router.push(`${pathname}?${flightTabQuery(values)}`)}
       />
     </>

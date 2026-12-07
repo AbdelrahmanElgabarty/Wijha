@@ -1,0 +1,44 @@
+/* ITN-25 and ITN-26: save and remove on the hotels and flights tabs. Theme tokens only. */
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.badge {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+
+/* On a phone the buttons fill the row, so they are easy to hit. */
+@media (max-width: 30rem) {
+  .row > button,
+  .toggle > button {
+    width: 100%;
+  }
+}

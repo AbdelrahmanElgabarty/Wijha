@@ -2276,6 +2276,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itineraries/{id}/saved-hotels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the hotels I saved to my itinerary - ITN-25
+         * @description Oldest first, one page at a time (page 1 and 10 per page by default, at most 50).
+         */
+        get: operations["ItinerarySavedItemsController_listHotels"];
+        put?: never;
+        /**
+         * Save a hotel for one city stay of my itinerary - ITN-25 (save)
+         * @description The stay dates come from the itinerary (check-in = first day of the city group, check-out = the day after its last day). The hotel must be active and in the city of that stay. Saved hotels are a shortlist: they do not count in the budget and are not in the public view, clones or the PDF. At most 50 per itinerary.
+         */
+        post: operations["ItinerarySavedItemsController_saveHotel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itineraries/{id}/saved-hotels/{savedId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a saved hotel from my itinerary - ITN-25 (remove) */
+        delete: operations["ItinerarySavedItemsController_removeHotel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itineraries/{id}/saved-flights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the flights I saved to my itinerary - ITN-26
+         * @description Oldest first, one page at a time (page 1 and 10 per page by default, at most 50).
+         */
+        get: operations["ItinerarySavedItemsController_listFlights"];
+        put?: never;
+        /**
+         * Save a flight to my itinerary - ITN-26 (save)
+         * @description Saved flights are a shortlist: they do not count in the budget and are not in the public view, clones or the PDF. At most 50 per itinerary.
+         */
+        post: operations["ItinerarySavedItemsController_saveFlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/itineraries/{id}/saved-flights/{savedId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a saved flight from my itinerary - ITN-26 (remove) */
+        delete: operations["ItinerarySavedItemsController_removeFlight"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5984,6 +6066,61 @@ export interface components {
             available: boolean;
             /** @example 2026-11-18T10:00:00.000Z */
             addedAt: string;
+        };
+        SaveHotelDto: {
+            /**
+             * @description The hotel to save.
+             * @example 6730a1f2c3d4e5f607182950
+             */
+            hotelId: string;
+            /**
+             * @description The day where the city stay starts (the same `fromDayNumber` as GET /api/itineraries/:id/hotels). The stay dates are taken from the itinerary.
+             * @example 1
+             */
+            fromDayNumber: number;
+        };
+        SavedItemDto: {
+            /** @example 674a1b2c3d4e5f6a7b8c9d60 */
+            id: string;
+            /** @example 674a1b2c3d4e5f6a7b8c9d0e */
+            itineraryId: string;
+            /**
+             * @example HOTEL
+             * @enum {string}
+             */
+            kind: "HOTEL" | "FLIGHT";
+            /**
+             * @description The hotel id or the flight id.
+             * @example 6730a1f2c3d4e5f607182950
+             */
+            refId: string;
+            /**
+             * @description The hotel name, or the flight number with its airports.
+             * @example Nile Palace
+             */
+            name: string;
+            /**
+             * @description Hotels: check-in of the saved stay. null for a flight.
+             * @example 2027-03-01
+             */
+            checkIn: string | null;
+            /**
+             * @description Hotels: check-out of the saved stay. null for a flight.
+             * @example 2027-03-04
+             */
+            checkOut: string | null;
+            /**
+             * @description Flights: departure time (UTC). null for a hotel.
+             * @example 2027-03-01T08:30:00.000Z
+             */
+            departureAt: string | null;
+        };
+        SaveFlightDto: {
+            /**
+             * @description The flight to save.
+             * @example 6730a1f2c3d4e5f607182951
+             */
+            flightId: string;
         };
     };
     responses: never;
@@ -14989,6 +15126,402 @@ export interface operations {
                 };
             };
             /** @description Unknown or malformed id, or someone else's favourite */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ItinerarySavedItemsController_listHotels: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SavedItemDto"][];
+                        /** @example 1 */
+                        page: number;
+                        /** @example 10 */
+                        limit: number;
+                        /** @example 0 */
+                        total: number;
+                        /** @example 0 */
+                        totalPages: number;
+                    };
+                };
+            };
+            /** @description id is not a valid id, or page or limit is out of range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Caller is not a registered user (admin or moderator) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No such itinerary of mine */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ItinerarySavedItemsController_saveHotel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveHotelDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemDto"];
+                };
+            };
+            /** @description Invalid id, hotelId or fromDayNumber; no city group starts on that day; the hotel is not in the city of that stay; or an unknown field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Caller is not a registered user (admin or moderator) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No such itinerary of mine, or no such active hotel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description This hotel is already saved for this stay, or 50 hotels are already saved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ItinerarySavedItemsController_removeHotel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description The `id` of the saved item (not the hotel or flight id). */
+                savedId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description id or savedId is not a valid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Caller is not a registered user (admin or moderator) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No such saved hotel on this itinerary of mine (someone else’s, unknown, already removed, or a saved flight) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ItinerarySavedItemsController_listFlights: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["SavedItemDto"][];
+                        /** @example 1 */
+                        page: number;
+                        /** @example 10 */
+                        limit: number;
+                        /** @example 0 */
+                        total: number;
+                        /** @example 0 */
+                        totalPages: number;
+                    };
+                };
+            };
+            /** @description id is not a valid id, or page or limit is out of range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Caller is not a registered user (admin or moderator) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No such itinerary of mine */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ItinerarySavedItemsController_saveFlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFlightDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedItemDto"];
+                };
+            };
+            /** @description Invalid id or flightId, or an unknown field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Caller is not a registered user (admin or moderator) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No such itinerary of mine, or no such flight */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description This flight is already saved, or 50 flights are already saved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    ItinerarySavedItemsController_removeFlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                /** @description The `id` of the saved item (not the hotel or flight id). */
+                savedId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description id or savedId is not a valid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Caller is not a registered user (admin or moderator) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description No such saved flight on this itinerary of mine (someone else’s, unknown, already removed, or a saved hotel) */
             404: {
                 headers: {
                     [name: string]: unknown;

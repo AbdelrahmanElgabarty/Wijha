@@ -13644,6 +13644,618 @@
           "favourites"
         ]
       }
+    },
+    "/api/itineraries/{id}/saved-hotels": {
+      "post": {
+        "description": "The stay dates come from the itinerary (check-in = first day of the city group, check-out = the day after its last day). The hotel must be active and in the city of that stay. Saved hotels are a shortlist: they do not count in the budget and are not in the public view, clones or the PDF. At most 50 per itinerary.",
+        "operationId": "ItinerarySavedItemsController_saveHotel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d0e",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveHotelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id, hotelId or fromDayNumber; no city group starts on that day; the hotel is not in the city of that stay; or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a registered user (admin or moderator)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such itinerary of mine, or no such active hotel",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This hotel is already saved for this stay, or 50 hotels are already saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Save a hotel for one city stay of my itinerary - ITN-25 (save)",
+        "tags": [
+          "itineraries"
+        ]
+      },
+      "get": {
+        "description": "Oldest first, one page at a time (page 1 and 10 per page by default, at most 50).",
+        "operationId": "ItinerarySavedItemsController_listHotels",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d0e",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "limit",
+                    "total",
+                    "totalPages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SavedItemDto"
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "example": 10
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 0
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "example": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id is not a valid id, or page or limit is out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a registered user (admin or moderator)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such itinerary of mine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the hotels I saved to my itinerary - ITN-25",
+        "tags": [
+          "itineraries"
+        ]
+      }
+    },
+    "/api/itineraries/{id}/saved-hotels/{savedId}": {
+      "delete": {
+        "operationId": "ItinerarySavedItemsController_removeHotel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d0e",
+              "type": "string"
+            }
+          },
+          {
+            "name": "savedId",
+            "required": true,
+            "in": "path",
+            "description": "The `id` of the saved item (not the hotel or flight id).",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d60",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "400": {
+            "description": "id or savedId is not a valid id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a registered user (admin or moderator)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such saved hotel on this itinerary of mine (someone else’s, unknown, already removed, or a saved flight)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Remove a saved hotel from my itinerary - ITN-25 (remove)",
+        "tags": [
+          "itineraries"
+        ]
+      }
+    },
+    "/api/itineraries/{id}/saved-flights": {
+      "post": {
+        "description": "Saved flights are a shortlist: they do not count in the budget and are not in the public view, clones or the PDF. At most 50 per itinerary.",
+        "operationId": "ItinerarySavedItemsController_saveFlight",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d0e",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFlightDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or flightId, or an unknown field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a registered user (admin or moderator)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such itinerary of mine, or no such flight",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "This flight is already saved, or 50 flights are already saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Save a flight to my itinerary - ITN-26 (save)",
+        "tags": [
+          "itineraries"
+        ]
+      },
+      "get": {
+        "description": "Oldest first, one page at a time (page 1 and 10 per page by default, at most 50).",
+        "operationId": "ItinerarySavedItemsController_listFlights",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d0e",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "limit",
+                    "total",
+                    "totalPages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SavedItemDto"
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "example": 10
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 0
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "example": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id is not a valid id, or page or limit is out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a registered user (admin or moderator)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such itinerary of mine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "List the flights I saved to my itinerary - ITN-26",
+        "tags": [
+          "itineraries"
+        ]
+      }
+    },
+    "/api/itineraries/{id}/saved-flights/{savedId}": {
+      "delete": {
+        "operationId": "ItinerarySavedItemsController_removeFlight",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d0e",
+              "type": "string"
+            }
+          },
+          {
+            "name": "savedId",
+            "required": true,
+            "in": "path",
+            "description": "The `id` of the saved item (not the hotel or flight id).",
+            "schema": {
+              "example": "674a1b2c3d4e5f6a7b8c9d60",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "400": {
+            "description": "id or savedId is not a valid id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not a registered user (admin or moderator)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such saved flight on this itinerary of mine (someone else’s, unknown, already removed, or a saved hotel)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Remove a saved flight from my itinerary - ITN-26 (remove)",
+        "tags": [
+          "itineraries"
+        ]
+      }
     }
   },
   "info": {
@@ -21271,6 +21883,98 @@
           "name",
           "available",
           "addedAt"
+        ]
+      },
+      "SaveHotelDto": {
+        "type": "object",
+        "properties": {
+          "hotelId": {
+            "type": "string",
+            "example": "6730a1f2c3d4e5f607182950",
+            "description": "The hotel to save."
+          },
+          "fromDayNumber": {
+            "type": "number",
+            "minimum": 1,
+            "example": 1,
+            "description": "The day where the city stay starts (the same `fromDayNumber` as GET /api/itineraries/:id/hotels). The stay dates are taken from the itinerary."
+          }
+        },
+        "required": [
+          "hotelId",
+          "fromDayNumber"
+        ]
+      },
+      "SavedItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "674a1b2c3d4e5f6a7b8c9d60"
+          },
+          "itineraryId": {
+            "type": "string",
+            "example": "674a1b2c3d4e5f6a7b8c9d0e"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "HOTEL",
+              "FLIGHT"
+            ],
+            "example": "HOTEL"
+          },
+          "refId": {
+            "type": "string",
+            "example": "6730a1f2c3d4e5f607182950",
+            "description": "The hotel id or the flight id."
+          },
+          "name": {
+            "type": "string",
+            "example": "Nile Palace",
+            "description": "The hotel name, or the flight number with its airports."
+          },
+          "checkIn": {
+            "type": "string",
+            "example": "2027-03-01",
+            "nullable": true,
+            "description": "Hotels: check-in of the saved stay. null for a flight."
+          },
+          "checkOut": {
+            "type": "string",
+            "example": "2027-03-04",
+            "nullable": true,
+            "description": "Hotels: check-out of the saved stay. null for a flight."
+          },
+          "departureAt": {
+            "type": "string",
+            "example": "2027-03-01T08:30:00.000Z",
+            "nullable": true,
+            "description": "Flights: departure time (UTC). null for a hotel."
+          }
+        },
+        "required": [
+          "id",
+          "itineraryId",
+          "kind",
+          "refId",
+          "name",
+          "checkIn",
+          "checkOut",
+          "departureAt"
+        ]
+      },
+      "SaveFlightDto": {
+        "type": "object",
+        "properties": {
+          "flightId": {
+            "type": "string",
+            "example": "6730a1f2c3d4e5f607182951",
+            "description": "The flight to save."
+          }
+        },
+        "required": [
+          "flightId"
         ]
       }
     }
