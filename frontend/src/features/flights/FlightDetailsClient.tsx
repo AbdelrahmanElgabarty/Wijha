@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
+import { isNotFoundError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import { describeTier } from '@/lib/cancellationTiers';
 import { formatInZone } from '@/lib/formatInZone';
@@ -43,7 +44,7 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
   );
   const flight = detail.data;
   const friendly = detail.error ? toFriendlyError(detail.error) : null;
-  const notFound = friendly?.status === 404;
+  const notFound = isNotFoundError(friendly);
 
   /**
    * FLT-17: a logged-in traveller goes straight to the wizard. While the session is still being checked

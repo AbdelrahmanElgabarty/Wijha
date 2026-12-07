@@ -24,6 +24,7 @@ import {
   AuthenticatedUser,
   CurrentUser,
   ErrorResponseDto,
+  ParseObjectIdPipe,
   Role,
   Roles,
 } from '../common';
@@ -64,7 +65,7 @@ export class HotelReviewsController {
   })
   update(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateHotelReviewDto,
   ): Promise<HotelReviewItemDto> {
     return this.reviews.update(id, user, dto);
@@ -88,7 +89,7 @@ export class HotelReviewsController {
   })
   async delete(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
   ): Promise<void> {
     await this.reviews.delete(id, user);
   }
@@ -120,7 +121,7 @@ export class HotelReviewsController {
   })
   reply(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: ReplyToHotelReviewDto,
   ): Promise<HotelReviewItemDto> {
     return this.reviews.reply(id, user, dto);

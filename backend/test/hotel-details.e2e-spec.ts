@@ -268,10 +268,12 @@ describe('HTL-02 hotel details page (e2e, real MongoDB)', () => {
       }
     });
 
-    it('an unknown or malformed id is a 404, not a 400 or a 500', async () => {
-      for (const id of [new Types.ObjectId().toHexString(), 'not-an-id', '123', 'x'.repeat(24)]) {
-        const res = await details(id).expect(404);
-        expect(res.body).toMatchObject({ statusCode: 404, message: 'Hotel not found' });
+    it('an unknown id is a 404 and a malformed id a 400, never a 500', async () => {
+      const res = await details(new Types.ObjectId().toHexString()).expect(404);
+      expect(res.body).toMatchObject({ statusCode: 404, message: 'Hotel not found' });
+      for (const id of ['not-an-id', '123', 'x'.repeat(24)]) {
+        const bad = await details(id).expect(400);
+        expect(bad.body.details).toEqual([{ field: 'id', message: 'id must be a valid id (24 hexadecimal characters)' }]);
       }
     });
 

@@ -10,6 +10,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
+import { isNotFoundError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import { HotelRoomSelection } from './HotelRoomSelection';
 import { addDaysUtc, isRealCalendarDate, stayDateError, todayUtc } from './hotelDetails';
@@ -72,11 +73,11 @@ export function HotelBookingClient({
         </div>
       ) : null}
 
-      {!hotel && detailError?.status === 404 ? (
+      {!hotel && isNotFoundError(detailError) ? (
         <EmptyState title="Hotel not found" description="This hotel may have been removed or is no longer available." />
       ) : null}
 
-      {!hotel && detailError && detailError.status !== 404 ? (
+      {!hotel && detailError && !isNotFoundError(detailError) ? (
         <Alert
           variant="error"
           title="We couldn’t load this hotel"

@@ -263,8 +263,9 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
   });
 
   describe('the hotel', () => {
-    it('an unknown, malformed or deactivated hotel is a 404 in the standard shape', async () => {
-      for (const id of [new Types.ObjectId().toHexString(), 'not-an-id', ids.off.toHexString()]) {
+    it('an unknown or deactivated hotel is a 404 in the standard shape, a malformed id a 400', async () => {
+      await free('not-an-id', stay).expect(400);
+      for (const id of [new Types.ObjectId().toHexString(), ids.off.toHexString()]) {
         const res = await free(id, stay).expect(404);
         expect(res.body).toMatchObject({ statusCode: 404, error: 'Not Found', message: 'Hotel not found' });
         expect(res.body.path).toContain('/rooms/available');

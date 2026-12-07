@@ -218,13 +218,14 @@ describe('BLG-06 post likes integration', () => {
     expect((await status()).body).toEqual({ postId, liked: false, likeCount: 0 });
   });
 
-  it('answers 404 on GET for a draft, a hidden post and an unknown or malformed id', async () => {
+  it('answers 404 on GET for a draft, a hidden post and an unknown id, and 400 for a malformed id', async () => {
     await posts.updateOne({ _id: postId }, { $set: { status: PostStatus.DRAFT } });
     await request(app.getHttpServer()).get(likeEndpoint()).set('Cookie', cookie()).expect(404);
     await posts.updateOne({ _id: postId }, { $set: { status: PostStatus.PUBLISHED, isHidden: true } });
     await request(app.getHttpServer()).get(likeEndpoint()).set('Cookie', cookie()).expect(404);
     await request(app.getHttpServer()).get(`/api/posts/${new Types.ObjectId().toString()}/like`).set('Cookie', cookie()).expect(404);
-    await request(app.getHttpServer()).get('/api/posts/not-an-id/like').set('Cookie', cookie()).expect(404);
+    const malformed = await request(app.getHttpServer()).get('/api/posts/not-an-id/like').set('Cookie', cookie()).expect(400);
+    expect(malformed.body.details).toEqual([{ field: 'id', message: 'id must be a valid id (24 hexadecimal characters)' }]);
   });
 
   it('requires login to like or unlike', async () => {

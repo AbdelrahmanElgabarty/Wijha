@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { flightDetailsKey, type FlightDetails } from '@/api/flights';
-import { ApiError } from '@/lib/api';
+import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 import { FlightDetailsClient } from '@/features/flights/FlightDetailsClient';
 import { passengersFrom } from '@/features/flights/flightDetails';
@@ -29,7 +29,7 @@ export default async function FlightDetailsPage({
     const result = await serverApi<FlightDetails>(flightDetailsKey(id));
     if (result.ok) initialFlight = result.data;
   } catch (error) {
-    if (error instanceof ApiError && error.statusCode === 404) notFound();
+    if (error instanceof ApiError && isNotFoundError(error)) notFound();
     if (!(error instanceof ApiError || error instanceof TypeError)) throw error;
   }
 

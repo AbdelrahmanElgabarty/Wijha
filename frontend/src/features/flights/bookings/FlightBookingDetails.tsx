@@ -17,7 +17,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
-import { ApiError } from '@/lib/api';
+import { ApiError, isNotFoundError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import { FlightETicketDownload } from './FlightETicketDownload';
@@ -84,7 +84,7 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
   const lookupPending = isConflict(detail.error) && (closedLookup.status === 'idle' || closedLookup.status === 'loading');
   const error = closedLookup.status === 'error' ? closedLookup.error : detail.error;
   const friendly = error ? toFriendlyError(error) : null;
-  const isMissing = detail.error instanceof ApiError && detail.error.statusCode === 404;
+  const isMissing = detail.error instanceof ApiError && isNotFoundError(detail.error);
   const baggageFeeCents = showingBooking
     ? 'baggageFeeCents' in showingBooking
       ? showingBooking.baggageFeeCents

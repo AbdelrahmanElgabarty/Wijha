@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { hotelDetailsKey, type HotelDetails } from '@/api/hotels';
 import { RequireRole } from '@/components/RequireRole';
-import { ApiError } from '@/lib/api';
+import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 import { HotelBookingClient } from '@/features/hotels/HotelBookingClient';
 import { stayDateError } from '@/features/hotels/hotelDetails';
@@ -34,7 +34,7 @@ export default async function HotelBookingPage({
     );
     if (result.ok) initialHotel = result.data;
   } catch (error) {
-    if (error instanceof ApiError && error.statusCode === 404) notFound();
+    if (error instanceof ApiError && isNotFoundError(error)) notFound();
     if (!(error instanceof ApiError || error instanceof TypeError)) throw error;
   }
 

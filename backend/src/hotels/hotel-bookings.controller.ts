@@ -11,7 +11,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ApiPaginatedResponse, AuthenticatedUser, CurrentUser, ErrorResponseDto, PaginatedResponse, Role, Roles } from '../common';
+import { ApiPaginatedResponse, AuthenticatedUser, CurrentUser, ErrorResponseDto, PaginatedResponse, ParseObjectIdPipe, Role, Roles } from '../common';
 import { RequireVerifiedEmail } from '../auth';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
 import { CreateHotelReviewDto } from './dto/create-hotel-review.dto';
@@ -67,7 +67,7 @@ export class HotelBookingsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Hotel booking not found' })
   async getById(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
   ): Promise<HotelBookingDetailsDto> {
     const booking = await this.bookings.getDetailsForUser(id, user.userId);
     if (!booking) throw new NotFoundException('Hotel booking not found');
@@ -109,7 +109,7 @@ export class HotelBookingsController {
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'The stay is not completed or already has a review' })
   createReview(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: CreateHotelReviewDto,
   ): Promise<HotelReviewItemDto> {
     return this.reviews.createForBooking(id, user, dto);

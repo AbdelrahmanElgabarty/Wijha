@@ -6567,3 +6567,13 @@ Fix the itinerary items from the full test of develop: a day can be in a city ou
 How the output was used:
 The day's city check sits in the existing atomic findOneAndUpdate filter (add and move a day); narrowing the countries is checked before the write. Clone keeps an in-memory set of user and itinerary pairs being copied and answers 409 to the second one. Null PATCH fields and same-city transport costs give field-level 400s. The start-date rule is in the new-itinerary form only, because backend fixtures use fixed dates that will pass. The currency query was already case-insensitive; only its Swagger text changed. The day form's city picker lists only the trip's countries. Snapshot patched with the 409 and the description.
 Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after fixing two clone tests that broke on the new rules; tsc and eslint clean. Frontend vitest 1557/1557, tsc and eslint clean. Not checked in a browser.
+================================================
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN (full develop test report, item m1)
+Prompt:
+Fix m1 from the full test of develop: a path id that is not a valid MongoDB id answers 404 on some routes and 400 on others. Make it one shared ParseObjectId pipe answering 400, and have the frontend treat 400 like not found on detail pages.
+How the output was used:
+New common ParseObjectIdPipe gives a 400 in the standard validation shape ({ field: 'id', message: 'id must be a valid id (24 hexadecimal characters)' }). It is on the 39 :id and :imageId parameters that used to answer 404 for a malformed id (blog, favourites, flights, flight bookings, hotel details, reviews, free rooms, hotel bookings and cancellation, payments, policies, refunds). Moderator-owned routes that answer 403 for another provider's id were left alone, because a 400 there would come after the guard anyway and change nothing useful. The 404 descriptions no longer mention malformed ids. Frontend: a new isNotFoundError helper (404 or 400) is used by the server detail pages, the flight and hotel detail and booking clients, my flight booking, refund status, edit post, and the public author and post pages.
+Verification: backend unit 1368 tests on the first run, one failure (a likes test expecting 404) fixed and rerun; full e2e 2150 tests on the first run, 20 failures, all malformed-id expectations, updated to 400 and the 15 affected suites rerun green (400 tests). Backend tsc and eslint clean. openapi.json equals the Swagger dump of the built backend; schema.d.ts regenerated. Frontend vitest 1574/1574 (6 new tests), tsc and eslint clean. Not checked in a browser.

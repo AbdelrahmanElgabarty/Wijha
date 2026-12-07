@@ -195,12 +195,12 @@ describe('BON-02 favourites /api/favourites (e2e)', () => {
     expect((await list(otherCookie).expect(200)).body.total).toBe(1);
   });
 
-  it('removes my favourite; unknown or malformed id is 404', async () => {
+  it('removes my favourite; unknown id is 404, malformed id 400', async () => {
     const hotelId = await insertHotel('Remove Hotel');
     const fav = await add(otherCookie, { type: 'HOTEL', itemId: hotelId }).expect(201);
     await http().delete(`/api/favourites/${fav.body.id}`).set('Cookie', otherCookie).expect(204);
     await http().delete(`/api/favourites/${fav.body.id}`).set('Cookie', otherCookie).expect(404);
-    await http().delete('/api/favourites/not-an-id').set('Cookie', otherCookie).expect(404);
+    await http().delete('/api/favourites/not-an-id').set('Cookie', otherCookie).expect(400);
   });
 
   it('an item that is no longer available stays listed with available=false and no name', async () => {

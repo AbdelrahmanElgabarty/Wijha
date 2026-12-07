@@ -409,9 +409,9 @@ describe('BLG-01 create post (e2e)', () => {
       }
     });
 
-    it('gives 404 for an unknown or malformed id', async () => {
+    it('gives 404 for an unknown id and 400 for a malformed id', async () => {
       await http().get(`/api/posts/mine/${new Types.ObjectId().toString()}`).set('Cookie', userCookie).expect(404);
-      await http().get('/api/posts/mine/not-an-id').set('Cookie', userCookie).expect(404);
+      await http().get('/api/posts/mine/not-an-id').set('Cookie', userCookie).expect(400);
     });
   });
 
@@ -498,10 +498,14 @@ describe('BLG-01 create post (e2e)', () => {
       await http().delete(`/api/posts/${post.id}`).set('Cookie', userCookie).expect(204);
     });
 
-    it("another user's post, an unknown id and a malformed id are all 404 for edit and delete (even for an admin)", async () => {
+    it("another user's post and an unknown id are 404 for edit and delete (even for an admin); a malformed id is 400", async () => {
       const post = await createPost();
-      const ids = [post.id, new Types.ObjectId().toString(), 'not-an-id', '123456789012'];
-      for (const [cookie, id] of [[otherCookie, ids[0]], [adminCookie, ids[0]], [userCookie, ids[1]], [userCookie, ids[2]], [userCookie, ids[3]]]) {
+      for (const id of ['not-an-id', '123456789012']) {
+        await patch(id, userCookie, { title: 'hacked' }).expect(400);
+        await http().delete(`/api/posts/${id}`).set('Cookie', userCookie).expect(400);
+      }
+      const ids = [post.id, new Types.ObjectId().toString()];
+      for (const [cookie, id] of [[otherCookie, ids[0]], [adminCookie, ids[0]], [userCookie, ids[1]]]) {
         const e = await patch(id, cookie, { title: 'hacked' }).expect(404);
         expect(e.body.message).toBe('Post not found');
         await http().delete(`/api/posts/${id}`).set('Cookie', cookie).expect(404);

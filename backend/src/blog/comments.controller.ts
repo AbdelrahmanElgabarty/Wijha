@@ -22,6 +22,7 @@ import {
   ErrorResponseDto,
   PaginatedResponse,
   PaginationDto,
+  ParseObjectIdPipe,
 } from '../common';
 import { CommentsService } from './comments.service';
 import { CommentResponseDto } from './dto/comment-response.dto';
@@ -54,7 +55,7 @@ export class CommentsController {
     description: 'Post does not exist, is a draft, or is hidden',
   })
   create(
-    @Param('id') postId: string,
+    @Param('id', ParseObjectIdPipe) postId: string,
     @Body() dto: CreateCommentDto,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<CommentResponseDto> {
@@ -82,7 +83,7 @@ export class CommentsController {
       'Post does not exist, is a draft, or is hidden from the caller',
   })
   list(
-    @Param('id') postId: string,
+    @Param('id', ParseObjectIdPipe) postId: string,
     @Query() query: PaginationDto,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<PaginatedResponse<CommentResponseDto>> {

@@ -1528,7 +1528,7 @@
     },
     "/api/posts/mine/{id}": {
       "get": {
-        "description": "Author only. Returns the full post (title, body, tags, images, status). Someone else's post, an unknown or a malformed id gives 404.",
+        "description": "Author only. Returns the full post (title, body, tags, images, status). Someone else's post or an unknown id gives 404; an id that is not 24 hexadecimal characters gives 400.",
         "operationId": "BlogController_findMine",
         "parameters": [
           {
@@ -1589,7 +1589,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, or a post of another user",
+            "description": "Unknown id, or a post of another user",
             "content": {
               "application/json": {
                 "schema": {
@@ -1667,7 +1667,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, a draft, or a hidden post the caller may not see",
+            "description": "Unknown id, a draft, or a hidden post the caller may not see",
             "content": {
               "application/json": {
                 "schema": {
@@ -1741,7 +1741,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, or someone else's post",
+            "description": "Unknown id, or someone else's post",
             "content": {
               "application/json": {
                 "schema": {
@@ -1815,7 +1815,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, or someone else's post",
+            "description": "Unknown id, or someone else's post",
             "content": {
               "application/json": {
                 "schema": {
@@ -2437,7 +2437,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, post is a draft, hidden or deleted, or a hidden comment the caller may not see",
+            "description": "Unknown id, post is a draft, hidden or deleted, or a hidden comment the caller may not see",
             "content": {
               "application/json": {
                 "schema": {
@@ -2532,7 +2532,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, post is a draft, hidden or deleted, or a hidden comment the caller may not see",
+            "description": "Unknown id, post is a draft, hidden or deleted, or a hidden comment the caller may not see",
             "content": {
               "application/json": {
                 "schema": {
@@ -2797,7 +2797,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed post id, someone else's post, or an itinerary that does not exist or is not mine",
+            "description": "Unknown post id, someone else's post, or an itinerary that does not exist or is not mine",
             "content": {
               "application/json": {
                 "schema": {
@@ -2874,7 +2874,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, or the account is deactivated",
+            "description": "Unknown id, or the account is deactivated (an id that is not 24 hexadecimal characters answers 400)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3619,7 +3619,7 @@
             }
           },
           "404": {
-            "description": "The hotel does not exist (or the id is malformed) or is not active.",
+            "description": "The hotel does not exist or is not active.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3715,7 +3715,7 @@
             }
           },
           "404": {
-            "description": "The hotel does not exist (or the id is malformed) or is not active",
+            "description": "The hotel does not exist or is not active",
             "content": {
               "application/json": {
                 "schema": {
@@ -13736,7 +13736,7 @@
             }
           },
           "404": {
-            "description": "Unknown or malformed id, or someone else's favourite",
+            "description": "Unknown id, or someone else's favourite",
             "content": {
               "application/json": {
                 "schema": {

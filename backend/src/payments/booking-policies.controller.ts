@@ -9,7 +9,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { AuthenticatedUser, CurrentUser, ErrorResponseDto, Role, Roles } from '../common';
+import { AuthenticatedUser, CurrentUser, ErrorResponseDto, ParseObjectIdPipe, Role, Roles } from '../common';
 import { BookingPoliciesResponseDto } from './dto/booking-policies-response.dto';
 import { PolicyAcceptanceResponseDto } from './dto/policy-acceptance-response.dto';
 import { PolicyAcceptanceService } from './policy-acceptance.service';
@@ -45,7 +45,7 @@ export class BookingPoliciesController {
   getPolicies(
     @CurrentUser() user: AuthenticatedUser,
     @Param('type') type: string,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
   ) {
     return this.policies.getPolicies(user, type, id);
   }
@@ -71,7 +71,7 @@ export class BookingPoliciesController {
   acceptPolicies(
     @CurrentUser() user: AuthenticatedUser,
     @Param('type') type: string,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
   ) {
     return this.policies.acceptPolicies(user, type, id);
   }

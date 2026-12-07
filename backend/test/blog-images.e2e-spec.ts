@@ -150,12 +150,12 @@ describe('BLG-10 attach and remove images on a post (e2e)', () => {
       expect(await images(id)).toHaveLength(MAX_IMAGES_PER_ENTITY);
     });
 
-    it('only the author can attach: guest 401, other user 404, unknown or malformed post 404', async () => {
+    it('only the author can attach: guest 401, other user 404, unknown post 404, malformed id 400', async () => {
       const id = await create();
       await attach(id, '').expect(401);
       await attach(id, otherCookie).expect(404);
       await attach(new Types.ObjectId().toString()).expect(404);
-      await attach('not-an-id').expect(404);
+      await attach('not-an-id').expect(400);
       expect(await images(id)).toEqual([]);
     });
   });

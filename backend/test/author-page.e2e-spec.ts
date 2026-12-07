@@ -161,9 +161,10 @@ describe('BLG-12 public author page GET /api/authors/:id (e2e)', () => {
     expect(res.body).toMatchObject({ statusCode: 404, message: 'Author not found' });
   });
 
-  it('an unknown or malformed id is a 404', async () => {
+  it('an unknown id is a 404 and a malformed id a 400', async () => {
     await http().get(`/api/authors/${new Types.ObjectId().toString()}`).expect(404);
-    await http().get('/api/authors/not-an-id').expect(404);
+    const malformed = await http().get('/api/authors/not-an-id').expect(400);
+    expect(malformed.body.details).toEqual([{ field: 'id', message: 'id must be a valid id (24 hexadecimal characters)' }]);
   });
 
   it('a suspended author shows posts but no itineraries (public itineraries need an ACTIVE author, ITN-20)', async () => {

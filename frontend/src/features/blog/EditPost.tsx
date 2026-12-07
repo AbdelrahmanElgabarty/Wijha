@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
+import { isNotFoundError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import { PostEditor } from './PostEditor';
 
@@ -23,7 +24,7 @@ export function EditPost({ id }: { id: string }) {
   const { data, error, isLoading, mutate } = useApi<Post>(myPostKey(id));
 
   let content;
-  if (error?.statusCode === 404) {
+  if (isNotFoundError(error)) {
     content = <EmptyState title="Post not found" description="It may have been deleted, or it belongs to someone else."
       action={{ label: 'Go to my posts', href: '/blog/mine' }} />;
   } else if (error) {

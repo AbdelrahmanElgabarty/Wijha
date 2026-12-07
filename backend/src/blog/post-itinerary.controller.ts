@@ -8,7 +8,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { AuthenticatedUser, CurrentUser, ErrorResponseDto } from '../common';
+import { AuthenticatedUser, CurrentUser, ErrorResponseDto, ParseObjectIdPipe } from '../common';
 import { AttachItineraryDto } from './dto/attach-itinerary.dto';
 import { PostResponseDto } from './dto/post-response.dto';
 import { PostItineraryService } from './post-itinerary.service';
@@ -30,10 +30,10 @@ export class PostItineraryController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in' })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
-    description: "Unknown or malformed post id, someone else's post, or an itinerary that does not exist or is not mine",
+    description: "Unknown post id, someone else's post, or an itinerary that does not exist or is not mine",
   })
   attach(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: AttachItineraryDto,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<PostResponseDto> {

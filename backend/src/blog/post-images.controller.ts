@@ -14,7 +14,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { AuthenticatedUser, CurrentUser, ErrorResponseDto, IMAGE_MAX_BYTES } from '../common';
+import { AuthenticatedUser, CurrentUser, ErrorResponseDto, IMAGE_MAX_BYTES, ParseObjectIdPipe } from '../common';
 import { UploadFile } from '../uploads';
 import { PostImageDto } from './dto/post-image.dto';
 import { PostImagesService } from './post-images.service';
@@ -47,7 +47,7 @@ export class PostImagesController {
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'The post already has 5 images' })
   @ApiPayloadTooLargeResponse({ type: ErrorResponseDto, description: 'The file is larger than 5 MB' })
   attach(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser() actor: AuthenticatedUser,
     @UploadedFile() file: UploadFile,
   ): Promise<PostImageDto> {
@@ -63,8 +63,8 @@ export class PostImagesController {
     description: 'No such post (or it belongs to someone else), or the image is not on this post',
   })
   remove(
-    @Param('id') id: string,
-    @Param('imageId') imageId: string,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Param('imageId', ParseObjectIdPipe) imageId: string,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<void> {
     return this.images.remove(id, imageId, actor);

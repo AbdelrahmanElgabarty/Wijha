@@ -121,6 +121,11 @@ describe('/authors/[id] (BLG-12)', () => {
     await expect(AuthorProfilePage(params)).rejects.toThrow('NEXT_NOT_FOUND');
   });
 
+  it('answers not found for an address that is not a valid id (400)', async () => {
+    first = () => apiError(400, 'Validation failed');
+    await expect(AuthorProfilePage(params)).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
   it('explains the not-found page', () => {
     mountWithProviders(<AuthorNotFound />);
     expect(screen.getByRole('heading', { level: 1, name: 'Author not found' })).toBeInTheDocument();

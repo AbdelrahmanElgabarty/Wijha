@@ -249,12 +249,14 @@ describe('flight search (FLT-11) over HTTP (e2e)', () => {
       expect(res.body.cancellationPolicy.cancellationTiers).toEqual([]);
     });
 
-    it.each(['not-an-id', new Types.ObjectId().toString()])(
-      'returns 404 for an invalid or unknown flight id (%s)',
-      async (id) => {
-        await http().get(`/api/flights/${id}`).expect(404);
-      },
-    );
+    it('returns 404 for an unknown flight id', async () => {
+      await http().get(`/api/flights/${new Types.ObjectId().toString()}`).expect(404);
+    });
+
+    it('returns 400 for an id that is not 24 hexadecimal characters', async () => {
+      const res = await http().get('/api/flights/not-an-id').expect(400);
+      expect(res.body.details).toEqual([{ field: 'id', message: 'id must be a valid id (24 hexadecimal characters)' }]);
+    });
 
     it('hides flights whose airline is inactive', async () => {
       const id = await createFlight();

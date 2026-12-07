@@ -205,13 +205,14 @@ describe('cancel a whole hotel reservation with a tier-based refund (HTL-21) ove
       expect(await statusOf(id)).toBe(BookingStatus.CONFIRMED);
     });
 
-    it("answers 404 for someone else's reservation, an unknown id and a malformed id, and leaves the reservation alone", async () => {
+    it("answers 404 for someone else's reservation, an unknown id (404) and a malformed id (400), and leaves the reservation alone", async () => {
       const id = await paidReservation(20);
-      for (const target of [id.toHexString(), new Types.ObjectId().toHexString(), 'not-an-id']) {
+      for (const target of [id.toHexString(), new Types.ObjectId().toHexString()]) {
         await http().get(`/api/hotel-bookings/${target}/cancel-preview`).set('Cookie', otherCookie).expect(404);
         await http().post(`/api/hotel-bookings/${target}/cancel`).set('Cookie', otherCookie).expect(404);
       }
-      await http().post('/api/hotel-bookings/not-an-id/cancel').set('Cookie', travelerCookie).expect(404);
+      await http().get('/api/hotel-bookings/not-an-id/cancel-preview').set('Cookie', otherCookie).expect(400);
+      await http().post('/api/hotel-bookings/not-an-id/cancel').set('Cookie', travelerCookie).expect(400);
       expect(await statusOf(id)).toBe(BookingStatus.CONFIRMED);
       expect(await refundRows()).toHaveLength(0);
     });

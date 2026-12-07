@@ -3,6 +3,7 @@
 import { useApi } from '@/api/useApi';
 import type { Schema } from '@/api/types';
 import { formatMoney } from '@/lib/formatMoney';
+import { isNotFoundError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import { Alert } from './Alert';
 import { Skeleton } from './Skeleton';
@@ -40,7 +41,7 @@ export function RefundStatus({ refundId }: RefundStatusProps) {
     );
   }
 
-  if (error?.statusCode === 404) {
+  if (isNotFoundError(error)) {
     return (
       <Alert variant="warning" title="Refund not found">
         <p>We cannot find a refund with this reference.</p>

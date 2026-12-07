@@ -36,6 +36,16 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * True when a detail request found nothing to show: 404, or 400 because the address holds something that is
+ * not an id at all (the backend checks ids before looking them up). Works on an ApiError and on a
+ * FriendlyError, which both carry `status`. Only for the GET that loads the page's main resource.
+ */
+export function isNotFoundError(error: unknown): boolean {
+  const status = typeof error === 'object' && error !== null ? (error as { status?: unknown }).status : undefined;
+  return status === 404 || status === 400;
+}
+
 export interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** FormData passes through as multipart. Other values are sent as JSON. */

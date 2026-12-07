@@ -30,6 +30,7 @@ import {
   ErrorResponseDto,
   PaginatedResponse,
   PaginationDto,
+  ParseObjectIdPipe,
   Public,
 } from '../common';
 import { BlogService } from './blog.service';
@@ -96,7 +97,7 @@ export class BlogController {
   @ApiOperation({
     summary: 'Open one of my own posts to edit it, drafts and hidden posts included (BLG-04)',
     description:
-      'Author only. Returns the full post (title, body, tags, images, status). Someone else\'s post, an unknown or a malformed id gives 404.',
+      'Author only. Returns the full post (title, body, tags, images, status). Someone else\'s post or an unknown id gives 404; an id that is not 24 hexadecimal characters gives 400.',
   })
   @ApiOkResponse({ type: PostResponseDto })
   @ApiUnauthorizedResponse({
@@ -105,10 +106,10 @@ export class BlogController {
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
-    description: 'Unknown or malformed id, or a post of another user',
+    description: 'Unknown id, or a post of another user',
   })
   findMine(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PostResponseDto> {
     return this.blogService.findMine(id, user);
@@ -149,10 +150,10 @@ export class BlogController {
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
     description:
-      'Unknown or malformed id, a draft, or a hidden post the caller may not see',
+      'Unknown id, a draft, or a hidden post the caller may not see',
   })
   findOne(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Query() query: PaginationDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<PostDetailDto> {
@@ -168,7 +169,7 @@ export class BlogController {
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Unknown, unpublished, or hidden post' })
   likeStatus(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PostLikeResponseDto> {
     return this.blogService.likeStatus(id, user);
@@ -187,7 +188,7 @@ export class BlogController {
     description: 'Unknown, unpublished, or hidden post',
   })
   like(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PostLikeResponseDto> {
     return this.blogService.like(id, user);
@@ -206,7 +207,7 @@ export class BlogController {
     description: 'Post not found',
   })
   unlike(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PostLikeResponseDto> {
     return this.blogService.unlike(id, user);
@@ -228,10 +229,10 @@ export class BlogController {
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
-    description: "Unknown or malformed id, or someone else's post",
+    description: "Unknown id, or someone else's post",
   })
   update(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdatePostDto,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<PostResponseDto> {
@@ -250,10 +251,10 @@ export class BlogController {
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
-    description: "Unknown or malformed id, or someone else's post",
+    description: "Unknown id, or someone else's post",
   })
   remove(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<void> {
     return this.blogService.remove(id, user);

@@ -9,7 +9,7 @@ import {
 } from '@/api/flightBookings';
 import { FlightBookingDetails } from '@/features/flights/bookings/FlightBookingDetails';
 import { RequireRole } from '@/components/RequireRole';
-import { ApiError } from '@/lib/api';
+import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 
 export const metadata: Metadata = { title: 'Flight booking details | Travel Planning and Booking Platform' };
@@ -42,7 +42,7 @@ export default async function FlightBookingPage({ params }: { params: Promise<{ 
     const result = await serverApi<FlightBookingSummary>(flightBookingKey(id));
     if (result.ok) initialBooking = result.data;
   } catch (error) {
-    if (error instanceof ApiError && error.statusCode === 404) notFound();
+    if (error instanceof ApiError && isNotFoundError(error)) notFound();
     if (error instanceof ApiError && error.statusCode === 409) {
       let lookup: ClosedBookingResult;
       try {

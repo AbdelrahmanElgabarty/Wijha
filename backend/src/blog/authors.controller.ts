@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ErrorResponseDto, PaginationDto, Public } from '../common';
+import { ErrorResponseDto, PaginationDto, ParseObjectIdPipe, Public } from '../common';
 import { AuthorsService } from './authors.service';
 import { AuthorPageDto } from './dto/author-page.dto';
 
@@ -17,8 +17,8 @@ export class AuthorsController {
   })
   @ApiOkResponse({ type: AuthorPageDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Invalid page or limit' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Unknown or malformed id, or the account is deactivated' })
-  findOne(@Param('id') id: string, @Query() query: PaginationDto): Promise<AuthorPageDto> {
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Unknown id, or the account is deactivated (an id that is not 24 hexadecimal characters answers 400)' })
+  findOne(@Param('id', ParseObjectIdPipe) id: string, @Query() query: PaginationDto): Promise<AuthorPageDto> {
     return this.authorsService.findOne(id, query);
   }
 }

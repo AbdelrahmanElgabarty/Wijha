@@ -11,7 +11,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { AuthenticatedUser, CurrentUser, ErrorResponseDto, Role, Roles } from '../common';
+import { AuthenticatedUser, CurrentUser, ErrorResponseDto, ParseObjectIdPipe, Role, Roles } from '../common';
 import { CancelHotelBookingDto, HotelCancellationPreviewDto, HotelCancellationResultDto } from './dto/hotel-cancellation.dto';
 import { HotelBookingCancellationService } from './hotel-booking-cancellation.service';
 
@@ -36,7 +36,7 @@ export class HotelBookingCancellationController {
   @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Only a registered traveler can cancel a hotel reservation' })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: "No such reservation of yours (someone else's reservation answers 404 too)" })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'The reservation is not CONFIRMED, or its check-in time has passed' })
-  preview(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<HotelCancellationPreviewDto> {
+  preview(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseObjectIdPipe) id: string): Promise<HotelCancellationPreviewDto> {
     return this.cancellation.preview(user, id);
   }
 
@@ -62,7 +62,7 @@ export class HotelBookingCancellationController {
   })
   cancel(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: CancelHotelBookingDto,
   ): Promise<HotelCancellationResultDto> {
     return this.cancellation.cancel(user, id, dto?.expectedRefundAmountCents);
