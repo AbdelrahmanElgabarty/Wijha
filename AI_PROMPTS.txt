@@ -6446,3 +6446,12 @@ Prompt:
 Make a pull request that changes the README so the frontend deployment works, after the Vercel import failed on a clone screen and an uppercase project name.
 How the output was used:
 Added the Vercel notes (import not clone, lowercase project name, deploy order, branch to track) to the README. Documentation only; checked against what happened while deploying.
+
+Student: Yassin Yahya
+Tool: Claude Code (Claude Sonnet 5.5)
+Related Requirement: ITN-27 (SCRUM-191)
+Prompt:
+Yes, build 191 and 192 (the two bonus tickets, SCRUM-191 and SCRUM-192, after SCRUM-190 and SCRUM-197 were merged).
+How the output was used:
+Tests written first and watched fail. Added /itineraries/[id]/bookings (travellers only) and a Bookings tab in the shared ItineraryTabs. The traveller picks one of their confirmed flight or hotel bookings and a day, and links it with POST /api/itineraries/:id/bookings; the list of links shows the booking, its day, the amount and budget line, and says when a cancelled booking no longer counts. Unlinking asks first (confirm dialog) and uses DELETE. Bookings already linked, and bookings that are not confirmed, are not offered. The budget totals are still worked out by the backend: the budget tab shows the linked amounts after a link. No backend change.
+Verification: npm run lint, typecheck and build pass; the new tests pass. Checked in a browser on a production build against the real backend on a throwaway in-memory database (not Atlas), with one flight and one hotel booking confirmed by a local demo hook because paying needs Stripe: empty-form messages, link, list, budget tab total ($340 with both linked), confirm and unlink, and at 375 px no horizontal scroll and no control under 44 px. Not checked in the browser: the cancelled-booking note and the error states (unit tests cover them).

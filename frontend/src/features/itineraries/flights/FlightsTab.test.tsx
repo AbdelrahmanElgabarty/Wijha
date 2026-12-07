@@ -168,7 +168,7 @@ describe('FlightsTab (ITN-26)', () => {
     const tabs = await screen.findByRole('navigation', { name: 'Itinerary sections' });
     expect(within(tabs).getByRole('link', { name: 'Flights' })).toHaveAttribute('aria-current', 'page');
     expect(within(tabs).getByRole('link', { name: 'Flights' })).toHaveAttribute('href', '/itineraries/a1/flights');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Days', 'Hotels', 'Flights', 'Budget']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Days', 'Hotels', 'Flights', 'Bookings', 'Budget']);
   });
 
   it('links each flight to its details page with the party size, so it can be booked', async () => {

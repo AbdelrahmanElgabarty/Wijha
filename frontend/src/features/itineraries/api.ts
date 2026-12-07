@@ -108,3 +108,16 @@ export function updateTransportCost(entryId: string, body: TransportBody): Promi
 export function deleteTransportCost(entryId: string): Promise<void> {
   return api<void>(transportPath(entryId), { method: 'DELETE' });
 }
+
+export type ItineraryBookingLink = Schema<'ItineraryBookingListItemDto'>;
+export type LinkBookingBody = BodyOf<'/api/itineraries/{id}/bookings', 'post'>;
+export const itineraryBookingsPath = (id: string) => `${itineraryPath(id)}/bookings`;
+
+/** ITN-27: link one of my confirmed bookings to a day. The amount is read from the booking by the backend. */
+export function linkBooking(id: string, body: LinkBookingBody): Promise<ItineraryBookingLink> {
+  return api<ItineraryBookingLink>(itineraryBookingsPath(id), { method: 'POST', body });
+}
+
+export function unlinkBooking(id: string, linkId: string): Promise<void> {
+  return api<void>(`${itineraryBookingsPath(id)}/${encodeURIComponent(linkId)}`, { method: 'DELETE' });
+}
