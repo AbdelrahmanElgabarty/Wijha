@@ -6569,4 +6569,4 @@ Prompt:
 Fix GitHub issue #305: the admin navigation shows Reports and Audit logs as "Coming soon". Add both pages against the real API shapes, with loading, empty and error states and tests. Do not edit the backend.
 How the output was used:
 Added /admin/reports (open reports, with confirmed Dismiss, Hide and Delete) and /admin/audit-logs (read-only, paginated), and turned the two navigation items into links. The API lists only open reports and takes only page and limit, so there are no filters. It returns IDs, not the reported content or user names.
-Verification: not run yet (tests, tsc, lint, build and browser) because the machine's RAM was at 91%.
+Verification: 38 scoped tests and the theme test pass, tsc and eslint (admin folder and api/admin.ts) clean, next build succeeds. Not checked in a browser.
