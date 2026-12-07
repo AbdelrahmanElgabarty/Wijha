@@ -192,22 +192,16 @@ export class ItinerarySavedItemsService {
     >,
   ): Promise<SavedItemDto> {
     const ownerId = new Types.ObjectId(user.userId);
-    const saved = await this.model.countDocuments({
-      itineraryId,
-      kind: fields.kind,
-    });
-    if (saved >= SAVED_ITEMS_MAX) {
-      throw new ConflictException(
+    const full = () =>
+      new ConflictException(
         `An itinerary keeps at most ${SAVED_ITEMS_MAX} saved ${fields.kind === SavedItemKind.HOTEL ? 'hotels' : 'flights'}; remove one first`,
       );
-    }
+    const count = () =>
+      this.model.countDocuments({ itineraryId, kind: fields.kind });
+    if ((await count()) >= SAVED_ITEMS_MAX) throw full();
+    let created;
     try {
-      const created = await this.model.create({
-        itineraryId,
-        ownerId,
-        ...fields,
-      });
-      return toSavedItemDto(created.toObject<ItinerarySavedItemLean>());
+      created = await this.model.create({ itineraryId, ownerId, ...fields });
     } catch (error) {
       if ((error as { code?: number })?.code === 11000) {
         throw new ConflictException(
@@ -218,6 +212,13 @@ export class ItinerarySavedItemsService {
       }
       throw error;
     }
+    // Two saves at the same moment can both pass the check above. Count again now that this row exists: if the cap
+    // is passed, take this row back out. Both racing requests may then be refused, but the list never exceeds the cap.
+    if ((await count()) > SAVED_ITEMS_MAX) {
+      await this.model.deleteOne({ _id: created._id }).exec();
+      throw full();
+    }
+    return toSavedItemDto(created.toObject<ItinerarySavedItemLean>());
   }
 
   private badField(field: string, message: string): BadRequestException {

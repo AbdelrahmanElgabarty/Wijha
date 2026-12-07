@@ -317,6 +317,45 @@ describe('Saved hotels and flights (ITN-25, ITN-26) with an isolated MongoDB', (
     ).rejects.toMatchObject({ status: 409 });
   });
 
+  it('never goes past 50 saved flights when saves race at 49', async () => {
+    const id = await planned();
+    await savedModel.insertMany(
+      Array.from({ length: 49 }, () => ({
+        itineraryId: new Types.ObjectId(id),
+        ownerId: new Types.ObjectId(owner.userId),
+        kind: 'FLIGHT',
+        refId: new Types.ObjectId(),
+        name: 'X',
+      })),
+    );
+    const flightIds = await Promise.all(
+      [1, 2, 3].map(async (n) => {
+        const _id = new Types.ObjectId();
+        await connection.collection('flights').insertOne({
+          _id,
+          airlineId: new Types.ObjectId(),
+          flightNumber: `RC${n}`,
+          departureAirport: 'LHR',
+          arrivalAirport: 'CAI',
+          departureAt: new Date(`${day(10)}T12:00:00.000Z`),
+          arrivalAt: new Date(`${day(10)}T14:00:00.000Z`),
+        });
+        return _id.toString();
+      }),
+    );
+
+    await Promise.allSettled(
+      flightIds.map((flightId) => saved.saveFlight(owner, id, { flightId })),
+    );
+
+    expect(
+      await savedModel.countDocuments({
+        itineraryId: new Types.ObjectId(id),
+        kind: SavedItemKind.FLIGHT,
+      }),
+    ).toBeLessThanOrEqual(50);
+  });
+
   it('deletes the saved items when the itinerary is deleted (by the owner and by an admin)', async () => {
     const first = await planned();
     const second = await planned();
