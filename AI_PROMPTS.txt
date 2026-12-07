@@ -6456,7 +6456,7 @@ Prompt:
 Fix GitHub issue #306: POST /api/flight-bookings/hold creates seat holds that can never be paid. Confirm each root cause in code, find every caller, choose the smallest fix that closes both problems (no unpayable holds, no way for one account to block large numbers of seats), reproduce the failure first and add a test.
 
 How the output was used:
-Removed the /hold route, its DTO and service method, and capped POST /api/flight-bookings at 9 passengers (the number the booking screens already use). Ported the tests that used /hold to POST /api/flight-bookings and added #306 tests, which failed before the fix (201 instead of 404 and 400). Updated README, docs and the frontend API types. openapi.json was edited by hand for the affected entries, not dumped from a running app.
+Removed the /hold route, its DTO and service method, and capped POST /api/flight-bookings at 9 passengers (the number the booking screens already use). Ported the tests that used /hold to POST /api/flight-bookings and added #306 tests, which failed before the fix (201 instead of 404 and 400). Updated README, docs and the frontend API types. openapi.json was edited by hand for the affected entries, then compared with the Swagger document of the built app: no differences.
 
 Date: 2026-12-07
 Student: Ahmed Sanad
