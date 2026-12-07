@@ -8,6 +8,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { hash } from 'bcryptjs';
 import { Model, Types } from 'mongoose';
@@ -45,6 +46,7 @@ export class ModeratorAccountsService {
     private readonly hotels: HotelsService,
     private readonly audit: AuditService,
     private readonly email: EmailService,
+    private readonly config: ConfigService,
   ) {}
 
   async create(actor: AuthenticatedUser, dto: CreateModeratorDto): Promise<ModeratorResponseDto> {
@@ -129,6 +131,7 @@ export class ModeratorAccountsService {
           `An administrator created ${link.kind === 'airline' ? 'an airline' : 'a hotel'} moderator account for you.\n\n` +
           `Email: ${dto.email}\n` +
           `Temporary password: ${dto.temporaryPassword}\n\n` +
+          `Log in here: ${this.loginUrl()}\n\n` +
           'Log in and set a new password within 24 hours; the temporary one expires after that.',
       });
     } catch (error) {
@@ -137,6 +140,12 @@ export class ModeratorAccountsService {
         error instanceof Error ? error.stack : String(error),
       );
     }
+  }
+
+  /** The frontend login page, from the same FRONTEND_URL setting as the password reset link. */
+  private loginUrl(): string {
+    const base = (this.config.get<string>('frontendUrl') ?? 'http://localhost:3000').replace(/\/+$/, '');
+    return `${base}/login`;
   }
 
   /** Exactly one provider id, of the kind that matches the role; otherwise a 400 naming each wrong field. */

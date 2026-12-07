@@ -62,6 +62,13 @@ describe('PATCH /api/auth/change-password (e2e)', () => {
     expect(await loginStatus(email, NEW)).toBe(401);
   });
 
+  it('the current password as the new one is a field-level 400 on newPassword, and nothing changes', async () => {
+    const { email, cookie } = await loginFresh();
+    const res = await change(cookie, { currentPassword: OLD, newPassword: OLD }).expect(400);
+    expect(res.body.details).toEqual([{ field: 'newPassword', message: 'new password must differ from the current password' }]);
+    expect(await loginStatus(email, OLD)).toBe(200);
+  });
+
   it.each([
     ['too short', 'ab1', 'newPassword'],
     ['no digit', 'abcdefghij', 'newPassword'],

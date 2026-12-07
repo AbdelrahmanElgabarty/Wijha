@@ -6525,3 +6525,14 @@ Fix GitHub issue #308: password reset cannot be done from the UI. Confirm in cod
 How the output was used:
 Added the two pages and their forms, a no-referrer header and a dev-log exclusion for /reset-password in next.config.ts, and let a user with a temporary password stay on /reset-password. No backend change. A read-only AI review followed and its findings were checked one by one.
 Verification: scoped frontend specs 69/69, eslint, tsc --noEmit and next build passed. The flow was run in a browser on a production build against the real backend on a throwaway in-memory database (not Atlas), which found two signed-in bugs, both fixed with tests. Not checked in the browser: the 429 answer, an expired-by-time token, and the two changes made after the review (temporary-password user, remounted form). Full suites left to CI.
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC / GEN (full develop test report, items m8, m9, N3, N10, N13; N20 investigated)
+Prompt:
+Fix the auth items from the full test of develop: change-password accepts the current password (m8), no per-IP limit on login and register (m9), several messages for one missing field (N3), a deactivated login answers 401 while Swagger documents 403 (N10, Ahmed chose 403), no login link in the moderator invitation (N13), and the guest console 401s (N20, only if cheap and safe). Check how the rate limiter finds the client IP behind Vercel and Railway.
+How the output was used:
+change-password refuses the current password as the new one. Login (30) and register (10) per IP per 15 minutes reuse the password-reset limiter, with limits from AUTH_LOGIN_RATE_LIMIT and AUTH_REGISTER_RATE_LIMIT; the e2e setup raises them because every suite runs from 127.0.0.1, and a new spec tests the defaults. The validation pipe reports one message for a missing or wrong-type field and keeps every rule for a present value. A deactivated account with the right password gets 403 "Account deactivated" and the login form says so. The invitation has a login link. N20 was left: the refresh cookie is httpOnly, so the page cannot know there was no session without web storage or an API change. The snapshot was patched with only the real changes (it also picks up two analytics descriptions merged without a regeneration).
+Verification: full backend unit 1359/1360 and e2e 2143/2145 on the first complete run; the 3 failures (old 401 expectations and one confirm message) were fixed and their suites rerun green (unit 265, e2e 88 across 6 suites). Backend tsc and eslint clean. Frontend vitest 1556/1556, tsc and eslint clean. TRUST_PROXY_HOPS on the deployment was not verified.

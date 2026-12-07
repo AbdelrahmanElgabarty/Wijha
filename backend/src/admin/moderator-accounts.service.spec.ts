@@ -80,6 +80,7 @@ describe('ModeratorAccountsService (ACC-13, collaborators are test doubles)', ()
       hotels as never,
       audit as never,
       email as never,
+      { get: (key: string) => (key === 'frontendUrl' ? 'https://travel.example/' : undefined) } as never,
     );
   });
 
@@ -133,6 +134,7 @@ describe('ModeratorAccountsService (ACC-13, collaborators are test doubles)', ()
     const sent = email.send.mock.calls[0][0] as { to: string; subject: string; text: string };
     expect(sent.to).toBe('hala@example.test');
     expect(sent.text).toContain(temporaryPassword);
+    expect(sent.text).toContain('Log in here: https://travel.example/login');
   });
 
   it('still creates the account and does not throw when the invitation email fails', async () => {

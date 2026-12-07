@@ -218,6 +218,15 @@ describe('LoginForm (ACC-10)', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
+  it('403 Account deactivated says the account is deactivated, not suspended', async () => {
+    backend(() => Promise.reject(new ApiError(403, 'Account deactivated')));
+    const user = await setup();
+    await fillAndSubmit(user);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This account is deactivated.');
+    expect(alert).not.toHaveTextContent(/suspended/i);
+  });
+
   it('a network failure shows an alert with Try again that submits again', async () => {
     let calls = 0;
     backend(() => (++calls === 1 ? Promise.reject(new TypeError('offline')) : Promise.resolve(ziad)));

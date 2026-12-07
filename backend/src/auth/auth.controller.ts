@@ -16,7 +16,7 @@ import {
 import { Request, Response } from 'express';
 import { AllowWhenMustChange, AuthenticatedUser, CurrentUser, ErrorResponseDto, Public, REFRESH_TOKEN_COOKIE } from '../common';
 import { clearAuthCookies, setAuthCookies } from './auth-cookies';
-import { AuthRateLimitGuard, AuthRateLimited } from './auth-rate-limit';
+import { AuthRateLimitGuard, AuthRateLimited, DEFAULT_LOGIN_RATE_LIMIT, DEFAULT_REGISTER_RATE_LIMIT } from './auth-rate-limit';
 import { AuthService } from './auth.service';
 import { EmailVerificationService, ResendCooldownException } from './email-verification.service';
 import { VerifyEmailQueryDto } from './dto/verify-email-query.dto';
@@ -83,6 +83,8 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(AuthRateLimitGuard)
+  @AuthRateLimited('register')
   @Post('register')
   @ApiOperation({
     summary: 'Register a new user account (role USER). Does not log the user in.',
@@ -91,6 +93,7 @@ export class AuthController {
   @ApiCreatedResponse({ type: UserResponseDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Invalid email, weak password, missing consent or unknown field' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'Email already registered' })
+  @ApiResponse({ status: 429, type: ErrorResponseDto, description: `More than ${DEFAULT_REGISTER_RATE_LIMIT} registrations from this IP in 15 minutes (AUTH_REGISTER_RATE_LIMIT). Retry-After header gives the seconds to wait.` })
   register(@Body() dto: RegisterDto): Promise<UserResponseDto> {
     return this.authService.register(dto);
   }
@@ -133,6 +136,8 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(AuthRateLimitGuard)
+  @AuthRateLimited('login')
   @Post('login')
   @HttpCode(200)
   @ApiOperation({
@@ -142,12 +147,13 @@ export class AuthController {
   @ApiOkResponse({ type: UserResponseDto, description: 'The logged-in user. The tokens are only in the Set-Cookie headers.' })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Malformed email or missing password' })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Invalid email or password' })
-  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Account suspended' })
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Account suspended, or account deactivated (only after the right password)' })
   @ApiResponse({
     status: 423,
     type: ErrorResponseDto,
     description: 'Account locked for 15 minutes after 5 consecutive failed logins (the 5th failure already returns 423). The correct password is also rejected while locked.',
   })
+  @ApiResponse({ status: 429, type: ErrorResponseDto, description: `More than ${DEFAULT_LOGIN_RATE_LIMIT} login attempts from this IP in 15 minutes, whatever the email (AUTH_LOGIN_RATE_LIMIT). Retry-After header gives the seconds to wait.` })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response): Promise<UserResponseDto> {
     const { user, accessToken, refreshToken } = await this.authService.login(dto);
     setAuthCookies(res, { accessToken, refreshToken }, this.config.get<boolean>('cookieSecure') ?? false);

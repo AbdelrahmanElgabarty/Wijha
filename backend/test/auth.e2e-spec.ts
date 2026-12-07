@@ -102,8 +102,13 @@ describe('login, /me and the global guards (e2e)', () => {
       expect(res.body.message).toBe('Invalid email or password');
     });
 
-    it('deactivated account -> generic 401', async () => {
-      const res = await login('deactivated@example.com').expect(401);
+    it('deactivated account with the right password -> 403 Account deactivated (N10)', async () => {
+      const res = await login('deactivated@example.com').expect(403);
+      expect(res.body.message).toBe('Account deactivated');
+    });
+
+    it('deactivated account with a wrong password -> generic 401 (status is not revealed)', async () => {
+      const res = await login('deactivated@example.com', 'WrongPass1').expect(401);
       expect(res.body.message).toBe('Invalid email or password');
     });
 
