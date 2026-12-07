@@ -30,7 +30,7 @@ export function flightChoice(booking: FlightBookingListItem): BookingChoice {
   return {
     type: 'FLIGHT',
     id: booking.id,
-    title: `Flight: ${flight.flightNumber}, ${flight.departureAirport} to ${flight.arrivalAirport}`,
+    title: `Flight: ${flight.flightNumber}, ${flight.departureAirport} to ${flight.arrivalAirport}${booking.segments.length > 1 ? ' and back' : ''}`,
     detail: `${formatInZone(flight.departureAt, flight.departureTimeZone, { dateOnly: true })} · ${formatMoney(booking.totalCents, booking.currency)}`,
   };
 }

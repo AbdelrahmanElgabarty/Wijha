@@ -181,6 +181,49 @@ describe('itinerary bookings tab (ITN-27)', () => {
     expect(screen.getByRole('button', { name: 'Unlink Hotel: Nile Palace' })).toBeInTheDocument();
   });
 
+  it('still reports the link as made when re-reading the links fails afterwards', async () => {
+    mount();
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: /Booking/ }), await screen.findByRole('option', { name: /Hotel: Nile Palace/ }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /Day/ }), screen.getByRole('option', { name: /Day 1/ }));
+    const before = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, options?: { method?: string }) =>
+      options?.method !== 'POST' && url.startsWith('/api/itineraries/a1/bookings') ? Promise.resolve(apiError(403, 'No access')) : before(url, options),
+    );
+    await click('Link booking');
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith('Booking linked.'));
+    expect(calls('POST', '/api/itineraries/a1/bookings')).toHaveLength(1);
+  });
+
+  it('does not re-read the links or move focus when unlinking is cancelled', async () => {
+    links = [linkOf('l1', 'HOTEL', 'hb1')];
+    mount();
+    await click('Unlink Hotel: Nile Palace');
+    const reads = calls('GET', '/api/itineraries/a1/bookings').length;
+    await click('Keep link', screen.getByRole('alertdialog'));
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(calls('GET', '/api/itineraries/a1/bookings')).toHaveLength(reads);
+    expect(screen.getByRole('heading', { name: 'Linked bookings' })).not.toHaveFocus();
+    expect(calls('DELETE', '/api/itineraries/a1/bookings/')).toHaveLength(0);
+  });
+
+  it('offers a confirmed booking from a later page of my bookings', async () => {
+    const firstPage = page([hotelRow('hb2', 'CONFIRMED', 'Dubai Marina Inn')], { totalPages: 2, total: 2 });
+    const secondPage = page([hotelRow('hb1', 'CONFIRMED')], { page: 2, totalPages: 2, total: 2 });
+    const before = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((url: string, options?: { method?: string }) =>
+      url.startsWith('/api/hotel-bookings') ? Promise.resolve(json(url.includes('page=2') ? secondPage : firstPage)) : before(url, options),
+    );
+    mount();
+    expect(await screen.findByRole('option', { name: /Hotel: Nile Palace/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Hotel: Dubai Marina Inn/ })).toBeInTheDocument();
+  });
+
+  it('says a round trip is a round trip', async () => {
+    flights = [{ ...flightRow('fb1', 'CONFIRMED'), segments: [{ flightId: 'f-fb1' }, { flightId: 'f-fb1-back' }] }];
+    mount();
+    expect(await screen.findByRole('option', { name: /Flight: MS777, CAI to JFK and back/ })).toBeInTheDocument();
+  });
+
   it('asks for a day first when the trip has none', async () => {
     trip = tripWith([]);
     mount();

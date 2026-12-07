@@ -200,8 +200,10 @@ function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   const choices = linkableChoices(flights, hotels, links);
 
   async function unlink(link: ItineraryBookingLink, title: string) {
+    let removed = false;
+    let failed = false;
     try {
-      const done = await confirm({
+      removed = await confirm({
         title: 'Unlink this booking?',
         message: `${title} stays booked. Its price leaves the budget of this trip.`,
         confirmLabel: 'Unlink booking',
@@ -209,13 +211,16 @@ function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
         destructive: true,
         onConfirm: () => unlinkBooking(id, link.id),
       });
-      if (done) toast.success('Booking unlinked.');
+      if (removed) toast.success('Booking unlinked.');
     } catch (failure) {
+      failed = true;
       const { message, hint } = toFriendlyError(failure);
       toast.error(`${message} ${hint}`);
     }
-    await linksList.mutate();
-    headingRef.current?.focus();
+    // Cancelled: nothing changed, so nothing to re-read and the keyboard stays where the dialog put it.
+    if (!removed && !failed) return;
+    await linksList.mutate().catch(() => undefined);
+    if (removed) headingRef.current?.focus();
   }
 
   return (
