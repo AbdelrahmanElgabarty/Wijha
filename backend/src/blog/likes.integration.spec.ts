@@ -207,7 +207,28 @@ describe('BLG-06 post likes integration', () => {
     expect((await posts.findById(postId))?.likeCount).toBe(0);
   });
 
+  it('tells the reader whether they liked the post, with the count (GET)', async () => {
+    const status = () => request(app.getHttpServer()).get(likeEndpoint()).set('Cookie', cookie()).expect(200);
+    expect((await status()).body).toEqual({ postId, liked: false, likeCount: 0 });
+
+    await request(app.getHttpServer()).post(likeEndpoint()).set('Cookie', cookie()).expect(200);
+    expect((await status()).body).toEqual({ postId, liked: true, likeCount: 1 });
+
+    await request(app.getHttpServer()).delete(likeEndpoint()).set('Cookie', cookie()).expect(200);
+    expect((await status()).body).toEqual({ postId, liked: false, likeCount: 0 });
+  });
+
+  it('answers 404 on GET for a draft, a hidden post and an unknown or malformed id', async () => {
+    await posts.updateOne({ _id: postId }, { $set: { status: PostStatus.DRAFT } });
+    await request(app.getHttpServer()).get(likeEndpoint()).set('Cookie', cookie()).expect(404);
+    await posts.updateOne({ _id: postId }, { $set: { status: PostStatus.PUBLISHED, isHidden: true } });
+    await request(app.getHttpServer()).get(likeEndpoint()).set('Cookie', cookie()).expect(404);
+    await request(app.getHttpServer()).get(`/api/posts/${new Types.ObjectId().toString()}/like`).set('Cookie', cookie()).expect(404);
+    await request(app.getHttpServer()).get('/api/posts/not-an-id/like').set('Cookie', cookie()).expect(404);
+  });
+
   it('requires login to like or unlike', async () => {
+    await request(app.getHttpServer()).get(likeEndpoint()).expect(401);
     await request(app.getHttpServer()).post(likeEndpoint()).expect(401);
     await request(app.getHttpServer()).delete(likeEndpoint()).expect(401);
     expect(await likes.countDocuments({})).toBe(0);
