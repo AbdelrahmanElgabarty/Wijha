@@ -11,12 +11,15 @@ const SECTIONS: ReadonlyArray<{ id: ItinerarySection; label: string; suffix: str
   { id: 'budget', label: 'Budget', suffix: '/budget' },
 ];
 
-/** Each tab is its own page, so these are links (with `aria-current`), not ARIA tabs. */
+/**
+ * Each tab is its own page, so these are links (with `aria-current`), not ARIA tabs. They are drawn as one row of
+ * tabs (scrolling sideways on a narrow phone) so they read as this trip's navigation, not as action buttons.
+ */
 export function ItineraryTabs({ id, current }: { id: string; current: ItinerarySection }) {
   return (
     <nav className="itinerary-tabs" aria-label="Itinerary sections">
       {SECTIONS.map((section) => (
-        <Link key={section.id} className="btn btn-sm" href={`/itineraries/${id}${section.suffix}`} aria-current={section.id === current ? 'page' : undefined}>
+        <Link key={section.id} className="itinerary-tab" href={`/itineraries/${id}${section.suffix}`} aria-current={section.id === current ? 'page' : undefined}>
           {section.label}
         </Link>
       ))}

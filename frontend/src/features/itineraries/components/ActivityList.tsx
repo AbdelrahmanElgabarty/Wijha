@@ -188,7 +188,7 @@ export function ActivityList({ itineraryId, day, currency, open, draft, onOpen, 
         <button
           type="button"
           id={addActivityButtonId(day.id)}
-          className="btn btn-sm"
+          className="btn btn-sm btn-primary"
           aria-label={`Add activity to day ${n}`}
           onClick={() => onOpen(null)}
         >
