@@ -133,6 +133,7 @@ describe('itineraries (ITN-01) over HTTP (e2e)', () => {
     await connection.collection('cities').insertMany([
       { city_id: 'cairo', name: 'Cairo', country_code: 'EG' },
       { city_id: 'dubai', name: 'Dubai', country_code: 'AE' },
+      { city_id: 'london', name: 'London', country_code: 'GB' },
     ]);
 
     await connection
@@ -392,6 +393,16 @@ describe('itineraries (ITN-01) over HTTP (e2e)', () => {
   });
 
   describe('PATCH /api/itineraries/:id', () => {
+    it('null for a field is a field-level 400 naming each one, not a bare "Validation failed" (N2)', async () => {
+      const { id } = await createAs(alice);
+      const res = await http()
+        .patch(`/api/itineraries/${id}`)
+        .set('Cookie', alice)
+        .send({ title: null, countryCodes: null, startDate: null, visibility: null })
+        .expect(400);
+      expect(res.body.details.map((d: { field: string }) => d.field).sort()).toEqual(['countryCodes', 'startDate', 'title', 'visibility']);
+    });
+
     it('the owner edits title, countries and start date: 200', async () => {
       const { id } = await createAs(alice);
       const res = await http()
@@ -683,6 +694,25 @@ describe('itineraries (ITN-01) over HTTP (e2e)', () => {
         .patch(`/api/itineraries/${id}/days/${dayId}`)
         .set('Cookie', cookie)
         .send(body);
+
+    it("refuses a day in a city outside the itinerary's countries, on add and on edit (m4)", async () => {
+      const { id } = await createAs(alice); // EG and AE
+      const outside = await addDay(alice, id, { cityId: 'london' }).expect(400);
+      expect(outside.body.details).toEqual([
+        { field: 'cityId', message: "london is in GB, which is not one of this itinerary's countries" },
+      ]);
+      const day = await addDay(alice, id, { cityId: 'cairo' }).expect(201);
+      const moved = await editDay(alice, id, day.body.id, { cityId: 'london' }).expect(400);
+      expect(moved.body.details[0].field).toBe('cityId');
+      await editDay(alice, id, day.body.id, { cityId: 'dubai' }).expect(200);
+      // Someone else's itinerary is still 404, not a hint about its countries.
+      await addDay(bob, id, { cityId: 'london' }).expect(404);
+      // Dropping the country of an existing day is refused too; adding one is fine.
+      const narrowed = await http().patch(`/api/itineraries/${id}`).set('Cookie', alice).send({ countryCodes: ['EG'] }).expect(400);
+      expect(narrowed.body.details[0]).toMatchObject({ field: 'countryCodes' });
+      await http().patch(`/api/itineraries/${id}`).set('Cookie', alice).send({ countryCodes: ['EG', 'AE', 'GB'] }).expect(200);
+      await addDay(alice, id, { cityId: 'london' }).expect(201);
+    });
 
     it('adds days (201): numbered 1, 2 and dated from the start date; shown on the itinerary and in the list', async () => {
       const { id } = await createAs(alice);
@@ -1372,6 +1402,16 @@ describe('itineraries (ITN-01) over HTTP (e2e)', () => {
       });
       return { id, dayId: day.body.id as string, body };
     };
+
+    it('refuses a trip from a city to the same city, on add and on an edit that changes a city (N4)', async () => {
+      const { id, dayId, body } = await withDay();
+      const same = await add(alice, id, { ...body(dayId), toCityId: 'cairo' }).expect(400);
+      expect(same.body.details).toEqual([{ field: 'toCityId', message: 'toCityId must be a different city from fromCityId' }]);
+      const created = await add(alice, id, body(dayId)).expect(201);
+      const edited = await edit(alice, created.body.id, { fromCityId: 'dubai' }).expect(400);
+      expect(edited.body.details).toEqual([{ field: 'fromCityId', message: 'toCityId must be a different city from fromCityId' }]);
+      await edit(alice, created.body.id, { amountCents: 100 }).expect(200);
+    });
 
     it('adds an entry (201) that shows up on the itinerary', async () => {
       const { id, dayId, body } = await withDay();
@@ -2260,6 +2300,7 @@ describe('itineraries (ITN-01) over HTTP (e2e)', () => {
 
     it('opens one public itinerary read-only for a guest and for another user: author, days and activities', async () => {
       const id = await makePublic(`${MARK} view`, {
+        countryCodes: ['EG', 'AE'],
         cities: ['cairo', 'dubai'],
       });
       const itinerary = await http()
@@ -2282,7 +2323,7 @@ describe('itineraries (ITN-01) over HTTP (e2e)', () => {
         expect(res.body).toMatchObject({
           id,
           title: `${MARK} view`,
-          countryCodes: ['EG'],
+          countryCodes: ['EG', 'AE'],
           startDate: '2026-12-20',
           author: { id: itinerary.body.authorId, name: 'Seeded' },
         });
@@ -2375,6 +2416,18 @@ describe('itineraries (ITN-01) over HTTP (e2e)', () => {
       http().get(`/api/itineraries/${id}`).set('Cookie', cookie);
     const countOf = (collection: string) =>
       connection.collection(collection).countDocuments();
+
+    it('makes one copy for a double click: the second request at the same time is 409 (m6)', async () => {
+      const { id } = await createAs(alice, { ...valid, title: `${MARK} double` });
+      await http().patch(`/api/itineraries/${id}`).set('Cookie', alice).send({ visibility: 'PUBLIC' }).expect(200);
+      const before = await connection.collection('itineraries').countDocuments({ 'clonedFrom.itineraryId': new Types.ObjectId(id) });
+      const results = await Promise.all([clone(id, bob), clone(id, bob)]);
+      expect(results.map((res) => res.status).sort()).toEqual([201, 409]);
+      const after = await connection.collection('itineraries').countDocuments({ 'clonedFrom.itineraryId': new Types.ObjectId(id) });
+      expect(after - before).toBe(1);
+      // Once the first copy is done, cloning again is allowed.
+      await clone(id, bob).expect(201);
+    });
 
     /** A public itinerary of alice: two days, an activity, a daily budget entry and a transport cost. */
     const publicPlan = async (title = `${MARK} plan`) => {

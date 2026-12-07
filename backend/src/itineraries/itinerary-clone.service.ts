@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { AuthenticatedUser, Visibility } from '../common';
@@ -13,6 +13,9 @@ import { TransportCostsService } from './transport-costs.service';
 /** ITN-21: a registered user copies a public itinerary into a private one of their own. */
 @Injectable()
 export class ItineraryCloneService {
+  /** m6: the "user|itinerary" pairs whose clone is being made right now (this server instance). */
+  private readonly inFlight = new Set<string>();
+
   constructor(
     @InjectModel(Itinerary.name) private readonly model: Model<Itinerary>,
     private readonly publicItineraries: ItinerariesPublicService,
@@ -39,6 +42,21 @@ export class ItineraryCloneService {
     user: AuthenticatedUser,
     id: string,
   ): Promise<ItineraryResponseDto> {
+    // m6: a double click sends two requests at once; the second one must not make a second copy. Per server instance
+    // (the API runs as one), which is enough for that case; cloning the same trip again later still works.
+    const key = `${user.userId}|${id}`;
+    if (this.inFlight.has(key)) {
+      throw new ConflictException('A copy of this itinerary is already being made. Check your itineraries in a moment.');
+    }
+    this.inFlight.add(key);
+    try {
+      return await this.copy(user, id);
+    } finally {
+      this.inFlight.delete(key);
+    }
+  }
+
+  private async copy(user: AuthenticatedUser, id: string): Promise<ItineraryResponseDto> {
     const { itinerary: source, author } =
       await this.publicItineraries.loadPublic(id);
     const ownerId = new Types.ObjectId(user.userId);

@@ -20,6 +20,8 @@ interface ItineraryFormProps {
   submittingLabel: string;
   cancelHref: string;
   startDateHint: string;
+  /** N5: the earliest start date allowed (YYYY-MM-DD), for a new trip; the date picker offers nothing before it. */
+  minStartDate?: string;
   /** Saves the values. A rejection is shown on the form. */
   onSave: (values: ItineraryFormValues) => Promise<void>;
   /** Keep the button disabled after a success, for a form that leaves the page (so it cannot create twice). */
@@ -36,7 +38,7 @@ function onFormFields(error: ApiError): ApiError {
 }
 
 /** The title, countries and start date of an itinerary, shared by "new" and "edit" (ITN-01). */
-export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, cancelHref, startDateHint, onSave, leavesOnSave }: ItineraryFormProps) {
+export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, cancelHref, startDateHint, minStartDate, onSave, leavesOnSave }: ItineraryFormProps) {
   const { register, control, handleSubmit, setError, formState } = useForm<ItineraryFormValues>({
     resolver: zodResolver(itineraryFormSchema),
     defaultValues,
@@ -47,6 +49,10 @@ export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, can
 
   const submit = handleSubmit(async (values) => {
     setBanner(null);
+    if (minStartDate && values.startDate < minStartDate) {
+      setError('startDate', { message: 'Pick today or a later date.' });
+      return;
+    }
     try {
       await onSave(values);
       if (leavesOnSave) setLeft(true);
@@ -82,7 +88,7 @@ export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, can
           <CountryMultiPicker value={field.value} onChange={field.onChange} error={errors.countryCodes?.message} />
         )}
       />
-      <TextField label="Start date" type="date" required hint={startDateHint} error={errors.startDate?.message} {...register('startDate')} />
+      <TextField label="Start date" type="date" required min={minStartDate} hint={startDateHint} error={errors.startDate?.message} {...register('startDate')} />
       <FormActions
         primaryLabel={submitLabel}
         submitting={isSubmitting}

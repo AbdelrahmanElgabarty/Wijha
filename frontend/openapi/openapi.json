@@ -10110,7 +10110,7 @@
             "name": "currency",
             "required": false,
             "in": "query",
-            "description": "Convert the budget total to this currency. Defaults to the caller's preferred currency.",
+            "description": "Convert the budget total to this currency: a 3-letter ISO code, case-insensitive (eur is read as EUR). Defaults to the caller's preferred currency.",
             "schema": {
               "pattern": "^[A-Z]{3}$",
               "example": "EUR",
@@ -11019,6 +11019,16 @@
           },
           "404": {
             "description": "No such itinerary, or it is private, hidden by an admin, or its author is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A copy of this itinerary for the caller is already being made (a double click)",
             "content": {
               "application/json": {
                 "schema": {

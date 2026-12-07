@@ -32,7 +32,7 @@ async function fill() {
   await userEvent.type(screen.getByLabelText(/Title/), 'Egypt and the UAE');
   await addCountry('Egypt');
   await addCountry('United Arab Emirates');
-  fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: '2026-12-20' } });
+  fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: '2099-12-20' } });
 }
 
 const submit = () => userEvent.click(screen.getByRole('button', { name: 'Create itinerary' }));
@@ -63,8 +63,17 @@ describe('NewItinerary (ITN-01)', () => {
     await submit();
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/itineraries/new1'));
     expect(posts()[0][0]).toBe('/api/itineraries');
-    expect(JSON.parse(String(posts()[0][1].body))).toEqual({ title: 'Egypt and the UAE', countryCodes: ['EG', 'AE'], startDate: '2026-12-20' });
+    expect(JSON.parse(String(posts()[0][1].body))).toEqual({ title: 'Egypt and the UAE', countryCodes: ['EG', 'AE'], startDate: '2099-12-20' });
     expect(toast.success).toHaveBeenCalledWith('Itinerary created. Only you can see it.');
+  });
+
+  it('does not create a trip that starts in the past (N5)', async () => {
+    mountWithProviders(<NewItinerary />);
+    await fill();
+    fireEvent.change(screen.getByLabelText(/Start date/), { target: { value: '2020-01-01' } });
+    await submit();
+    expect(await screen.findByText('Pick today or a later date.')).toBeInTheDocument();
+    expect(posts()).toHaveLength(0);
   });
 
   it("shows the backend's field errors next to their fields", async () => {

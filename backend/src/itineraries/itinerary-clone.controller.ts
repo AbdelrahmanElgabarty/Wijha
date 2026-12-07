@@ -1,6 +1,6 @@
 import { Controller, Param, Post } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
-import { AuthenticatedUser, CurrentUser } from '../common';
+import { ApiConflictResponse, ApiCreatedResponse, ApiOperation } from '@nestjs/swagger';
+import { AuthenticatedUser, CurrentUser, ErrorResponseDto } from '../common';
 import { ItineraryIdParamDto } from './dto/itinerary-id-param.dto';
 import { ItineraryResponseDto } from './dto/itinerary-response.dto';
 import { ApiBadRequest, ApiNotFound, UserRoutes } from './itineraries.swagger';
@@ -22,6 +22,10 @@ export class ItineraryCloneController {
   @ApiNotFound(
     'No such itinerary, or it is private, hidden by an admin, or its author is not active',
   )
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'A copy of this itinerary for the caller is already being made (a double click)',
+  })
   clone(
     @CurrentUser() user: AuthenticatedUser,
     @Param() params: ItineraryIdParamDto,

@@ -6536,3 +6536,14 @@ Fix the docs and scaffolding nits from the full test of develop: the /examples p
 How the output was used:
 /examples: the layout already calls notFound() in production, but the root loading.tsx starts streaming first, so the status stays 200 (documented Next.js behaviour). A production-only beforeFiles rewrite in next.config.ts now sends /examples to a missing path, which answers a real 404 before any page code runs. Added UPLOAD_STORAGE_ROOT to .env.example. The warning was traced with --trace-warnings to supertest starting the server itself while 10-12 parallel requests waited (lockout and reports race tests); those two specs now listen once up front. Removed app/hotel/[section] and HotelSectionPlaceholder, whose three sections all have real routes.
 Verification: full backend e2e on develop before the change 82/82 suites, 2142 tests; the two changed specs 39/39 with no warning. Frontend vitest 1559 passed (one test updated, one added), tsc and eslint clean. next build plus next start: /examples, /examples/theme, /examples/server-fetch and /hotel/whatever answer 404.
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ITN (full develop test report, items m4, m6, N2, N4, N5, N6)
+Prompt:
+Fix the itinerary items from the full test of develop: a day can be in a city outside the itinerary's countries, a double click on Clone makes two copies, a PATCH with null fields gives a 400 with no details, a transport cost from a city to itself is accepted, a trip can start in the past, and the budget-summary currency is documented as uppercase only. Re-check each on current develop first.
+How the output was used:
+The day's city check sits in the existing atomic findOneAndUpdate filter (add and move a day); narrowing the countries is checked before the write. Clone keeps an in-memory set of user and itinerary pairs being copied and answers 409 to the second one. Null PATCH fields and same-city transport costs give field-level 400s. The start-date rule is in the new-itinerary form only, because backend fixtures use fixed dates that will pass. The currency query was already case-insensitive; only its Swagger text changed. The day form's city picker lists only the trip's countries. Snapshot patched with the 409 and the description.
+Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after fixing two clone tests that broke on the new rules; tsc and eslint clean. Frontend vitest 1557/1557, tsc and eslint clean. Not checked in a browser.

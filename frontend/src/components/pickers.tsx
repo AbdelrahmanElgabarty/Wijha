@@ -42,14 +42,23 @@ export function CountryPicker({ label = 'Country', ...props }: PickerProps) {
   return <ReferencePicker label={label} {...list} {...props} />;
 }
 
-/** GEN-12: choose a city, optionally only of one country; the value is the official city id. */
-export function CityPicker({ label = 'City', countryCode, ...props }: PickerProps & { countryCode?: string }) {
+/**
+ * GEN-12: choose a city, optionally only of one country (`countryCode`, filtered by the API) or of several
+ * (`countryCodes`, filtered here from the shared full list); the value is the official city id.
+ */
+export function CityPicker({
+  label = 'City',
+  countryCode,
+  countryCodes,
+  ...props
+}: PickerProps & { countryCode?: string; countryCodes?: readonly string[] }) {
   const list = useOptions<City>(allKey('/api/cities', { countryCode }), (c) => ({
     value: c.cityId,
     label: c.name,
     detail: c.countryCode,
   }));
-  return <ReferencePicker label={label} {...list} {...props} />;
+  const options = countryCodes ? list.options.filter((option) => countryCodes.includes(option.detail ?? '')) : list.options;
+  return <ReferencePicker label={label} {...list} options={options} {...props} />;
 }
 
 /** GEN-12: choose a currency; the value is its official code. */
