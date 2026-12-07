@@ -12922,7 +12922,7 @@ export interface operations {
     ItineraryItemsController_budgetSummary: {
         parameters: {
             query?: {
-                /** @description Convert the budget total to this currency. Defaults to the caller's preferred currency. */
+                /** @description Convert the budget total to this currency: a 3-letter ISO code, case-insensitive (eur is read as EUR). Defaults to the caller's preferred currency. */
                 currency?: string;
             };
             header?: never;
@@ -13441,6 +13441,15 @@ export interface operations {
             };
             /** @description No such itinerary, or it is private, hidden by an admin, or its author is not active */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description A copy of this itinerary for the caller is already being made (a double click) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

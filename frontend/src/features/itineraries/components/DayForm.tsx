@@ -21,12 +21,14 @@ interface DayFormProps {
   onDraftChange?: (draft: { cityId: string; notes: string }) => void;
   /** Put the keyboard in the notes box when the form appears (an editor the user just opened). */
   focusNotes?: boolean;
+  /** m4: only cities of these countries (the itinerary's) are offered; the backend refuses any other. */
+  countryCodes?: readonly string[];
 }
 
 const EMPTY = { cityId: '', notes: '' };
 
 /** ITN-05: a day's city (from the shared city list) and notes. Used to add a day and to edit one. */
-export function DayForm({ label, initial = EMPTY, submitLabel, onSave, onCancel, onDraftChange, focusNotes }: DayFormProps) {
+export function DayForm({ label, initial = EMPTY, submitLabel, onSave, onCancel, onDraftChange, focusNotes, countryCodes }: DayFormProps) {
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const notesId = useId();
   const notesErrorId = useId();
@@ -88,7 +90,7 @@ export function DayForm({ label, initial = EMPTY, submitLabel, onSave, onCancel,
           {banner.message}
         </Alert>
       ) : null}
-      <CityPicker label="City" required value={cityId} onChange={changeCity} error={errors.cityId} />
+      <CityPicker label="City" required countryCodes={countryCodes} value={cityId} onChange={changeCity} error={errors.cityId} />
       <div className="field">
         <label className="field-label" htmlFor={notesId}>
           Notes

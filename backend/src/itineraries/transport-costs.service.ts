@@ -47,7 +47,7 @@ export class TransportCostsService {
       .exec();
     if (!itinerary) throw new NotFoundException('Itinerary not found');
 
-    await this.assertValid(dto, itinerary.days ?? []);
+    await this.assertValid(dto, itinerary.days ?? [], dto);
 
     const created = await this.model.create({
       itineraryId: new Types.ObjectId(itineraryId),
@@ -90,8 +90,8 @@ export class TransportCostsService {
     const ownerFilter = { _id: id, ownerId: new Types.ObjectId(user.userId) };
     const current = await this.model
       .findOne(ownerFilter)
-      .select('itineraryId')
-      .lean<{ itineraryId: Types.ObjectId }>()
+      .select('itineraryId fromCityId toCityId')
+      .lean<{ itineraryId: Types.ObjectId; fromCityId: string; toCityId: string }>()
       .exec();
     if (!current) throw new NotFoundException('Transport cost not found');
 
@@ -100,7 +100,15 @@ export class TransportCostsService {
       .select('days._id')
       .lean<{ days?: { _id: Types.ObjectId }[] }>()
       .exec();
-    await this.assertValid(changes, itinerary?.days ?? []);
+    // Only an edit that changes a city is checked for the same city, so an old entry stays editable.
+    const cityChanged = changes.fromCityId !== undefined || changes.toCityId !== undefined;
+    await this.assertValid(
+      changes,
+      itinerary?.days ?? [],
+      cityChanged
+        ? { fromCityId: changes.fromCityId ?? current.fromCityId, toCityId: changes.toCityId ?? current.toCityId }
+        : undefined,
+    );
 
     const updated = await this.model
       .findOneAndUpdate(
@@ -205,8 +213,17 @@ export class TransportCostsService {
       >
     >,
     days: { _id: Types.ObjectId }[],
+    route?: { fromCityId: string; toCityId: string },
   ): Promise<void> {
     const errors: FieldError[] = [];
+
+    // N4: a transport cost is a trip between two different cities (the cities after this change, on an edit).
+    if (route && route.fromCityId === route.toCityId) {
+      errors.push({
+        field: fields.toCityId !== undefined ? 'toCityId' : 'fromCityId',
+        message: 'toCityId must be a different city from fromCityId',
+      });
+    }
 
     if (
       fields.dayId !== undefined &&

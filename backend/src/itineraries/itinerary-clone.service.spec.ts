@@ -3,6 +3,7 @@ import {
   getModelToken,
   MongooseModule,
 } from '@nestjs/mongoose';
+import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Collection, Connection, Model, Types } from 'mongoose';
@@ -395,7 +396,7 @@ describe('Clone a public itinerary (ITN-21) with an isolated MongoDB', () => {
         visibility: Visibility.PUBLIC,
       });
       await service.updateDay(reader, clone.id, clone.days[0].id, {
-        cityId: 'dubai',
+        cityId: 'luxor', // m4: a city of the itinerary's own country (EG)
         notes: 'Changed',
       });
       await activities.update(reader, clone.days[0].activities[0].id, {
@@ -496,8 +497,9 @@ describe('Clone a public itinerary (ITN-21) with an isolated MongoDB', () => {
     it('gives every one of several simultaneous clones its own full set of rows', async () => {
       const { id } = await publicWithPlan();
 
+      // Four different users at once (m6: the same user twice at once is refused, see below).
       const copies = await Promise.all(
-        [reader, reader, author, reader].map((user) => cloning.clone(user, id)),
+        [reader, userWithId(), author, userWithId()].map((user) => cloning.clone(user, id)),
       );
 
       expect(new Set(copies.map((copy) => copy.id)).size).toBe(4);
@@ -513,6 +515,18 @@ describe('Clone a public itinerary (ITN-21) with an isolated MongoDB', () => {
         budgets: 5,
         transportCosts: 5,
       });
+    });
+
+    it('makes one copy when the same user clones the same itinerary twice at once (m6)', async () => {
+      const { id } = await publicWithPlan();
+      const results = await Promise.allSettled([cloning.clone(reader, id), cloning.clone(reader, id)]);
+      expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+      const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+      expect(refused.reason).toBeInstanceOf(ConflictException);
+      expect((await countRows()).itineraries).toBe(2);
+      // Afterwards the same user may clone it again.
+      await cloning.clone(reader, id);
+      expect((await countRows()).itineraries).toBe(3);
     });
 
     it('leaves nothing behind when copying the rows fails, and the original is untouched', async () => {

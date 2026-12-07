@@ -9,6 +9,12 @@ import { EMPTY_ITINERARY } from '../itineraryForm';
 import { ItineraryForm } from './ItineraryForm';
 
 /** ITN-01: /itineraries/new. */
+/** Today on this device's calendar, `YYYY-MM-DD` (a new trip cannot start before it). */
+function localToday(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
 export function NewItinerary() {
   const router = useRouter();
   const toast = useToast();
@@ -22,6 +28,7 @@ export function NewItinerary() {
         submittingLabel="Creating itinerary…"
         cancelHref="/itineraries"
         startDateHint="Each day you add is dated from this one."
+        minStartDate={localToday()}
         leavesOnSave
         onSave={async (values) => {
           const created = await createItinerary(values);
