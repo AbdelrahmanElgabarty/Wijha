@@ -12,3 +12,13 @@ describe('next.config rewrites', () => {
     ]);
   });
 });
+
+describe('next.config reset password (ACC-07)', () => {
+  it('keeps the reset token out of the Referer header and the dev request log', async () => {
+    expect(await nextConfig.headers!()).toEqual([
+      { source: '/reset-password', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+    ]);
+    const { incomingRequests } = nextConfig.logging as { incomingRequests: { ignore: RegExp[] } };
+    expect(incomingRequests.ignore.some((pattern) => pattern.test('/reset-password?token=abc'))).toBe(true);
+  });
+});

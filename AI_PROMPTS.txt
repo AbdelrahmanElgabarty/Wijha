@@ -6514,3 +6514,14 @@ Fix GitHub issue #307: admin analytics net revenue leaves out the cancellation f
 How the output was used:
 Revenue in admin-analytics.service.ts now covers paid CANCELLED bookings (those holding a paymentRef) as well as CONFIRMED and COMPLETED ones, minus REFUNDED refunds only. Booking counts are unchanged. Updated the Swagger descriptions, the admin README and the e2e tests.
 Verification: against the old service the analytics e2e had 4 failed and 23 passed; with the fix 27/27 and the unit spec 9/9. ESLint on the changed files, tsc --noEmit and build passed. Full suites left to CI; not checked in a browser.
+
+================================================
+Date: 2026-12-07
+Student: Abdelrahman ElGabarty
+Tool: Claude Code (Claude Sonnet 5.5)
+Related Requirement: ACC-07 (GitHub issue #308)
+Prompt:
+Fix GitHub issue #308: password reset cannot be done from the UI. Confirm in code first, then build the forgot-password and reset-password pages against the existing API, following the login and register pages and the shared components. Cover the neutral message, a missing, invalid or expired token, the password rules, mismatch, double submit, server and network errors, and never send or log the token outside the reset call.
+How the output was used:
+Added the two pages and their forms, a no-referrer header and a dev-log exclusion for /reset-password in next.config.ts, and let a user with a temporary password stay on /reset-password. No backend change. A read-only AI review followed and its findings were checked one by one.
+Verification: scoped frontend specs 69/69, eslint, tsc --noEmit and next build passed. The flow was run in a browser on a production build against the real backend on a throwaway in-memory database (not Atlas), which found two signed-in bugs, both fixed with tests. Not checked in the browser: the 429 answer, an expired-by-time token, and the two changes made after the review (temporary-password user, remounted form). Full suites left to CI.
