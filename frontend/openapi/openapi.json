@@ -1837,6 +1837,88 @@
       }
     },
     "/api/posts/{id}/like": {
+      "get": {
+        "description": "For the signed-in reader: whether they liked the post, and its current like count. The public post page is cached for everyone, so the page reads this in the browser.",
+        "operationId": "BlogController_likeStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostLikeResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed. `details` has one entry per broken field: { field, message }.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "error": "Bad Request",
+                  "message": "Validation failed",
+                  "details": [
+                    {
+                      "field": "email",
+                      "message": "email must be valid"
+                    },
+                    {
+                      "field": "password",
+                      "message": "password must be at least 8 characters"
+                    }
+                  ],
+                  "path": "/api/auth/register",
+                  "timestamp": "2026-11-13T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown, unpublished, or hidden post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Have I liked this post? (BLG-06)",
+        "tags": [
+          "posts"
+        ]
+      },
       "post": {
         "operationId": "BlogController_like",
         "parameters": [
