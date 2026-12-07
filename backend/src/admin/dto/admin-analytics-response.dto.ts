@@ -28,7 +28,7 @@ class AnalyticsRevenueDto {
     type: 'integer',
     minimum: 0,
     description:
-      'Total confirmed booking cents less completed refunds in this currency.',
+      'Cents paid for bookings, including cancelled ones, less completed refunds in this currency.',
   })
   revenueCents: number;
 }

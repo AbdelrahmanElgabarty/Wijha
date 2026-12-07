@@ -196,6 +196,24 @@ export class AdminAnalyticsService {
           confirmed: {
             $in: ['$status', [BookingStatus.CONFIRMED, BookingStatus.COMPLETED]],
           },
+          // Money was paid: a cancelled booking keeps whatever was not refunded (#307). The
+          // payment reference is stored only by the confirmation of a paid booking.
+          paid: {
+            $or: [
+              {
+                $in: [
+                  '$status',
+                  [BookingStatus.CONFIRMED, BookingStatus.COMPLETED],
+                ],
+              },
+              {
+                $and: [
+                  { $eq: ['$status', BookingStatus.CANCELLED] },
+                  { $ne: [{ $ifNull: ['$paymentRef', null] }, null] },
+                ],
+              },
+            ],
+          },
           amount: checkedCents('$totalCents'),
           currency: { $toUpper: '$currency' },
         },
@@ -205,7 +223,7 @@ export class AdminAnalyticsService {
           from: this.refunds.collection.name,
           as: 'refund',
           let: {
-            bookingId: { $cond: ['$confirmed', '$_id', null] },
+            bookingId: { $cond: ['$paid', '$_id', null] },
             bookingCurrency: '$currency',
           },
           pipeline: [
@@ -261,10 +279,11 @@ export class AdminAnalyticsService {
           _id: { providerId: '$providerId', currency: '$currency' },
           bookingCount: { $sum: 1 },
           confirmedBookingCount: { $sum: { $cond: ['$confirmed', 1, 0] } },
+          paidBookingCount: { $sum: { $cond: ['$paid', 1, 0] } },
           revenueCents: {
             $sum: {
               $cond: [
-                '$confirmed',
+                '$paid',
                 { $subtract: ['$amount', '$refunded'] },
                 ZERO_CENTS,
               ],
@@ -275,7 +294,7 @@ export class AdminAnalyticsService {
               $cond: [
                 {
                   $and: [
-                    '$confirmed',
+                    '$paid',
                     {
                       $or: [
                         { $eq: ['$amount', null] },
@@ -312,7 +331,7 @@ export class AdminAnalyticsService {
           currencies: {
             $push: {
               currency: '$_id.currency',
-              count: '$confirmedBookingCount',
+              count: '$paidBookingCount',
               revenueCents: '$revenueCents',
             },
           },
