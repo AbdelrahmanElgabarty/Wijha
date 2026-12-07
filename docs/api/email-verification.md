@@ -66,7 +66,6 @@ The decorator also adds the 403 to Swagger.
 | Route | Owner | Status |
 |---|---|---|
 | `POST /api/flight-bookings` (one way and round trip) | Abdulrahman | wired, tested in `booking-requires-verified-email.e2e-spec.ts` |
-| `POST /api/flight-bookings/hold` | Abdulrahman | wired, tested |
 | `POST /api/hotel-bookings` | Hessain | wired, tested |
 | `POST /api/payments` | Abdulrahman | not guarded: a booking already needs a verified user, so payment of it is allowed |
 

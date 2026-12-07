@@ -77,7 +77,6 @@ import {
   toFlightBookingResponse,
 } from './dto/flight-booking-response.dto';
 import { CreateFlightBookingDto } from './dto/create-flight-booking.dto';
-import { HoldFlightBookingDto } from './dto/hold-flight-booking.dto';
 import { FlightBookingProvider } from './flight-booking.provider';
 import {
   FlightETicketFile,
@@ -1405,44 +1404,15 @@ export class FlightBookingsService {
   }
 
   /**
-   * FLT-22: the traveler proceeds to payment. In ONE transaction the requested seats are reserved with a single
-   * conditional update (only if enough remain) and a PENDING_PAYMENT booking is created, held for HOLD_MINUTES.
-   * If the hold fails nothing is written; if the booking insert fails the seats are not held either.
-   * Infants take no seat. The traveler comes from the login and the price from the cabin: neither is in the body.
-   * `now` is a parameter only so tests can fix the clock.
+   * FLT-22: in ONE transaction the requested seats are reserved with a single conditional update (only if enough
+   * remain) and a PENDING_PAYMENT booking is created, held for HOLD_MINUTES. If the hold fails nothing is written;
+   * if the booking insert fails the seats are not held either. Infants take no seat.
    */
-  async hold(
-    user: AuthenticatedUser,
-    dto: HoldFlightBookingDto,
-    now: Date = new Date(),
-  ): Promise<FlightBookingResponseDto> {
-    if (dto.infants > dto.adults) {
-      throw inputError(
-        'infants',
-        'infants must not be more than adults (at most one infant per adult)',
-      );
-    }
-
-    const flight = await this.inventory.loadBookableFlight(dto.flightId, now);
-    const counts: PassengerCountsInput = {
-      adults: dto.adults,
-      children: dto.children,
-      infants: dto.infants,
-    };
-    return this.createPendingBooking(
-      user,
-      [{ flight, cabinClass: dto.cabinClass, baggageFeeCents: 0 }],
-      counts,
-      undefined,
-      now,
-    );
-  }
-
   private async createPendingBooking(
     user: AuthenticatedUser,
     requestedSegments: PreparedSegment[],
     passengerCounts: PassengerCountsInput,
-    passengers: BookingPassenger[] | undefined,
+    passengers: BookingPassenger[],
     now: Date,
   ): Promise<FlightBookingResponseDto> {
     const seats = seatsNeeded(passengerCounts);
@@ -1478,7 +1448,7 @@ export class FlightBookingsService {
           );
         }
 
-        passengers?.forEach((passenger, passengerIndex) => {
+        passengers.forEach((passenger, passengerIndex) => {
           passenger.extraBags.forEach((bag, bagIndex) => {
             if (bag.weightKg > cabin.maxBagWeightKg) {
               throw inputError(
@@ -1533,7 +1503,7 @@ export class FlightBookingsService {
             segments,
             cabinClass: outbound.cabinClass,
             passengerCounts,
-            ...(passengers ? { passengers } : {}),
+            passengers,
             seats,
             farePerPassengerCents: outbound.farePerPassengerCents,
             infantFareCents: outbound.infantFareCents,

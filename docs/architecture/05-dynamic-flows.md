@@ -125,7 +125,7 @@ sequenceDiagram
   participant S as Stripe
 
   U->>F: choose flight, passengers, baggage (wizard, planned M2-34)
-  F->>B: POST /api/flight-bookings/hold
+  F->>B: POST /api/flight-bookings
   B->>DB: hold seats, booking PENDING_PAYMENT, hold expires in HOLD_MINUTES (10)
   B-->>F: booking with holdExpiresAt
   F->>B: GET /api/bookings/FLIGHT/:id/policies

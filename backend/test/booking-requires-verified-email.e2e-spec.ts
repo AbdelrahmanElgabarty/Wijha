@@ -60,7 +60,7 @@ describe('Booking creation requires a verified email (ACC-02, whole app)', () =>
     await mongo?.stop();
   });
 
-  const routes = ['/api/flight-bookings', '/api/flight-bookings/hold', '/api/hotel-bookings'];
+  const routes = ['/api/flight-bookings', '/api/hotel-bookings'];
 
   describe.each(routes)('POST %s', (path) => {
     it('unverified user (emailVerified=false) gets 403 "Verify your email before booking"', async () => {
@@ -89,10 +89,9 @@ describe('Booking creation requires a verified email (ACC-02, whole app)', () =>
     });
   });
 
-  it('a round trip (two segments) goes through the same guarded routes', async () => {
+  it('a round trip (two segments) goes through the same guarded route', async () => {
     const cookie = await cookieFor('roundtrip@example.com', false);
     const body = { segments: [{ flightId: new Types.ObjectId().toHexString() }, { flightId: new Types.ObjectId().toHexString() }] };
     await http().post('/api/flight-bookings').set('Cookie', cookie).send(body).expect(403);
-    await http().post('/api/flight-bookings/hold').set('Cookie', cookie).send(body).expect(403);
   });
 });

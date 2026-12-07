@@ -565,7 +565,7 @@ export interface paths {
         };
         /**
          * Verify the email address with the token from the registration email (ACC-02).
-         * @description The token is single use and valid for 24 hours. Until the email is verified, creating a flight booking (POST /flight-bookings, including a round trip), holding seats (POST /flight-bookings/hold) and creating a hotel booking (POST /hotel-bookings) answer 403. Payments are not guarded: a booking can only exist for a verified user.
+         * @description The token is single use and valid for 24 hours. Until the email is verified, creating a flight booking (POST /flight-bookings, including a round trip) and creating a hotel booking (POST /hotel-bookings) answer 403. Payments are not guarded: a booking can only exist for a verified user.
          */
         get: operations["AuthController_verifyEmail"];
         put?: never;
@@ -1477,26 +1477,6 @@ export interface paths {
          * @description Two steps on the same owner-only endpoint. First send `{ confirm: false }`: it validates ownership and eligibility, computes the refund from the outbound segment's airline cancellation tiers (Payments' RefundCalculator, full booking total, fractional days before departure) and returns the amount, currency and applied tier without changing anything. Then send `{ confirm: true, expectedRefundAmountCents: <the previewed amount> }`: the amount is recomputed and must still match, otherwise the request answers 409 with the current amount and nothing is cancelled or refunded (a fresh preview and confirmation are required). `confirm` is required and must be a boolean; a missing value is a validation error, never consent. On a match the confirmed amount is recorded on the booking (only while it is still CONFIRMED), then the booking goes through BookingLifecycle to CANCELLED, every segment's booked seats return to inventory in the same transaction, and the positive recorded refund is issued through PAY-03's RefundsService.issue. A zero refund (no applicable tier or a 0% tier) is recorded as 0, cancels and releases the seats without calling issue and returns `refund: null`. If issuing the refund fails after the cancellation (for example the payment provider is unavailable), the answer is 503 and the booking stays CANCELLED with its recorded amount. Sending the same confirmation again completes the refund with exactly the amount recorded at the first cancellation (no tier is re-read, the departure is not rechecked) and answers 200; it never returns the seats twice. A further retry after the refund was issued, a legacy cancellation with no recorded amount, or a cancellation that had nothing to refund answers 409. Only a CONFIRMED booking may be cancelled and only before the outbound departure; a round trip is cancelled as a whole using the outbound segment's airline and tier. Another traveler and an unknown id answer 404. A preview of a cancelled booking answers 409.
          */
         post: operations["FlightBookingsController_cancel"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/flight-bookings/hold": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Hold seats and create a PENDING_PAYMENT booking - FLT-22
-         * @description Reserves the requested seats in one atomic step (only if enough remain) and creates a booking waiting for payment. The seats are held for HOLD_MINUTES (10); if the booking is not paid by holdExpiresAt it becomes EXPIRED and the seats are released. Seats needed = adults + children; infants take no seat and pay 10% of the fare.
-         */
-        post: operations["FlightBookingsController_hold"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4916,35 +4896,6 @@ export interface components {
             holdExpiresAt: string | null;
             /** @example 2026-11-07T12:00:00.000Z */
             createdAt: string;
-        };
-        HoldFlightBookingDto: {
-            /**
-             * @description Id of the flight (from the search results)
-             * @example 674a1b2c3d4e5f6a7b8c9d0e
-             */
-            flightId: string;
-            /**
-             * @example ECONOMY
-             * @enum {string}
-             */
-            cabinClass: "ECONOMY" | "PREMIUM_ECONOMY" | "BUSINESS" | "FIRST";
-            /**
-             * @description Passengers aged 12 or more (at least 1)
-             * @example 2
-             */
-            adults: number;
-            /**
-             * @description Passengers aged 2 to 11
-             * @default 0
-             * @example 1
-             */
-            children: number;
-            /**
-             * @description Passengers under 2. They take no seat; at most one per adult.
-             * @default 0
-             * @example 1
-             */
-            infants: number;
         };
         CabinResponseDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0f */
@@ -11686,78 +11637,6 @@ export interface operations {
             };
             /** @description The booking is cancelled and its seats are released, but the refund could not be issued yet (the payment provider is unavailable). Send the same confirmation again to complete the refund with the recorded amount. */
             503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-        };
-    };
-    FlightBookingsController_hold: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["HoldFlightBookingDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FlightBookingResponseDto"];
-                };
-            };
-            /** @description Invalid input, no adult, or more infants than adults (field-level details) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Not logged in */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /**
-             * @description Only travelers (role USER) can book flights
-             *
-             *     Verify your email before booking (details[0].message = EMAIL_NOT_VERIFIED)
-             */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Unknown flight, or the flight has no such cabin */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Not enough seats left, or the flight is cancelled, departed or its airline is deactivated */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

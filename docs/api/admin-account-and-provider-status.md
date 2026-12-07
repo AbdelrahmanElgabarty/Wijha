@@ -85,7 +85,7 @@ Checked with real HTTP tests (`backend/test/provider-status.e2e-spec.ts`), deact
 | Hotel booking `POST /api/hotel-bookings` (HTL-16) | Hessain | Yes (404 `Hotel not found` for a NEW booking) | 404 while deactivated, 201 after |
 | Flight search `GET /api/flights/search` | Ahmed | Yes (inactive airlines filtered out) | flight absent, back after reactivation |
 | Flight details `GET /api/flights/:id` | Ahmed | Yes (404) | 404 while deactivated, 200 after |
-| Flight hold `POST /api/flight-bookings/hold` | Abdulrahman / Ahmed | Yes, through `FlightInventoryService.loadBookableFlight` (409 `This airline is not open for booking`) | 409 while deactivated, 201 after |
+| Flight booking `POST /api/flight-bookings` | Abdulrahman / Ahmed | Yes, through `FlightInventoryService.loadBookableFlight` (409 `This airline is not open for booking`) | 409 while deactivated, 201 after |
 
 No gap was found, so nothing in another owner's module had to change. The booking-time checks only apply to NEW
 bookings, which is what keeps existing CONFIRMED bookings valid.
