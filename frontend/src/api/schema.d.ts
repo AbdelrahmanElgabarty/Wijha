@@ -35,7 +35,7 @@ export interface paths {
         put?: never;
         /**
          * Record the booking owner's policy acceptance before payment - PAY-02
-         * @description Payment is blocked until this is called. Stores the acceptance with a timestamp; calling it again for the same booking is idempotent.
+         * @description Payment is blocked until this is called. Stores the acceptance with a timestamp; calling it again for the same booking is idempotent. Only a booking that is still waiting for payment can take an acceptance.
          */
         post: operations["BookingPoliciesController_acceptPolicies"];
         delete?: never;
@@ -6178,6 +6178,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
+            /** @description Only travelers (role USER) can read or accept booking policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
             /** @description The booking is unknown, belongs to another traveler, or that booking type has no provider yet */
             404: {
                 headers: {
@@ -6227,8 +6236,26 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
+            /** @description Only travelers (role USER) can read or accept booking policies */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
             /** @description The booking is unknown, belongs to another traveler, or that booking type has no provider yet */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The booking is not waiting for payment any more (expired, cancelled or already paid) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6270,6 +6297,15 @@ export interface operations {
             };
             /** @description Not logged in */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Only travelers (role USER) can pay for bookings */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6362,6 +6398,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
+            /** @description Only travelers (role USER) can pay for bookings */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
             /** @description Payment not found or belongs to another traveler */
             404: {
                 headers: {
@@ -6447,6 +6492,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
+            /** @description Only travelers (role USER) can pay for bookings */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
             /** @description Payment not found or belongs to another traveler */
             404: {
                 headers: {
@@ -6507,6 +6561,15 @@ export interface operations {
             };
             /** @description Not logged in */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Only travelers (role USER) can read their refunds */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

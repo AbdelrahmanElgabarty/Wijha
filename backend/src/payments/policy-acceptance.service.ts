@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { AuthenticatedUser, BookingType } from '../common';
+import { AuthenticatedUser, BookingStatus, BookingType } from '../common';
 import { assertOwner } from '../common/ownership';
 import { BookingPolicies } from './booking-provider.interface';
 import { BookingProviderRegistry } from './booking-provider.registry';
@@ -50,6 +50,7 @@ export class PolicyAcceptanceService {
     const type = this.parseBookingType(typeParam);
     const policies = await this.loadPolicies(type, bookingId);
     assertOwner(user, { ownerId: policies.ownerId }, `${type} booking not found`);
+    await this.assertWaitingForPayment(type, bookingId);
 
     const acceptedAt = new Date();
     const row = await this.model
@@ -86,6 +87,20 @@ export class PolicyAcceptanceService {
       .exec();
     if (!accepted) {
       throw new ConflictException('Policies must be accepted before payment');
+    }
+  }
+
+  /**
+   * N8: the policies are accepted on the way to paying, so only a booking that still waits for payment (and whose
+   * hold has not run out) can take an acceptance. An expired, cancelled or already paid booking answers 409.
+   */
+  private async assertWaitingForPayment(type: BookingType, bookingId: string): Promise<void> {
+    const snapshot = await this.registry.tryGet(type)?.getStatus(bookingId);
+    const holdOver = snapshot?.holdExpiresAt != null && snapshot.holdExpiresAt.getTime() <= Date.now();
+    if (snapshot?.status !== BookingStatus.PENDING_PAYMENT || holdOver) {
+      throw new ConflictException(
+        'Policies can only be accepted while the booking is waiting for payment',
+      );
     }
   }
 

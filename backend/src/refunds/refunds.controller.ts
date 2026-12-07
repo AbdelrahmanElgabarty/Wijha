@@ -1,5 +1,5 @@
 import { Controller, Get, Param } from '@nestjs/common';
-import { ApiCookieAuth, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { AuthenticatedUser, CurrentUser, ErrorResponseDto, Role, Roles } from '../common';
 import { RefundResponseDto, toRefundResponse } from './dto/refund-response.dto';
 import { RefundsService } from './refunds.service';
@@ -11,6 +11,7 @@ export class RefundsController {
 
   @Get(':id')
   @Roles(Role.USER)
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Only travelers (role USER) can read their refunds' })
   @ApiCookieAuth()
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in' })
   @ApiOperation({ summary: "Read a refund's current status (PAY-03)" })

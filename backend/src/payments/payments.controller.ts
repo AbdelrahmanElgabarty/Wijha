@@ -3,6 +3,7 @@ import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
+  ApiForbiddenResponse,
   ApiCreatedResponse,
   ApiExcludeEndpoint,
   ApiNotFoundResponse,
@@ -29,6 +30,7 @@ export class PaymentsController {
 
   @Post()
   @Roles(Role.USER)
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Only travelers (role USER) can pay for bookings' })
   @ApiCookieAuth()
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in' })
   @ApiOperation({
@@ -52,6 +54,7 @@ export class PaymentsController {
 
   @Post(':id/retry')
   @Roles(Role.USER)
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Only travelers (role USER) can pay for bookings' })
   @ApiCookieAuth()
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in' })
   @ApiOperation({
@@ -68,6 +71,7 @@ export class PaymentsController {
 
   @Get(':id')
   @Roles(Role.USER)
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Only travelers (role USER) can pay for bookings' })
   @ApiCookieAuth()
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in' })
   @ApiOperation({ summary: "Read a payment's current status (PAY-01)" })

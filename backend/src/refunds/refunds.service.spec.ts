@@ -177,6 +177,8 @@ describe('RefundsService', () => {
       expect(result.amountCents).toBe(5_000);
       expect(notifications.sent).toHaveLength(1);
       expect(notifications.sent[0].type).toBe('REFUND_UPDATE');
+      // N9: the notification opens the booking.
+      expect(notifications.sent[0].link).toBe(`/bookings/flights/${BOOKING_ID.toString()}`);
     });
 
     it('records PENDING when Stripe does not settle the refund immediately', async () => {
