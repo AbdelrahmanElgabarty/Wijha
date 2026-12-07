@@ -29,6 +29,13 @@ describe('ForcedPasswordRedirect (ACC-13, ACC-07a)', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('leaves them on /reset-password: the emailed link is one of the ways to set a new password', () => {
+    pathname = '/reset-password';
+    auth = { user: { mustChangePassword: true }, loading: false };
+    render(<ForcedPasswordRedirect />);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('does nothing for guests and for users without a temporary password', () => {
     const { rerender } = render(<ForcedPasswordRedirect />);
     auth = { user: { mustChangePassword: false }, loading: false };

@@ -9,6 +9,11 @@ import type { NextConfig } from 'next';
 const backendUrl = process.env.BACKEND_URL ?? 'http://localhost:3001';
 
 const nextConfig: NextConfig = {
+  // The reset password address carries a secret token: never send it on as a Referer, never print it in dev.
+  logging: { incomingRequests: { ignore: [/\/reset-password/] } },
+  async headers() {
+    return [{ source: '/reset-password', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] }];
+  },
   // Notifications stored before the links were corrected still point at these addresses.
   async redirects() {
     return [

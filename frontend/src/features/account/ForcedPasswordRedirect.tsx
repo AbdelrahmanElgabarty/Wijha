@@ -15,7 +15,8 @@ export function ForcedPasswordRedirect() {
   const { user } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const mustMove = !!user?.mustChangePassword && pathname !== FORCED_PASSWORD_PATH;
+  // /reset-password stays open: the emailed link also sets a new password, and a redirect would drop its token.
+  const mustMove = !!user?.mustChangePassword && pathname !== FORCED_PASSWORD_PATH && pathname !== '/reset-password';
 
   useEffect(() => {
     if (mustMove) router.replace(FORCED_PASSWORD_PATH);
