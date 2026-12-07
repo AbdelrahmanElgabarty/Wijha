@@ -6528,6 +6528,14 @@ Verification: scoped frontend specs 69/69, eslint, tsc --noEmit and next build p
 
 ================================================
 Date: 2026-12-07
+Student: Yassin Yahya
+Tool: Claude Code (Claude Sonnet 5.5)
+Related Requirement: ITN-25, ITN-26 (bug sweep of the itineraries module)
+Prompt:
+the team leader said look for bugs in the app and fix them so i want you do that and add a pr if you find anything
+How the output was used:
+Read the itineraries module and clicked through its tabs on a production build. Two bugs found in the saved hotels and flights, both in my own module, and fixed with tests written first. (1) Pressing Remove twice in the saved list, or Remove on a result card and in the saved list, sent two DELETE requests: the second answered 404 and showed a "couldn't find" error next to the success message. SavedList now disables the button while it removes, and useSaved sends one request per item. (2) The saved list showed a flight's departure in UTC, while the result cards and the contract use the departure airport's own time zone. A saved flight now keeps departureTimeZone (new nullable field on SavedItemDto, Swagger, openapi.json and schema.d.ts updated); flights saved before this keep showing UTC, labelled as such.
+Verification: new tests failed first (backend unit 3, e2e 1, frontend 3), then pass. Backend: itineraries unit tests 251/251, saved items e2e 3/3, eslint, prettier and build clean; the Swagger entry of the built app matches openapi.json. Frontend: lint, typecheck and build clean; full suite 1558/1560, the 2 failures are the known src/lib/api.test.ts ones on Node 24 (CI uses Node 22). In a browser on a production build against the real backend on a throwaway in-memory database (not Atlas): a flight from Cairo shows "10:00 EET" in the saved list, as on its card (was "08:00 UTC"); a double press and a card-plus-list press each send one DELETE with one success message; 375 px has no overflow and 44 px buttons.
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
 Related Requirement: ACC / GEN (full develop test report, items m8, m9, N3, N10, N13; N20 investigated)

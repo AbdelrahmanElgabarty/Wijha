@@ -6118,6 +6118,11 @@ export interface components {
              * @example 2027-03-01T08:30:00.000Z
              */
             departureAt: string | null;
+            /**
+             * @description Flights: IANA time zone of the departure airport, to show departureAt in local time. null for a hotel, and for a flight saved before this field existed.
+             * @example Europe/London
+             */
+            departureTimeZone: string | null;
         };
         SaveFlightDto: {
             /**

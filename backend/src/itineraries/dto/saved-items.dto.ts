@@ -94,6 +94,15 @@ export class SavedItemDto {
     description: 'Flights: departure time (UTC). null for a hotel.',
   })
   departureAt: string | null;
+
+  @ApiProperty({
+    example: 'Europe/London',
+    type: String,
+    nullable: true,
+    description:
+      'Flights: IANA time zone of the departure airport, to show departureAt in local time. null for a hotel, and for a flight saved before this field existed.',
+  })
+  departureTimeZone: string | null;
 }
 
 /** Response DTO, never the raw document. */
@@ -107,5 +116,6 @@ export function toSavedItemDto(doc: ItinerarySavedItemLean): SavedItemDto {
     checkIn: doc.checkIn ?? null,
     checkOut: doc.checkOut ?? null,
     departureAt: doc.departureAt ? doc.departureAt.toISOString() : null,
+    departureTimeZone: doc.departureTimeZone ?? null,
   };
 }
