@@ -122,9 +122,17 @@ describe('airline cancels a flight (FLT-06) over HTTP (e2e)', () => {
 
   async function hold(flightId: string, cookie = traveler, adults = 1) {
     const res = await http()
-      .post('/api/flight-bookings/hold')
+      .post('/api/flight-bookings')
       .set('Cookie', cookie)
-      .send({ flightId, cabinClass: 'ECONOMY', adults })
+      .send({
+        flightId,
+        cabinClass: 'ECONOMY',
+        passengers: Array.from({ length: adults }, (_, i) => ({
+          fullName: `Passenger ${i + 1}`,
+          dateOfBirth: '2000-01-01',
+          passportOrIdNumber: `P${i + 1}`,
+        })),
+      })
       .expect(201);
     return res.body.id as string;
   }
@@ -445,9 +453,13 @@ describe('airline cancels a flight (FLT-06) over HTTP (e2e)', () => {
 
       // Nothing new can be booked on it.
       await http()
-        .post('/api/flight-bookings/hold')
+        .post('/api/flight-bookings')
         .set('Cookie', traveler)
-        .send({ flightId, cabinClass: 'ECONOMY', adults: 1 })
+        .send({
+          flightId,
+          cabinClass: 'ECONOMY',
+          passengers: [{ fullName: 'Passenger 1', dateOfBirth: '2000-01-01', passportOrIdNumber: 'P1' }],
+        })
         .expect(409);
     });
 

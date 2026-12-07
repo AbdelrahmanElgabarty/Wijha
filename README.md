@@ -110,7 +110,7 @@ A booking becomes `CONFIRMED` only when Stripe tells the API the payment succeed
 
 1. Put your test secret key in `STRIPE_SECRET_KEY` and start the API (`npm run start:dev`).
 2. In a second terminal run `stripe listen --forward-to localhost:3001/api/payments/webhook`. It prints a signing secret (`whsec_...`). Put it in `STRIPE_WEBHOOK_SECRET` in `backend/.env` and restart the API.
-3. As the traveler, hold a booking (`POST /api/flight-bookings/hold` or `POST /api/hotel-bookings`), then `POST /api/bookings/{type}/{id}/accept-policies`.
+3. As the traveler, create a booking (`POST /api/flight-bookings` with `flightId`, `cabinClass` and `passengers`, or `POST /api/hotel-bookings`), then `POST /api/bookings/{type}/{id}/accept-policies`.
 4. `POST /api/payments` with `{ "bookingType": "FLIGHT", "bookingId": "<id>" }`. The response contains the PaymentIntent id (`pi_...`).
 5. `stripe payment_intents confirm pi_... --payment-method pm_card_visa`. The CLI forwards `payment_intent.succeeded` to the webhook.
 6. `GET /api/flight-bookings/{id}` (or `/api/hotel-bookings/{id}`) now shows `CONFIRMED`, with the e-ticket, cancel/refund and notifications available.

@@ -6477,6 +6477,16 @@ How the output was used:
 Tests written first and watched fail. Added a Download PDF button to the top of the itinerary page, next to Edit details. It calls GET /api/itineraries/:id/pdf through the shared file helper (cookies, session refresh), saves the file under the name the server gives it (itinerary.pdf if none), is disabled and says "Preparing PDF" while the file is made, and on failure shows a message in the toast area and can be pressed again. No backend change.
 Verification: npm run lint, typecheck and build pass; the new tests pass. Checked in a browser on a production build against the real backend on a throwaway in-memory database (not Atlas): the click saved a real PDF (starts with %PDF, 16 KB, named itinerary-cairo-weekend.pdf), a faked 500 showed the message and left the button usable, and at 375 px there is no horizontal scroll and no control under 44 px. Not checked in the browser: the 404 and signed-out answers (unit tests cover the message for a 404).
 ================================================
+Date: 2026-12-07
+Student: Abdelrahman ElGabarty
+Tool: Claude Code (Claude Sonnet 5.5)
+Related Requirement: FLT-22, FLT-19 (GitHub issue #306)
+
+Prompt:
+Fix GitHub issue #306: POST /api/flight-bookings/hold creates seat holds that can never be paid. Confirm each root cause in code, find every caller, choose the smallest fix that closes both problems (no unpayable holds, no way for one account to block large numbers of seats), reproduce the failure first and add a test.
+
+How the output was used:
+Removed the /hold route, its DTO and service method, and capped POST /api/flight-bookings at 9 passengers (the number the booking screens already use). Ported the tests that used /hold to POST /api/flight-bookings and added #306 tests, which failed before the fix (201 instead of 404 and 400). Updated README, docs and the frontend API types. openapi.json was edited by hand for the affected entries, then compared with the Swagger document of the built app: no differences.
 
 Date: 2026-12-07
 Student: Ahmed Sanad

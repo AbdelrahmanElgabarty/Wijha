@@ -30,6 +30,12 @@ const day = (offset: number): string =>
  * ACC-15 on the REAL AppModule and a real (in-memory replica-set) MongoDB: no module is replaced except the
  * upload directory. Every login, cookie and search/booking call goes over HTTP.
  */
+const flightBookingBody = (flightId: string) => ({
+  flightId,
+  cabinClass: 'ECONOMY',
+  passengers: [{ fullName: 'Passenger 1', dateOfBirth: '2000-01-01', passportOrIdNumber: 'P1' }],
+});
+
 describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate providers (real AppModule + MongoDB)', () => {
   let app: INestApplication;
   let mongo: MongoMemoryReplSet;
@@ -668,9 +674,9 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
         .send(hotelBookingBody(hotel.roomId))
         .expect(201);
       const flightHold = await http()
-        .post('/api/flight-bookings/hold')
+        .post('/api/flight-bookings')
         .set('Cookie', cookie)
-        .send({ flightId, cabinClass: 'ECONOMY', adults: 1 })
+        .send(flightBookingBody(flightId))
         .expect(201);
       // Test-only write: move the two real bookings to CONFIRMED (Payments' path needs Stripe).
       const confirmedAt = new Date();
@@ -780,9 +786,9 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
         ).map((item) => item.id);
       const hold = () =>
         http()
-          .post('/api/flight-bookings/hold')
+          .post('/api/flight-bookings')
           .set('Cookie', traveler)
-          .send({ flightId, cabinClass: 'ECONOMY', adults: 1 });
+          .send(flightBookingBody(flightId));
       expect(await ids()).toContain(flightId);
 
       await providerPatch('deactivate', 'airline', airline.id).expect(200);

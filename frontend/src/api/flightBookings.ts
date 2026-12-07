@@ -5,10 +5,8 @@ import type { BodyOf, QueryOf, ResponseOf, Schema } from './types';
 /**
  * FLT-19 / FLT-21 / FLT-22: creating a flight booking.
  *
- * `POST /api/flight-bookings` is the only endpoint that both holds the seats and stores the
- * passenger and baggage details, so the booking wizard uses it instead of the seats-only
- * `POST /api/flight-bookings/hold`. The answer already contains the hold expiry, the total and the
- * booking id the checkout page needs.
+ * `POST /api/flight-bookings` holds the seats and stores the passenger and baggage details. The answer
+ * already contains the hold expiry, the total and the booking id the checkout page needs.
  */
 export type CreateFlightBookingBody = BodyOf<'/api/flight-bookings', 'post'>;
 export type FlightBooking = ResponseOf<'/api/flight-bookings', 'post'>;

@@ -3044,7 +3044,7 @@
     },
     "/api/auth/verify-email": {
       "get": {
-        "description": "The token is single use and valid for 24 hours. Until the email is verified, creating a flight booking (POST /flight-bookings, including a round trip), holding seats (POST /flight-bookings/hold) and creating a hotel booking (POST /hotel-bookings) answer 403. Payments are not guarded: a booking can only exist for a verified user.",
+        "description": "The token is single use and valid for 24 hours. Until the email is verified, creating a flight booking (POST /flight-bookings, including a round trip) and creating a hotel booking (POST /hotel-bookings) answer 403. Payments are not guarded: a booking can only exist for a verified user.",
         "operationId": "AuthController_verifyEmail",
         "parameters": [
           {
@@ -8483,94 +8483,6 @@
           }
         ],
         "summary": "Preview or cancel a confirmed flight booking with a tier-based refund - FLT-26",
-        "tags": [
-          "flight-bookings"
-        ]
-      }
-    },
-    "/api/flight-bookings/hold": {
-      "post": {
-        "description": "Reserves the requested seats in one atomic step (only if enough remain) and creates a booking waiting for payment. The seats are held for HOLD_MINUTES (10); if the booking is not paid by holdExpiresAt it becomes EXPIRED and the seats are released. Seats needed = adults + children; infants take no seat and pay 10% of the fare.",
-        "operationId": "FlightBookingsController_hold",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HoldFlightBookingDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FlightBookingResponseDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid input, no adult, or more infants than adults (field-level details)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Not logged in",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Only travelers (role USER) can book flights\n\nVerify your email before booking (details[0].message = EMAIL_NOT_VERIFIED)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Unknown flight, or the flight has no such cabin",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Not enough seats left, or the flight is cancelled, departed or its airline is deactivated",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          }
-        ],
-        "summary": "Hold seats and create a PENDING_PAYMENT booking - FLT-22",
         "tags": [
           "flight-bookings"
         ]
@@ -19695,7 +19607,7 @@
           },
           "passengers": {
             "minItems": 1,
-            "maxItems": 300,
+            "maxItems": 9,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BookingPassengerDto"
@@ -19861,54 +19773,6 @@
           "status",
           "holdExpiresAt",
           "createdAt"
-        ]
-      },
-      "HoldFlightBookingDto": {
-        "type": "object",
-        "properties": {
-          "flightId": {
-            "type": "string",
-            "example": "674a1b2c3d4e5f6a7b8c9d0e",
-            "description": "Id of the flight (from the search results)"
-          },
-          "cabinClass": {
-            "enum": [
-              "ECONOMY",
-              "PREMIUM_ECONOMY",
-              "BUSINESS",
-              "FIRST"
-            ],
-            "type": "string",
-            "example": "ECONOMY"
-          },
-          "adults": {
-            "type": "number",
-            "minimum": 1,
-            "maximum": 100,
-            "example": 2,
-            "description": "Passengers aged 12 or more (at least 1)"
-          },
-          "children": {
-            "type": "number",
-            "default": 0,
-            "minimum": 0,
-            "maximum": 100,
-            "example": 1,
-            "description": "Passengers aged 2 to 11"
-          },
-          "infants": {
-            "type": "number",
-            "default": 0,
-            "minimum": 0,
-            "maximum": 100,
-            "example": 1,
-            "description": "Passengers under 2. They take no seat; at most one per adult."
-          }
-        },
-        "required": [
-          "flightId",
-          "cabinClass",
-          "adults"
         ]
       },
       "CabinResponseDto": {

@@ -20,6 +20,9 @@ import { CabinClass, IsCalendarDate } from '../../common';
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+/** One account may keep 3 unpaid bookings, so this also limits the seats it can block. The booking screens use 9 too. */
+const MAX_PASSENGERS = 9;
+
 export class ExtraBagDto {
   @ApiProperty({
     example: 18.5,
@@ -117,10 +120,10 @@ export class CreateFlightBookingDto {
   @Type(() => CreateFlightBookingSegmentDto)
   segments?: CreateFlightBookingSegmentDto[];
 
-  @ApiProperty({ type: [BookingPassengerDto], minItems: 1, maxItems: 300 })
+  @ApiProperty({ type: [BookingPassengerDto], minItems: 1, maxItems: MAX_PASSENGERS })
   @IsArray({ message: 'passengers must be an array' })
   @ArrayMinSize(1, { message: 'at least one passenger is required' })
-  @ArrayMaxSize(300, { message: 'passengers must contain at most 300 people' })
+  @ArrayMaxSize(MAX_PASSENGERS, { message: `passengers must contain at most ${MAX_PASSENGERS} people` })
   @ValidateNested({ each: true })
   @Type(() => BookingPassengerDto)
   passengers: BookingPassengerDto[];

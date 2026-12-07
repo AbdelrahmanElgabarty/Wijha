@@ -58,7 +58,6 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
   let stripeGateway: FakeStripeGateway;
 
   const PASSWORD = 'Passw0rdOK';
-  const HOLD = '/api/flight-bookings/hold';
   const BOOKING = '/api/flight-bookings';
   const http = () => request(app.getHttpServer());
 
@@ -149,17 +148,37 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       .collection('cabins')
       .findOne({ flightId: new Types.ObjectId(flightId), cabinClass });
 
-  const body = (flightId: string, extra: Record<string, unknown> = {}) => ({
+  /** Passengers of the wanted ages on the far-future test flights. */
+  const people = (adults: number, children = 0, infants = 0) =>
+    [
+      ...Array<string>(adults).fill('2000-01-01'),
+      ...Array<string>(children).fill('2085-01-01'),
+      ...Array<string>(infants).fill('2090-01-01'),
+    ].map((dateOfBirth, index) => ({
+      fullName: `Passenger ${index + 1}`,
+      dateOfBirth,
+      passportOrIdNumber: `P${index + 1}`,
+    }));
+
+  const body = (
+    flightId: string,
+    {
+      adults = 1,
+      children = 0,
+      infants = 0,
+      ...extra
+    }: Record<string, unknown> = {},
+  ) => ({
     flightId,
     cabinClass: 'ECONOMY',
-    adults: 1,
+    passengers: people(adults as number, children as number, infants as number),
     ...extra,
   });
 
   /** Holds seats through the API and returns the booking id. */
   async function hold(flightId: string, extra: Record<string, unknown> = {}) {
     const res = await http()
-      .post(HOLD)
+      .post(BOOKING)
       .set('Cookie', traveler)
       .send(body(flightId, extra))
       .expect(201);
@@ -318,14 +337,14 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       );
   });
 
-  describe('POST /api/flight-bookings/hold', () => {
+  describe('POST /api/flight-bookings: holding seats (FLT-22)', () => {
     it('holds seats: 201, PENDING_PAYMENT, expiry 10 minutes ahead, seats held, price from the cabin', async () => {
       const flightId = await createFlight();
       await addCabin(flightId, 'ECONOMY', 100, 30, 5, 45000);
       const before = Date.now();
 
       const res = await http()
-        .post(HOLD)
+        .post(BOOKING)
         .set('Cookie', traveler)
         .send(body(flightId, { adults: 2, children: 1 }))
         .expect(201);
@@ -365,7 +384,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       await addCabin(flightId, 'ECONOMY', 100, 0, 0, 45000);
 
       const res = await http()
-        .post(HOLD)
+        .post(BOOKING)
         .set('Cookie', traveler)
         .send(body(flightId, { adults: 2, children: 1, infants: 2 }))
         .expect(201);
@@ -379,12 +398,12 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       const flightId = await createFlight();
       await addCabin(flightId, 'ECONOMY', 1);
       await http()
-        .post(HOLD)
+        .post(BOOKING)
         .set('Cookie', traveler)
         .send(body(flightId))
         .expect(201);
       await http()
-        .post(HOLD)
+        .post(BOOKING)
         .set('Cookie', traveler)
         .send(body(flightId))
         .expect(409);
@@ -413,7 +432,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         field: string,
       ) => {
         const res = await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(payload)
           .expect(400);
@@ -428,23 +447,36 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       it('no adult', async () => {
         const flightId = await createFlight();
         await addCabin(flightId, 'ECONOMY', 10);
-        await failsOn(body(flightId, { adults: 0 }), 'adults');
+        await failsOn(body(flightId, { adults: 0, children: 1 }), 'passengers');
         expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 0 });
       });
 
       it('more infants than adults', async () => {
         const flightId = await createFlight();
         await addCabin(flightId, 'ECONOMY', 10);
-        await failsOn(body(flightId, { adults: 1, infants: 2 }), 'infants');
+        await failsOn(body(flightId, { adults: 1, infants: 2 }), 'passengers');
         expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 0 });
       });
 
-      it('bad flightId, bad cabin, negative or fractional counts', async () => {
+      it('bad flightId or bad cabin', async () => {
         const flightId = await createFlight();
         await failsOn(body('not-an-id'), 'flightId');
         await failsOn(body(flightId, { cabinClass: 'LUXURY' }), 'cabinClass');
-        await failsOn(body(flightId, { children: -1 }), 'children');
-        await failsOn(body(flightId, { adults: 1.5 }), 'adults');
+      });
+
+      it('more than 9 passengers: one booking cannot tie up a large block of seats (#306)', async () => {
+        const flightId = await createFlight();
+        await addCabin(flightId, 'ECONOMY', 100);
+        await failsOn(body(flightId, { adults: 10 }), 'passengers');
+        await failsOn(body(flightId, { adults: 5, infants: 5 }), 'passengers');
+        expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 0 });
+      });
+
+      it('9 passengers are still accepted', async () => {
+        const flightId = await createFlight();
+        await addCabin(flightId, 'ECONOMY', 100);
+        await hold(flightId, { adults: 9 });
+        expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 9 });
       });
 
       it('fields the server controls are rejected, not obeyed', async () => {
@@ -460,14 +492,14 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
 
       it('errors use the contract shape', async () => {
         const res = await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send({})
           .expect(400);
         expect(res.body).toMatchObject({
           statusCode: 400,
           error: 'Bad Request',
-          path: HOLD,
+          path: BOOKING,
         });
         expect(typeof res.body.timestamp).toBe('string');
       });
@@ -476,7 +508,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
     describe('not found and conflicts (nothing is held)', () => {
       it('unknown flight: 404', async () => {
         await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(body(new Types.ObjectId().toString()))
           .expect(404);
@@ -486,7 +518,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         const flightId = await createFlight();
         await addCabin(flightId, 'ECONOMY', 10);
         await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(body(flightId, { cabinClass: 'FIRST' }))
           .expect(404);
@@ -496,7 +528,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         const flightId = await createFlight();
         await addCabin(flightId, 'ECONOMY', 5, 2, 1); // 2 available
         await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(body(flightId, { adults: 3 }))
           .expect(409);
@@ -521,7 +553,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
               { $set: { status } },
             );
           await http()
-            .post(HOLD)
+            .post(BOOKING)
             .set('Cookie', traveler)
             .send(body(flightId))
             .expect(409);
@@ -544,7 +576,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         expect(stored?.status).toBe('SCHEDULED'); // the status job has not run
 
         const res = await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(body(flightId))
           .expect(409);
@@ -560,12 +592,12 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         const flightId = await createFlight();
         await addCabin(flightId, 'ECONOMY', 10);
         const pending = await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(body(flightId))
           .expect(201);
         const confirmed = await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(body(flightId))
           .expect(201);
@@ -574,7 +606,10 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
           confirmed.body.id,
           'pi_departed_confirmed',
         );
-        // A seats-only hold has nobody to put on a ticket, so it cannot be paid.
+        // An old seats-only hold has nobody to put on a ticket, so it cannot be paid.
+        await connection
+          .collection('flightBookings')
+          .updateOne({ _id: new Types.ObjectId(pending.body.id as string) }, { $unset: { passengers: '' } });
         await expect(
           bookingProvider.getPayable(pending.body.id, travelerId),
         ).rejects.toThrow('no passenger details');
@@ -614,7 +649,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
             { $set: { isActive: false } },
           );
         await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', traveler)
           .send(body(flightId))
           .expect(409);
@@ -624,7 +659,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
     describe('who may call it', () => {
       it('a guest gets 401', async () => {
         await http()
-          .post(HOLD)
+          .post(BOOKING)
           .send(body(new Types.ObjectId().toString()))
           .expect(401);
       });
@@ -634,7 +669,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         ['airline moderator', () => moderator],
       ])('%s gets 403', async (_name, cookie) => {
         await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', cookie())
           .send(body(new Types.ObjectId().toString()))
           .expect(403);
@@ -651,7 +686,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         for (let i = 0; i < 7; i += 1) travelers.push(await loginAs(`crowd${i}@example.com`));
         const results = await Promise.all(
           Array.from({ length: 20 }, (_, i) =>
-            http().post(HOLD).set('Cookie', travelers[i % 7]).send(body(flightId)),
+            http().post(BOOKING).set('Cookie', travelers[i % 7]).send(body(flightId)),
           ),
         );
 
@@ -675,12 +710,12 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         await addCabin(flightId, 'ECONOMY', 20);
         const results = await Promise.all(
           Array.from({ length: 6 }, () =>
-            http().post(HOLD).set('Cookie', traveler).send(body(flightId)),
+            http().post(BOOKING).set('Cookie', traveler).send(body(flightId)),
           ),
         );
         expect(results.filter((r) => r.status === 201)).toHaveLength(3);
         expect(results.filter((r) => r.status === 409)).toHaveLength(3);
-        await http().post(HOLD).set('Cookie', otherTraveler).send(body(flightId)).expect(201);
+        await http().post(BOOKING).set('Cookie', otherTraveler).send(body(flightId)).expect(201);
       }, 90_000);
 
       it('parallel holds of 2 seats for 5 seats: exactly 2 succeed', async () => {
@@ -690,7 +725,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         const results = await Promise.all(
           Array.from({ length: 8 }, () =>
             http()
-              .post(HOLD)
+              .post(BOOKING)
               .set('Cookie', traveler)
               .send(body(flightId, { adults: 2 })),
           ),
@@ -704,6 +739,29 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       }, 90_000);
     });
 
+    it('there is no seats-only route that makes an unpayable booking (#306)', async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      await http()
+        .post(`${BOOKING}/hold`)
+        .set('Cookie', traveler)
+        .send({ flightId, cabinClass: 'ECONOMY', adults: 2 })
+        .expect(404);
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 0 });
+      expect(
+        await connection.collection('flightBookings').countDocuments(),
+      ).toBe(0);
+    });
+
+    it('every booking it creates can be paid (#306)', async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const id = await hold(flightId, { adults: 2 });
+      await expect(
+        bookingProvider.getPayable(id, travelerId),
+      ).resolves.toMatchObject({ status: 'PENDING_PAYMENT' });
+    });
+
     it('is atomic: if the booking cannot be saved, the seats are not held either (rollback)', async () => {
       const flightId = await createFlight();
       await addCabin(flightId, 'ECONOMY', 10);
@@ -712,7 +770,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         .mockRejectedValueOnce(new Error('boom') as never);
 
       await http()
-        .post(HOLD)
+        .post(BOOKING)
         .set('Cookie', traveler)
         .send(body(flightId, { adults: 3 }))
         .expect(500);
@@ -1323,7 +1381,10 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
           arrivalAirport: 'JFK',
         },
       });
-      expect(details.body.passengers).toEqual([]);
+      expect(details.body.passengers).toHaveLength(1);
+      expect(details.body.passengers[0]).not.toHaveProperty(
+        'passportOrIdNumber',
+      );
     });
 
     it('lets the owner read back both segments of a confirmed round trip', async () => {
@@ -1710,7 +1771,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       const mine = await hold(flightId);
       const theirs = (
         await http()
-          .post(HOLD)
+          .post(BOOKING)
           .set('Cookie', otherTraveler)
           .send(body(flightId))
           .expect(201)
@@ -2052,14 +2113,14 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       await addCabin(flightId, 'ECONOMY', 2);
       const id = await hold(flightId, { adults: 2 });
       await http()
-        .post(HOLD)
+        .post(BOOKING)
         .set('Cookie', traveler)
         .send(body(flightId))
         .expect(409);
       await expireNow(id);
       await lifecycle.sweepExpiredHolds();
       await http()
-        .post(HOLD)
+        .post(BOOKING)
         .set('Cookie', traveler)
         .send(body(flightId))
         .expect(201);
