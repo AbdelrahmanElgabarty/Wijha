@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useApi } from '@/api/useApi';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
@@ -32,7 +32,20 @@ export function useSaved(id: string, kind: SavedKind) {
     [mutate, toast],
   );
 
-  const remove = useCallback((item: SavedItem) => run(() => removeSaved(id, kind, item.id), 'Removed from this itinerary.'), [id, kind, run]);
+  // A result card and the saved list can both remove the same item: one request per item, or the second says "not found".
+  const removing = useRef(new Set<string>());
+  const remove = useCallback(
+    async (item: SavedItem) => {
+      if (removing.current.has(item.id)) return false;
+      removing.current.add(item.id);
+      try {
+        return await run(() => removeSaved(id, kind, item.id), 'Removed from this itinerary.');
+      } finally {
+        removing.current.delete(item.id);
+      }
+    },
+    [id, kind, run],
+  );
 
   return { items: data?.items ?? null, error, reload: mutate, run, remove };
 }
