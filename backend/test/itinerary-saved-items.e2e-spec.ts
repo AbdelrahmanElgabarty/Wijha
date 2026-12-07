@@ -115,6 +115,8 @@ describe('saved hotels and flights (ITN-25, ITN-26) over HTTP (e2e)', () => {
       arrivalAirport: 'CAI',
       departureAt: new Date('2030-03-01T12:00:00.000Z'),
       arrivalAt: new Date('2030-03-01T14:00:00.000Z'),
+      departureTimeZone: 'Europe/London',
+      arrivalTimeZone: 'Africa/Cairo',
     });
     alice = await loginAs('alice-saved@example.test');
     bob = await loginAs('bob-saved@example.test');
@@ -175,6 +177,7 @@ describe('saved hotels and flights (ITN-25, ITN-26) over HTTP (e2e)', () => {
       kind: 'FLIGHT',
       name: 'BA1 LHR to CAI',
       departureAt: '2030-03-01T12:00:00.000Z',
+      departureTimeZone: 'Europe/London',
     });
     const listed = await http().get(base).set('Cookie', alice).expect(200);
     expect((listed.body as { total: number }).total).toBe(1);

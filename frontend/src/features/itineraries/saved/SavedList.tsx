@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { Card } from '@/components/Card';
 import { formatInZone } from '@/lib/formatInZone';
@@ -10,7 +11,12 @@ const calendarDate = (date: string) => formatInZone(`${date}T00:00:00.000Z`, 'UT
 
 function detailOf(item: SavedItem): string {
   if (item.checkIn && item.checkOut) return `Check-in ${calendarDate(item.checkIn)} · check-out ${calendarDate(item.checkOut)}`;
-  if (item.departureAt) return `Departs ${formatInZone(item.departureAt, 'UTC')} UTC`;
+  if (item.departureAt) {
+    // In the departure airport's own clock, as on the flight cards. Flights saved before the zone was kept: UTC.
+    return item.departureTimeZone
+      ? `Departs ${formatInZone(item.departureAt, item.departureTimeZone, { showZone: true })}`
+      : `Departs ${formatInZone(item.departureAt, 'UTC')} UTC`;
+  }
   return '';
 }
 
@@ -26,6 +32,22 @@ interface SavedListProps {
 export function SavedList({ kind, items, failed, onRetry, onRemove }: SavedListProps) {
   const title = kind === 'HOTEL' ? 'Saved hotels' : 'Saved flights';
   const none = kind === 'HOTEL' ? 'No hotels saved yet. Save one from the results below.' : 'No flights saved yet. Save one from the results below.';
+  // The ids being removed: a second press while the first is on its way would answer "not found". The ref also
+  // stops two presses in the same tick, before the disabled button is drawn.
+  const pending = useRef(new Set<string>());
+  const [removing, setRemoving] = useState<ReadonlySet<string>>(new Set());
+
+  async function remove(item: SavedItem) {
+    if (pending.current.has(item.id)) return;
+    pending.current.add(item.id);
+    setRemoving(new Set(pending.current));
+    try {
+      await onRemove(item);
+    } finally {
+      pending.current.delete(item.id);
+      setRemoving(new Set(pending.current));
+    }
+  }
 
   return (
     <Card title={title}>
@@ -45,7 +67,7 @@ export function SavedList({ kind, items, failed, onRetry, onRemove }: SavedListP
                 <strong>{item.name}</strong>
                 <p className={styles.detail}>{detailOf(item)}</p>
               </div>
-              <button type="button" className="btn" onClick={() => void onRemove(item)}>
+              <button type="button" className="btn" disabled={removing.has(item.id)} aria-busy={removing.has(item.id)} onClick={() => void remove(item)}>
                 Remove<span className="visually-hidden"> {item.name}</span>
               </button>
             </li>
