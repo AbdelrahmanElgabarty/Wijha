@@ -1,0 +1,40 @@
+/* ITN-27: the bookings tab of an itinerary. Theme tokens only. */
+.layout {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.form {
+  max-width: 32rem;
+}
+
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.meta {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.amount {
+  margin: 0 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The two links under the empty state are text links: give each a full touch target. */
+.find {
+  margin: 0;
+}
+
+.find a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}

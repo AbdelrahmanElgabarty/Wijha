@@ -1,0 +1,131 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import {
+  addComment, COMMENTS_PER_PAGE, deleteComment, editComment, postCommentsPageKey, postHref,
+  type PostComment, type PostDetail,
+} from '@/api/blog';
+import { useApi } from '@/api/useApi';
+import { Alert } from '@/components/Alert';
+import { useAuth } from '@/components/AuthProvider';
+import { useConfirm } from '@/components/ConfirmProvider';
+import { Pagination } from '@/components/Pagination';
+import { useToast } from '@/components/ToastProvider';
+import { emptyMessages } from '@/components/emptyMessages';
+import { toFriendlyError } from '@/lib/apiError';
+import { formatInZone } from '@/lib/formatInZone';
+import { loginUrl } from '@/lib/returnTo';
+import { CommentBox } from './CommentBox';
+import { ReportButton } from './ReportButton';
+import styles from '../blog.module.css';
+
+const day = (iso: string) => formatInZone(iso, 'UTC', { dateOnly: true });
+const lastPageFor = (count: number) => Math.max(1, Math.ceil(count / COMMENTS_PER_PAGE));
+
+/**
+ * BLG-05 / BLG-07: the comments of a published post, oldest first, ten per page. Signed-in readers add comments and
+ * edit or delete their own; anyone else's comment can be reported (GEN-09). Guests read, and are sent to log in to act.
+ * The first page arrives with the cached post page and is refreshed in the browser, so a new comment is never missed.
+ */
+export function PostComments({ post }: { post: PostDetail }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [page, setPage] = useState(1);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const comments = useApi<PostDetail>(postCommentsPageKey(post.id, page), page === 1 ? { fallbackData: post } : undefined);
+
+  const data = comments.data;
+  const total = data?.commentCount ?? post.commentCount;
+  const totalPages = total === 0 ? 0 : lastPageFor(total);
+
+  async function add(body: string) {
+    await addComment(post.id, body);
+    toast.success('Comment posted.');
+    // Oldest first: the new comment is on the last page.
+    const last = lastPageFor(total + 1);
+    if (last === page) await comments.mutate();
+    else setPage(last);
+  }
+
+  async function save(comment: PostComment, body: string) {
+    await editComment(comment.id, body);
+    setEditingId(null);
+    await comments.mutate();
+    toast.success('Comment updated.');
+  }
+
+  async function remove(comment: PostComment) {
+    if (!(await confirm({
+      title: 'Delete your comment?',
+      message: 'It is removed from the post for good. This cannot be undone.',
+      confirmLabel: 'Delete comment',
+      destructive: true,
+    }))) return;
+    try {
+      await deleteComment(comment.id);
+      toast.success('Comment deleted.');
+      // A page that is now empty falls back to the one before it.
+      const last = lastPageFor(total - 1);
+      if (page > last) setPage(last);
+      else await comments.mutate();
+    } catch (error) {
+      toast.error(toFriendlyError(error).message);
+    }
+  }
+
+  return (
+    <section aria-labelledby="comments-heading" className={styles.comments}>
+      <h2 id="comments-heading">Comments ({total})</h2>
+      {comments.error && !data ? (
+        <Alert variant="error" hint={toFriendlyError(comments.error).hint} onRetry={() => void comments.mutate()}>
+          We couldn&apos;t load the comments.
+        </Alert>
+      ) : (data?.comments ?? []).length === 0 ? (
+        <p className={styles.meta}>{emptyMessages.comments.title}.</p>
+      ) : (
+        <ol className={styles.commentList} aria-busy={comments.isValidating || undefined}>
+          {data!.comments.map((comment) => {
+            const mine = user?.id === comment.author.id;
+            const edited = comment.updatedAt > comment.createdAt;
+            return (
+              <li key={comment.id} className={styles.comment}>
+                <p className={styles.meta}>
+                  {comment.author.name} · <time dateTime={comment.createdAt}>{day(comment.createdAt)}</time>
+                  {edited ? ' · edited' : null}
+                </p>
+                {editingId === comment.id ? (
+                  <CommentBox label="Edit your comment" submitLabel="Save comment" initialText={comment.body}
+                    conflictMessage="A moderator hid this comment, so it can no longer be edited."
+                    onSave={(body) => save(comment, body)} onCancel={() => setEditingId(null)} />
+                ) : (
+                  <>
+                    <p className={styles.commentBody}>{comment.body}</p>
+                    <div className={styles.commentActions}>
+                      {mine ? (
+                        <>
+                          <button type="button" className="btn" onClick={() => setEditingId(comment.id)}>Edit</button>
+                          <button type="button" className="btn btn-danger" onClick={() => void remove(comment)}>Delete</button>
+                        </>
+                      ) : (
+                        <ReportButton targetType="COMMENT" targetId={comment.id} label="Report comment" />
+                      )}
+                    </div>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {totalPages > 1 ? <Pagination page={page} totalPages={totalPages} total={total} limit={COMMENTS_PER_PAGE} onPageChange={setPage} /> : null}
+
+      {user ? (
+        <CommentBox label="Add a comment" submitLabel="Post comment" clearOnSave onSave={add} />
+      ) : (
+        <p><Link href={loginUrl(postHref(post.id))}>Log in to comment</Link></p>
+      )}
+    </section>
+  );
+}

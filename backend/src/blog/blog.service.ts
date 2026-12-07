@@ -220,6 +220,30 @@ export class BlogService {
     );
   }
 
+  /**
+   * BLG-06: whether the caller has liked this post, and its like count. The post page is cached for every visitor, so
+   * the signed-in reader's own like state is read separately. Same visibility as liking: 404 for an unknown, draft,
+   * hidden or deactivated author's post.
+   */
+  async likeStatus(id: string, actor: AuthenticatedUser): Promise<PostLikeResponseDto> {
+    const postId = this.postObjectId(id);
+    const [post, like] = await Promise.all([
+      this.posts
+        .findOne({
+          _id: postId,
+          status: PostStatus.PUBLISHED,
+          isHidden: false,
+          authorId: { $nin: await this.users.findDeactivatedIds() },
+        })
+        .select('likeCount')
+        .lean()
+        .exec(),
+      this.likes.exists({ postId, userId: new Types.ObjectId(actor.userId) }).exec(),
+    ]);
+    if (!post) throw new NotFoundException('Post not found');
+    return { postId: id, liked: like !== null, likeCount: post.likeCount ?? 0 };
+  }
+
   async like(
     id: string,
     actor: AuthenticatedUser,

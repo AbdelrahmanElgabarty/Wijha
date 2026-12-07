@@ -355,7 +355,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Have I liked this post? (BLG-06)
+         * @description For the signed-in reader: whether they liked the post, and its current like count. The public post page is cached for everyone, so the page reads this in the browser.
+         */
+        get: operations["BlogController_likeStatus"];
         put?: never;
         /** Like a published post (BLG-06) */
         post: operations["BlogController_like"];
@@ -7302,6 +7306,73 @@ export interface operations {
                 };
             };
             /** @description Unknown or malformed id, or someone else's post */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    BlogController_likeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostLikeResponseDto"];
+                };
+            };
+            /** @description Validation failed. `details` has one entry per broken field: { field, message }. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "statusCode": 400,
+                     *       "error": "Bad Request",
+                     *       "message": "Validation failed",
+                     *       "details": [
+                     *         {
+                     *           "field": "email",
+                     *           "message": "email must be valid"
+                     *         },
+                     *         {
+                     *           "field": "password",
+                     *           "message": "password must be at least 8 characters"
+                     *         }
+                     *       ],
+                     *       "path": "/api/auth/register",
+                     *       "timestamp": "2026-11-13T10:00:00.000Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Unknown, unpublished, or hidden post */
             404: {
                 headers: {
                     [name: string]: unknown;
