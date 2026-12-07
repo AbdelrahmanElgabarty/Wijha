@@ -13,7 +13,7 @@ export class BudgetSummaryQueryDto {
   @ApiPropertyOptional({
     example: 'EUR',
     description:
-      "Convert the budget total to this currency. Defaults to the caller's preferred currency.",
+      "Convert the budget total to this currency: a 3-letter ISO code, case-insensitive (eur is read as EUR). Defaults to the caller's preferred currency.",
   })
   @IsOptional()
   @Transform(trimAndUpperCase)

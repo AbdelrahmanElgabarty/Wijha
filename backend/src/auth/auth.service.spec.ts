@@ -206,9 +206,15 @@ describe('AuthService', () => {
       await expect(service.login({ ...credentials, password: 'WrongPass1' })).rejects.toBeInstanceOf(UnauthorizedException);
     });
 
-    it('DEACTIVATED -> generic 401', async () => {
+    it('DEACTIVATED with the right password -> 403 Account deactivated (N10)', async () => {
       usersService.findByEmail.mockResolvedValue(userDoc({ status: AccountStatus.DEACTIVATED }));
-      await expect(service.login(credentials)).rejects.toThrow('Invalid email or password');
+      await expect(service.login(credentials)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.login(credentials)).rejects.toThrow('Account deactivated');
+    });
+
+    it('DEACTIVATED with a wrong password -> the generic 401, so the status is not revealed', async () => {
+      usersService.findByEmail.mockResolvedValue(userDoc({ status: AccountStatus.DEACTIVATED }));
+      await expect(service.login({ ...credentials, password: 'WrongPass1' })).rejects.toThrow('Invalid email or password');
     });
 
     describe('account lockout (ACC-05)', () => {

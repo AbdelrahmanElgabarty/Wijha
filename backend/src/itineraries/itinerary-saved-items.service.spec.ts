@@ -120,6 +120,8 @@ describe('Saved hotels and flights (ITN-25, ITN-26) with an isolated MongoDB', (
       arrivalAirport: 'CAI',
       departureAt: new Date(`${day(10)}T12:00:00.000Z`),
       arrivalAt: new Date(`${day(10)}T14:00:00.000Z`),
+      departureTimeZone: 'Europe/London',
+      arrivalTimeZone: 'Africa/Cairo',
     });
   });
 
@@ -149,6 +151,7 @@ describe('Saved hotels and flights (ITN-25, ITN-26) with an isolated MongoDB', (
         checkIn: day(10),
         checkOut: day(12),
         departureAt: null,
+        departureTimeZone: null,
       });
       const listed = await saved.list(owner, id, SavedItemKind.HOTEL, page);
       expect(listed.items.map((item) => item.id)).toEqual([created.id]);
@@ -228,14 +231,34 @@ describe('Saved hotels and flights (ITN-25, ITN-26) with an isolated MongoDB', (
         checkIn: null,
         checkOut: null,
         departureAt: `${day(10)}T12:00:00.000Z`,
+        departureTimeZone: 'Europe/London',
       });
       expect(
-        (await saved.list(owner, id, SavedItemKind.FLIGHT, page)).total,
-      ).toBe(1);
+        (await saved.list(owner, id, SavedItemKind.FLIGHT, page)).items,
+      ).toEqual([created]);
       await saved.remove(owner, id, created.id, SavedItemKind.FLIGHT);
       expect(
         (await saved.list(owner, id, SavedItemKind.FLIGHT, page)).total,
       ).toBe(0);
+    });
+
+    it('lists a flight saved before the time zone was kept with departureTimeZone null', async () => {
+      const id = await planned();
+      await savedModel.create({
+        itineraryId: new Types.ObjectId(id),
+        ownerId: new Types.ObjectId(owner.userId),
+        kind: 'FLIGHT',
+        refId: flightId,
+        name: 'BA1 LHR to CAI',
+        departureAt: new Date(`${day(10)}T12:00:00.000Z`),
+      });
+
+      const listed = await saved.list(owner, id, SavedItemKind.FLIGHT, page);
+
+      expect(listed.items[0]).toMatchObject({
+        departureAt: `${day(10)}T12:00:00.000Z`,
+        departureTimeZone: null,
+      });
     });
 
     it('answers 409 when the flight is saved twice, 404 for an unknown flight', async () => {

@@ -102,13 +102,16 @@ export class ItinerarySavedItemsService {
     const itinerary = await this.ownItinerary(user, itineraryId);
     const flight = await this.flights
       .findById(dto.flightId)
-      .select('flightNumber departureAirport arrivalAirport departureAt')
+      .select(
+        'flightNumber departureAirport arrivalAirport departureAt departureTimeZone',
+      )
       .lean<{
         _id: Types.ObjectId;
         flightNumber: string;
         departureAirport: string;
         arrivalAirport: string;
         departureAt: Date;
+        departureTimeZone: string;
       }>()
       .exec();
     if (!flight) throw new NotFoundException('Flight not found');
@@ -117,6 +120,7 @@ export class ItinerarySavedItemsService {
       refId: flight._id,
       name: `${flight.flightNumber} ${flight.departureAirport} to ${flight.arrivalAirport}`,
       departureAt: flight.departureAt,
+      departureTimeZone: flight.departureTimeZone,
     });
   }
 
@@ -188,7 +192,13 @@ export class ItinerarySavedItemsService {
     itineraryId: Types.ObjectId,
     fields: Pick<
       ItinerarySavedItem,
-      'kind' | 'refId' | 'name' | 'checkIn' | 'checkOut' | 'departureAt'
+      | 'kind'
+      | 'refId'
+      | 'name'
+      | 'checkIn'
+      | 'checkOut'
+      | 'departureAt'
+      | 'departureTimeZone'
     >,
   ): Promise<SavedItemDto> {
     const ownerId = new Types.ObjectId(user.userId);

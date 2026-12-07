@@ -43,6 +43,10 @@ export class ItinerarySavedItem {
   /** Flight only: when it departs. */
   @Prop({ type: Date })
   departureAt?: Date;
+
+  /** Flight only: the IANA time zone of the departure airport, so the time is shown as the airport's own clock. */
+  @Prop({ type: String })
+  departureTimeZone?: string;
 }
 
 export type ItinerarySavedItemDocument = HydratedDocument<ItinerarySavedItem>;

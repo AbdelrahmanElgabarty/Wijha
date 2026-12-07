@@ -43,10 +43,12 @@ const answer = (extra: object) => ({
 const fetchMock = vi.fn();
 let trip: ReturnType<typeof tripWith>;
 let flights: () => Response;
-type Saved = { id: string; itineraryId: string; kind: 'FLIGHT'; refId: string; name: string; checkIn: null; checkOut: null; departureAt: string };
+type Saved = { id: string; itineraryId: string; kind: 'FLIGHT'; refId: string; name: string; checkIn: null; checkOut: null; departureAt: string; departureTimeZone: string };
 let saved: Saved[];
 let saveAnswer: (() => Response) | null;
-const savedFlight = (id: string, refId: string): Saved => ({ id, itineraryId: 'a1', kind: 'FLIGHT', refId, name: `DA${refId} LHR to CAI`, checkIn: null, checkOut: null, departureAt: '2026-12-20T08:00:00.000Z' });
+/** When set, a DELETE waits for it: the remove is still on its way. */
+let deleteHold: Promise<void> | null;
+const savedFlight = (id: string, refId: string): Saved => ({ id, itineraryId: 'a1', kind: 'FLIGHT', refId, name: `DA${refId} LHR to CAI`, checkIn: null, checkOut: null, departureAt: '2026-12-20T08:00:00.000Z', departureTimeZone: 'Europe/London' });
 const searched = 'departureAirport=LHR&tripType=ROUND_TRIP&departureDate=2026-12-20&returnDate=2026-12-21&passengers=2';
 
 beforeEach(() => {
@@ -56,6 +58,7 @@ beforeEach(() => {
   flights = () => json(answer({}));
   saved = [];
   saveAnswer = null;
+  deleteHold = null;
   fetchMock.mockReset();
   fetchMock.mockImplementation((url: string, init?: { method?: string; body?: string }) => {
     if (url === '/api/itineraries/a1/saved-flights' && init?.method === 'POST') {
@@ -65,8 +68,11 @@ beforeEach(() => {
       return Promise.resolve(json(saved[saved.length - 1], 201));
     }
     if (url.startsWith('/api/itineraries/a1/saved-flights/') && init?.method === 'DELETE') {
-      saved = saved.filter((item) => item.id !== url.split('/').pop());
-      return Promise.resolve(new Response(null, { status: 204 }));
+      return (deleteHold ?? Promise.resolve()).then(() => {
+        const before = saved.length;
+        saved = saved.filter((item) => item.id !== url.split('/').pop());
+        return saved.length < before ? new Response(null, { status: 204 }) : apiError(404, 'Saved item not found');
+      });
     }
     if (url.startsWith('/api/itineraries/a1/saved-flights')) return Promise.resolve(json(page(saved)));
     if (url.startsWith('/api/countries')) return Promise.resolve(json(countries));
@@ -245,6 +251,21 @@ describe('FlightsTab (ITN-26)', () => {
       const list = await screen.findByRole('list', { name: 'Saved flights' });
       await userEvent.click(within(list).getByRole('button', { name: /Remove/ }));
       expect(await screen.findByText('No flights saved yet. Save one from the results below.')).toBeInTheDocument();
+    });
+
+    it('removes a flight once when it is removed from its card and from the saved list at the same time', async () => {
+      let release: () => void = () => undefined;
+      deleteHold = new Promise((resolve) => (release = resolve));
+      saved = [savedFlight('s1', '1')];
+      query = searched;
+      mount();
+      await userEvent.click(await screen.findByRole('button', { name: 'Remove flight DA1 from this itinerary' }));
+      await userEvent.click(within(screen.getByRole('list', { name: 'Saved flights' })).getByRole('button', { name: /Remove/ }));
+      release();
+      expect(await screen.findByText('No flights saved yet. Save one from the results below.')).toBeInTheDocument();
+      const deletes = fetchMock.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+      expect(deletes).toHaveLength(1);
+      expect(screen.queryByText(/couldn’t find/)).not.toBeInTheDocument();
     });
 
     it('says why a save failed and leaves the flight unsaved', async () => {

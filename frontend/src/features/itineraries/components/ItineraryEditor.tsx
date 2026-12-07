@@ -233,6 +233,7 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
                         Day {day.dayNumber} · {formatCalendarDate(day.date)}
                       </h3>
                       <DayForm
+                        countryCodes={data.countryCodes}
                         label={`Edit day ${day.dayNumber}`}
                         initial={draft ?? { cityId: day.cityId, notes: day.notes }}
                         onDraftChange={setDraft}
@@ -283,6 +284,7 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
         ) : (
           <Card title="Add a day">
             <DayForm
+              countryCodes={data.countryCodes}
               label="Add a day"
               submitLabel="Add day"
               onSave={async (body) => {

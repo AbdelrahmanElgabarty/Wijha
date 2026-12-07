@@ -325,7 +325,7 @@ describe('administrator seed with the existing User schema and real auth HTTP en
       { email: config.email },
       { $set: { status: AccountStatus.DEACTIVATED } },
     );
-    await login().expect(401);
+    await login().expect(403); // N10: deactivated, like suspended, is a 403 after the right password
   });
 
   it('verifies existing Swagger login/registration schemas with no administrator creation route or role option', async () => {

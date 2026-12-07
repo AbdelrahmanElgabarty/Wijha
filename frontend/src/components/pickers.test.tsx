@@ -9,7 +9,10 @@ const page = (items: unknown[]) => new Response(JSON.stringify({ items, page: 1,
 const data: Record<string, unknown[]> = {
   '/api/airports': [{ id: '1', iataCode: 'CAI', name: 'Cairo International Airport', city: { cityId: 'cairo', name: 'Cairo' }, country: { code: 'EG', name: 'Egypt' }, timeZone: 'Africa/Cairo' }],
   '/api/countries': [{ code: 'EG', name: 'Egypt', currency: 'EGP' }],
-  '/api/cities': [{ cityId: 'cairo', name: 'Cairo', countryCode: 'EG' }],
+  '/api/cities': [
+    { cityId: 'cairo', name: 'Cairo', countryCode: 'EG' },
+    { cityId: 'london', name: 'London', countryCode: 'GB' },
+  ],
   '/api/currencies': [{ code: 'EGP' }],
 };
 
@@ -37,6 +40,13 @@ describe('reference-data pickers', () => {
     fireEvent.focus(input);
     const found = await screen.findByRole('option', { name: option });
     if (detail) expect(found).toHaveTextContent(detail);
+  });
+
+  it('the city picker offers only cities of the given countries (m4)', async () => {
+    wrap(<CityPicker countryCodes={['EG', 'AE']} value="" onChange={() => {}} />);
+    fireEvent.focus(screen.getByRole('combobox'));
+    await screen.findByRole('option', { name: /Cairo/ });
+    expect(screen.queryByRole('option', { name: /London/ })).not.toBeInTheDocument();
   });
 
   it('the airport picker reports the IATA code', async () => {

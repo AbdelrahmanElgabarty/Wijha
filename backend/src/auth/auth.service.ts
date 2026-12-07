@@ -108,7 +108,12 @@ export class AuthService implements OnModuleInit {
     if (user.status === AccountStatus.SUSPENDED) {
       throw new ForbiddenException('Account suspended');
     }
-    // Only ACTIVE may log in; DEACTIVATED gets the same generic message as a wrong password.
+    // N10 (full develop test): a deactivated account is told so, like a suspended one (403, as Swagger documents).
+    // Still only after the right password, so the status reveals nothing to someone who does not know it.
+    if (user.status === AccountStatus.DEACTIVATED) {
+      throw new ForbiddenException('Account deactivated');
+    }
+    // Only ACTIVE may log in.
     if (user.status !== AccountStatus.ACTIVE) {
       throw this.invalidCredentials();
     }
@@ -205,8 +210,13 @@ export class AuthService implements OnModuleInit {
       throw this.fieldError('currentPassword', 'current password is incorrect');
     }
 
-    if (user.mustChangePassword && dto.newPassword === dto.currentPassword) {
-      throw this.fieldError('newPassword', 'new password must differ from the temporary password');
+    if (dto.newPassword === dto.currentPassword) {
+      throw this.fieldError(
+        'newPassword',
+        user.mustChangePassword
+          ? 'new password must differ from the temporary password'
+          : 'new password must differ from the current password',
+      );
     }
 
     // bcrypt adds a fresh random salt, stored inside the hash string. Plaintext is never stored or logged.

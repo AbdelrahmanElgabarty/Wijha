@@ -116,6 +116,16 @@ export class ItinerariesService {
     id: string,
     dto: UpdateItineraryDto,
   ): Promise<ItineraryResponseDto> {
+    // N2: null is not "leave it unchanged"; it would reach the schema and fail there without field details.
+    const nulls = (['title', 'countryCodes', 'startDate', 'visibility'] as const).filter(
+      (field) => (dto as Record<string, unknown>)[field] === null,
+    );
+    if (nulls.length > 0) {
+      throw new BadRequestException({
+        message: 'Validation failed',
+        details: nulls.map((field) => ({ field, message: `${field} must not be null` })),
+      });
+    }
     const changes: Partial<
       Pick<Itinerary, 'title' | 'countryCodes' | 'startDate' | 'visibility'>
     > = {};
@@ -137,6 +147,7 @@ export class ItinerariesService {
     }
     if (changes.countryCodes) {
       await this.assertCountriesExist(changes.countryCodes);
+      await this.assertDaysStayInCountries(user, id, changes.countryCodes);
     }
 
     const updated = await this.model
@@ -202,7 +213,7 @@ export class ItinerariesService {
     id: string,
     dto: CreateItineraryDayDto,
   ): Promise<ItineraryDayDto> {
-    await this.assertCityExists(dto.cityId);
+    const city = await this.assertCityExists(dto.cityId);
 
     const ownerFilter = { _id: id, authorId: new Types.ObjectId(user.userId) };
     const dayId = new Types.ObjectId();
@@ -211,6 +222,8 @@ export class ItinerariesService {
         {
           ...ownerFilter,
           [`days.${ITINERARY_MAX_DAYS - 1}`]: { $exists: false },
+          // m4: the city's country must be one of the itinerary's countries, checked in the same atomic update.
+          countryCodes: city.country_code,
         },
         {
           $push: {
@@ -225,8 +238,12 @@ export class ItinerariesService {
     if (!updated) {
       // Nothing matched: either not the caller's itinerary (404) or it is full. This read only picks
       // the error; it decides nothing that is then written.
-      if (!(await this.model.exists(ownerFilter))) {
+      const current = await this.model.findOne(ownerFilter).select('countryCodes').lean<{ countryCodes: string[] }>().exec();
+      if (!current) {
         throw new NotFoundException('Itinerary not found');
+      }
+      if (!current.countryCodes.includes(city.country_code)) {
+        throw this.cityOutsideCountries(city);
       }
       throw new BadRequestException({
         message: 'Day limit reached',
@@ -262,22 +279,28 @@ export class ItinerariesService {
         ],
       });
     }
-    if (dto.cityId !== undefined) await this.assertCityExists(dto.cityId);
+    const city = dto.cityId !== undefined ? await this.assertCityExists(dto.cityId) : null;
 
     const dayObjectId = new Types.ObjectId(dayId);
+    const dayFilter = {
+      _id: id,
+      authorId: new Types.ObjectId(user.userId),
+      'days._id': dayObjectId,
+    };
     const updated = await this.model
       .findOneAndUpdate(
-        {
-          _id: id,
-          authorId: new Types.ObjectId(user.userId),
-          'days._id': dayObjectId,
-        },
+        // m4: a new city must be in one of the itinerary's countries, checked in the same atomic update.
+        city ? { ...dayFilter, countryCodes: city.country_code } : dayFilter,
         { $set: changes },
         { new: true, runValidators: true },
       )
       .lean<ItineraryLean>()
       .exec();
-    if (!updated) throw new NotFoundException('Itinerary or day not found');
+    if (!updated) {
+      // This read only picks the error; it decides nothing that is then written.
+      if (city && (await this.model.exists(dayFilter))) throw this.cityOutsideCountries(city);
+      throw new NotFoundException('Itinerary or day not found');
+    }
     return this.dayResponse(
       updated,
       dayObjectId,
@@ -461,13 +484,56 @@ export class ItinerariesService {
   }
 
   /** The city must be in the seeded list shared with hotels and airports (GEN-12). */
-  private async assertCityExists(cityId: string): Promise<void> {
-    if (!(await this.referenceData.findCityById(cityId))) {
+  private async assertCityExists(cityId: string): Promise<{ city_id: string; country_code: string }> {
+    const city = await this.referenceData.findCityById(cityId);
+    if (!city) {
       throw new BadRequestException({
         message: 'Validation failed',
         details: [{ field: 'cityId', message: `unknown city: ${cityId}` }],
       });
     }
+    return city;
+  }
+
+  /**
+   * m4: new countries must still contain the country of every day's city. A read before the write: a day added in
+   * between is itself checked against the countries at that moment, so the gap only matters for a simultaneous
+   * edit of the same itinerary by its own owner.
+   */
+  private async assertDaysStayInCountries(user: AuthenticatedUser, id: string, countryCodes: string[]): Promise<void> {
+    const current = await this.model
+      .findOne({ _id: id, authorId: new Types.ObjectId(user.userId) })
+      .select('days.cityId')
+      .lean<{ days?: { cityId: string }[] }>()
+      .exec();
+    if (!current) return; // the update itself answers 404
+    const cityIds = [...new Set((current.days ?? []).map((day) => day.cityId))];
+    const cities = await Promise.all(cityIds.map((cityId) => this.referenceData.findCityById(cityId)));
+    const outside = cities.filter((city): city is NonNullable<typeof city> => !!city && !countryCodes.includes(city.country_code));
+    if (outside.length > 0) {
+      throw new BadRequestException({
+        message: 'Validation failed',
+        details: [
+          {
+            field: 'countryCodes',
+            message: `countryCodes must include the country of every day's city: ${outside.map((city) => `${city.city_id} (${city.country_code})`).join(', ')}`,
+          },
+        ],
+      });
+    }
+  }
+
+  /** m4: a day's city must be in one of the itinerary's countries. */
+  private cityOutsideCountries(city: { city_id: string; country_code: string }): BadRequestException {
+    return new BadRequestException({
+      message: 'Validation failed',
+      details: [
+        {
+          field: 'cityId',
+          message: `${city.city_id} is in ${city.country_code}, which is not one of this itinerary's countries`,
+        },
+      ],
+    });
   }
 
   /** Every code must be a seeded country (GEN-12). Reports all unknown codes at once as a field-level error. */
