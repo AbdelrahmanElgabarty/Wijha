@@ -6457,3 +6457,13 @@ Fix GitHub issue #306: POST /api/flight-bookings/hold creates seat holds that ca
 
 How the output was used:
 Removed the /hold route, its DTO and service method, and capped POST /api/flight-bookings at 9 passengers (the number the booking screens already use). Ported the tests that used /hold to POST /api/flight-bookings and added #306 tests, which failed before the fix (201 instead of 404 and 400). Updated README, docs and the frontend API types. openapi.json was edited by hand for the affected entries, not dumped from a running app.
+
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN (issues #228 and #222)
+Prompt:
+Work on the open architecture issues #222 (Swagger snapshot and generated API types missing endpoints) and #228 (Swagger description still says Milestone 1).
+How the output was used:
+Changed the Swagger description in backend/src/setup-app.ts to describe the whole platform (#228). Rebuilt the backend with nest build (so the @nestjs/swagger plugin metadata is included), booted it on an in-memory MongoDB, saved the Swagger document as frontend/openapi/openapi.json and regenerated src/api/schema.d.ts with npm run gen:api:file. The only difference from the committed snapshot is the new description: the two endpoints of #222 (GET /api/admin/providers, GET /api/flights/mine) are already in it.
+Verification: backend eslint and typecheck clean; frontend typecheck clean after regeneration.
