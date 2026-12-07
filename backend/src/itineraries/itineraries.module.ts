@@ -32,12 +32,18 @@ import { ItineraryItemsController } from './itinerary-items.controller';
 import { ItineraryPdfController } from './itinerary-pdf.controller';
 import { ItineraryPdfService } from './itinerary-pdf.service';
 import { ItineraryPublicPdfController } from './itinerary-public-pdf.controller';
+import { ItinerarySavedItemsController } from './itinerary-saved-items.controller';
+import { ItinerarySavedItemsService } from './itinerary-saved-items.service';
 import { Activity, ActivitySchema } from './schemas/activity.schema';
 import { Budget, BudgetSchema } from './schemas/budget.schema';
 import {
   ItineraryBooking,
   ItineraryBookingSchema,
 } from './schemas/itinerary-booking.schema';
+import {
+  ItinerarySavedItem,
+  ItinerarySavedItemSchema,
+} from './schemas/itinerary-saved-item.schema';
 import { Itinerary, ItinerarySchema } from './schemas/itinerary.schema';
 import {
   TransportCost,
@@ -54,6 +60,8 @@ import { TransportCostsService } from './transport-costs.service';
       { name: TransportCost.name, schema: TransportCostSchema },
       { name: Budget.name, schema: BudgetSchema },
       { name: ItineraryBooking.name, schema: ItineraryBookingSchema },
+      // ITN-25/26: hotels and flights saved to an itinerary.
+      { name: ItinerarySavedItem.name, schema: ItinerarySavedItemSchema },
       // ITN-26: the flight search (FLT-11) reads these two collections; see the providers below.
       { name: Flight.name, schema: FlightSchema },
       { name: Cabin.name, schema: CabinSchema },
@@ -83,6 +91,7 @@ import { TransportCostsService } from './transport-costs.service';
     ItineraryHotelsController,
     ItineraryFlightsController,
     ItineraryBookingsController,
+    ItinerarySavedItemsController,
     ItineraryCloneController,
     ActivitiesController,
     TransportCostsController,
@@ -96,6 +105,7 @@ import { TransportCostsService } from './transport-costs.service';
     ItineraryFlightsService,
     ItineraryPdfService,
     ItineraryBookingsService,
+    ItinerarySavedItemsService,
     ActivitiesService,
     TransportCostsService,
     BudgetsService,

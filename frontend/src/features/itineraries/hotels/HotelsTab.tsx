@@ -24,6 +24,10 @@ import { itineraryPath, type CityGroup, type Itinerary } from '../api';
 import { ItineraryNotFound, isMissing } from '../components/ItineraryNotFound';
 import { ItineraryTabs } from '../components/ItineraryTabs';
 import { formatCalendarDate } from '../format';
+import { saveHotel, type SavedItem } from '../saved/api';
+import { SaveToggle } from '../saved/SaveToggle';
+import { SavedList } from '../saved/SavedList';
+import { useSaved } from '../saved/useSaved';
 import { useCityNames } from '../useCities';
 import { hasStarted, parseHotelTab, stayOf, validateParty, type Party } from './groupStay';
 import styles from './hotelsTab.module.css';
@@ -85,7 +89,14 @@ function StayForm({ groups, cityName, initialGroup, initialParty, onSearch }: St
   );
 }
 
-function HotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: { checkIn: string; checkOut: string } }) {
+interface SaveControls {
+  /** What is saved for this itinerary now; null until the list has loaded. */
+  saved: SavedItem[] | null;
+  save: (hotelId: string) => Promise<unknown>;
+  remove: (item: SavedItem) => Promise<unknown>;
+}
+
+function HotelCard({ hotel, stay, controls }: { hotel: HotelSearchItem; stay: { checkIn: string; checkOut: string }; controls: SaveControls }) {
   const titleId = `itinerary-hotel-${hotel.id}`;
   return (
     <article className="card" aria-labelledby={titleId}>
@@ -101,6 +112,13 @@ function HotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: { checkIn: s
       <p className={styles.price}>
         Total for {plural(hotel.nights, 'night')}: <strong>{formatMoney(hotel.cheapestTotalCents, hotel.currency)}</strong>
       </p>
+      <SaveToggle
+        subject={hotel.name}
+        ready={controls.saved !== null}
+        saved={controls.saved?.find((item) => item.refId === hotel.id && item.checkIn === stay.checkIn)}
+        onSave={() => controls.save(hotel.id)}
+        onRemove={controls.remove}
+      />
     </article>
   );
 }
@@ -109,9 +127,10 @@ interface HotelListProps {
   id: string;
   search: { fromDayNumber: number; guests: number; rooms: number };
   stay: { checkIn: string; checkOut: string };
+  controls: SaveControls;
 }
 
-function HotelList({ id, search, stay }: HotelListProps) {
+function HotelList({ id, search, stay, controls }: HotelListProps) {
   const list = usePaginated<HotelSearchItem>(`${itineraryPath(id)}/hotels`, search);
 
   if (list.error) {
@@ -134,7 +153,7 @@ function HotelList({ id, search, stay }: HotelListProps) {
       </p>
       <div className="grid-cards">
         {list.items.map((hotel) => (
-          <HotelCard key={hotel.id} hotel={hotel} stay={stay} />
+          <HotelCard key={hotel.id} hotel={hotel} stay={stay} controls={controls} />
         ))}
       </div>
       {list.data.totalPages > 1 ? <Pagination {...list.data} onPageChange={list.setPage} /> : null}
@@ -147,6 +166,7 @@ function HotelsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   const router = useRouter();
   const pathname = usePathname();
   const cityName = useCityNames();
+  const saved = useSaved(id, 'HOTEL');
   const applied = parseHotelTab(searchParams);
   const groups = trip.cityGroups;
 
@@ -155,6 +175,11 @@ function HotelsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   }
 
   const chosen = groups.find((group) => group.fromDayNumber === applied.group);
+  const controls: SaveControls = {
+    saved: saved.items,
+    save: (hotelId) => saved.run(() => saveHotel(id, hotelId, chosen?.fromDayNumber ?? 0), 'Hotel saved to this itinerary.'),
+    remove: saved.remove,
+  };
 
   function results() {
     if (!applied.search) return null;
@@ -171,13 +196,14 @@ function HotelsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
       <section aria-labelledby="stay-results">
         <h2 id="stay-results">Hotels for {groupName(chosen, cityName(chosen.cityId))}</h2>
         <p className={styles.stay}>{stayText(chosen)}</p>
-        <HotelList id={id} search={applied.search} stay={{ checkIn, checkOut }} />
+        <HotelList id={id} search={applied.search} stay={{ checkIn, checkOut }} controls={controls} />
       </section>
     );
   }
 
   return (
     <div className={styles.layout}>
+      <SavedList kind="HOTEL" items={saved.items} failed={Boolean(saved.error)} onRetry={() => void saved.reload()} onRemove={saved.remove} />
       <Card title="Where and who">
         <StayForm
           key={searchParams.toString()}

@@ -31,6 +31,7 @@ import {
 import { ReorderDaysDto } from './dto/reorder-days.dto';
 import { UpdateItineraryDayDto } from './dto/update-itinerary-day.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
+import { ItinerarySavedItemsService } from './itinerary-saved-items.service';
 import { Itinerary, ItineraryLean } from './schemas/itinerary.schema';
 import { TransportCostsService } from './transport-costs.service';
 
@@ -42,6 +43,7 @@ export class ItinerariesService {
     private readonly activities: ActivitiesService,
     private readonly transportCosts: TransportCostsService,
     private readonly budgets: BudgetsService,
+    private readonly savedItems: ItinerarySavedItemsService,
   ) {}
 
   /**
@@ -186,6 +188,8 @@ export class ItinerariesService {
     await this.activities.removeForItinerary(itineraryId);
     await this.transportCosts.removeForItinerary(itineraryId);
     await this.budgets.removeForItinerary(itineraryId);
+    // ITN-25/26: the hotels and flights saved to it go with it.
+    await this.savedItems.removeForItinerary(itineraryId);
   }
 
   /**

@@ -2,6 +2,8 @@ import type { FlightSearchPage } from '@/api/flights';
 import type { Schema } from '@/api/types';
 import { Pagination } from '@/components/Pagination';
 import { FlightResultCard } from '@/features/flights/FlightResultCard';
+import type { SavedItem } from '../saved/api';
+import { SaveToggle } from '../saved/SaveToggle';
 import styles from './flightsTab.module.css';
 
 export type ItineraryFlights = Schema<'ItineraryFlightsDto'>;
@@ -17,7 +19,14 @@ function legsOf({ results }: Destination): Array<{ title: string; page: FlightSe
     : [{ title: 'Flights', page: results }];
 }
 
-function Leg({ title, page, passengers }: { title: string; page: FlightSearchPage; passengers: number }) {
+/** ITN-26: what the cards need to save and remove a flight. `saved` is null until the saved list has loaded. */
+export interface FlightSaveControls {
+  saved: SavedItem[] | null;
+  save: (flightId: string) => Promise<unknown>;
+  remove: (item: SavedItem) => Promise<unknown>;
+}
+
+function Leg({ title, page, passengers, controls }: { title: string; page: FlightSearchPage; passengers: number; controls: FlightSaveControls }) {
   return (
     <div className={styles.leg}>
       <h4>{title}</h4>
@@ -28,6 +37,13 @@ function Leg({ title, page, passengers }: { title: string; page: FlightSearchPag
           {page.items.map((flight) => (
             <li key={flight.id}>
               <FlightResultCard flight={flight} passengers={passengers} detailsHref={`/flights/${encodeURIComponent(flight.id)}?passengers=${passengers}`} />
+              <SaveToggle
+                subject={`flight ${flight.flightNumber}`}
+                ready={controls.saved !== null}
+                saved={controls.saved?.find((item) => item.refId === flight.id)}
+                onSave={() => controls.save(flight.id)}
+                onRemove={controls.remove}
+              />
             </li>
           ))}
         </ul>
@@ -37,7 +53,7 @@ function Leg({ title, page, passengers }: { title: string; page: FlightSearchPag
 }
 
 /** ITN-26: one block per airport of the destination city. The pages of all blocks turn together. */
-export function FlightResults({ data, passengers, page, onPageChange }: { data: ItineraryFlights; passengers: number; page: number; onPageChange: (page: number) => void }) {
+export function FlightResults({ data, passengers, page, onPageChange, controls }: { data: ItineraryFlights; passengers: number; page: number; onPageChange: (page: number) => void; controls: FlightSaveControls }) {
   const totalPages = Math.max(...data.destinations.flatMap((destination) => legsOf(destination).map((leg) => leg.page.totalPages)), 0);
   return (
     <>
@@ -50,7 +66,7 @@ export function FlightResults({ data, passengers, page, onPageChange }: { data: 
               {name} ({iataCode})
             </h3>
             {legsOf(destination).map((leg) => (
-              <Leg key={leg.title} title={leg.title} page={leg.page} passengers={passengers} />
+              <Leg key={leg.title} title={leg.title} page={leg.page} passengers={passengers} controls={controls} />
             ))}
           </section>
         );

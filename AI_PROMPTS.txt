@@ -6451,6 +6451,12 @@ Added the Vercel notes (import not clone, lowercase project name, deploy order, 
 Date: 2026-12-07
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ITN-25, ITN-26 (SCRUM-189, SCRUM-190)
+Prompt:
+Build the "Save and remove work" line that the hotels tab (SCRUM-189) and the flights tab (SCRUM-190) of an itinerary were merged without: a way to save a hotel or a flight to an itinerary and take it off again, with the backend endpoints, the tab buttons, tests and phone width.
+How the output was used:
+Backend: a new itinerarySavedItems collection (ItinerarySavedItem schema, unique per itinerary, kind, hotel or flight and stay), ItinerarySavedItemsService and controller with POST, GET (paginated) and DELETE on /api/itineraries/:id/saved-hotels and /saved-flights. The hotel stay (check-in, check-out) is worked out from the itinerary's city group, never sent; the hotel must be active and in that city; the owner is checked in the service (someone else's itinerary is 404); a second save is 409; at most 50 of each kind. One line in ItinerariesService.removeDependents deletes the saved items when an itinerary is deleted (flagged in the PR for its owner). Saved items do not touch the budget, the public view, clones or the PDF. Frontend: features/itineraries/saved (api, useSaved, SaveToggle, SavedList, css), a Saved hotels / Saved flights card on each tab, and a Save / Remove button on every result card; openapi.json and schema.d.ts regenerated (additions only).
+Verification: backend unit tests (new service spec) and the whole backend suite 1350/1350; e2e for the five itinerary suites 198/198 including a new over-HTTP suite; frontend lint, typecheck and build clean; full frontend suite 1494/1494 with 13 new tests on the two tabs. Not checked: the pages in a browser at 375 px against a seeded backend.
 Related Requirement: GEN (issues #228 and #222)
 Prompt:
 Work on the open architecture issues #222 (Swagger snapshot and generated API types missing endpoints) and #228 (Swagger description still says Milestone 1).
