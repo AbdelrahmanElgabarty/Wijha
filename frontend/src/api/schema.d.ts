@@ -2143,7 +2143,7 @@ export interface paths {
         head?: never;
         /**
          * Deactivate a hotel or airline (ADMIN only)
-         * @description Sets isActive=false in one atomic conditional update. The provider is hidden from search and cannot receive NEW bookings; existing CONFIRMED bookings are not touched. Independent of the moderator account status. Every moderator linked to the provider gets a PROVIDER_DEACTIVATED notification, and one audit entry is written.
+         * @description Sets isActive=false in one atomic conditional update. The provider is hidden from search and cannot receive NEW bookings; existing CONFIRMED bookings are not touched. Independent of the moderator account status. Every moderator linked to the provider gets a PROVIDER_DEACTIVATED notification, and one audit entry is written. A provider that is already deactivated answers 200 and nothing changes.
          */
         patch: operations["ProviderStatusController_deactivate"];
         trace?: never;
@@ -2163,7 +2163,7 @@ export interface paths {
         head?: never;
         /**
          * Reactivate a hotel or airline (ADMIN only)
-         * @description Sets isActive=true in one atomic conditional update and writes one audit entry. No notification is sent: no provider-reactivated notification type exists in the shared enum.
+         * @description Sets isActive=true in one atomic conditional update and writes one audit entry. Every moderator linked to the provider gets a PROVIDER_REACTIVATED notification. A provider that is already active answers 200 and nothing changes.
          */
         patch: operations["ProviderStatusController_reactivate"];
         trace?: never;
@@ -2529,7 +2529,7 @@ export interface components {
              * @example BOOKING_CONFIRMED
              * @enum {string}
              */
-            type: "BOOKING_CONFIRMED" | "BOOKING_CANCELLED" | "REFUND_UPDATE" | "FLIGHT_SCHEDULE_CHANGED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_REACTIVATED" | "PROVIDER_DEACTIVATED";
+            type: "BOOKING_CONFIRMED" | "BOOKING_CANCELLED" | "REFUND_UPDATE" | "FLIGHT_SCHEDULE_CHANGED" | "ACCOUNT_SUSPENDED" | "ACCOUNT_REACTIVATED" | "PROVIDER_DEACTIVATED" | "PROVIDER_REACTIVATED";
             /** @example Booking confirmed */
             title: string;
             /** @example Your flight CAI to DXB is confirmed. */
@@ -14658,15 +14658,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Provider is already in the requested state (already deactivated / already active). */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
             /** @description Persistence failure, or the audit write failed (the change is then reverted and the message says whether that worked). */
             500: {
                 headers: {
@@ -14732,15 +14723,6 @@ export interface operations {
             };
             /** @description Hotel or airline does not exist. */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponseDto"];
-                };
-            };
-            /** @description Provider is already in the requested state (already deactivated / already active). */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

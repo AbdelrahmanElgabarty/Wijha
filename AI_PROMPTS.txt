@@ -6567,3 +6567,14 @@ Fix the itinerary items from the full test of develop: a day can be in a city ou
 How the output was used:
 The day's city check sits in the existing atomic findOneAndUpdate filter (add and move a day); narrowing the countries is checked before the write. Clone keeps an in-memory set of user and itinerary pairs being copied and answers 409 to the second one. Null PATCH fields and same-city transport costs give field-level 400s. The start-date rule is in the new-itinerary form only, because backend fixtures use fixed dates that will pass. The currency query was already case-insensitive; only its Swagger text changed. The day form's city picker lists only the trip's countries. Snapshot patched with the 409 and the description.
 Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after fixing two clone tests that broke on the new rules; tsc and eslint clean. Frontend vitest 1557/1557, tsc and eslint clean. Not checked in a browser.
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC-15 (full develop test report, items m7, N11)
+Prompt:
+Fix the admin provider-status items from the full test of develop: reactivating a provider does not notify its moderators (no PROVIDER_REACTIVATED type exists), and deactivating an already deactivated provider should answer 200 and change nothing, the same as suspending an account twice (Ahmed's decision). Re-check both on current develop first.
+How the output was used:
+Added PROVIDER_REACTIVATED to the shared NotificationType enum; reactivation now notifies every linked moderator, and the audit entry counts them both ways. A provider already in the requested state answers 200 with its current state and writes no audit entry and no notification, for deactivate and reactivate alike; the 409 is gone from Swagger. Tests updated, snapshot regenerated.
+Verification: backend unit 1363/1363 and e2e 83/83 suites, 2150 tests; tsc and eslint clean. Frontend vitest 1569/1569, tsc and eslint clean.

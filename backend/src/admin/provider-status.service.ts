@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
   InternalServerErrorException,
@@ -95,9 +94,9 @@ export class ProviderStatusService {
     }
     if (!updated) {
       if (!exists) throw new NotFoundException('Provider not found');
-      throw new ConflictException(
-        to ? 'Provider is already active' : 'Provider is already deactivated',
-      );
+      // N11: already in the requested state, like suspending an account twice: 200, and nothing is changed,
+      // audited or sent.
+      return { id, type: kind, isActive: to };
     }
     const providerId = updated._id.toString();
 
@@ -129,7 +128,7 @@ export class ProviderStatusService {
         details: {
           before: { isActive: from },
           after: { isActive: to },
-          moderatorsNotified: to ? 0 : moderatorIds.length,
+          moderatorsNotified: moderatorIds.length,
         },
       });
     } catch {
@@ -149,18 +148,25 @@ export class ProviderStatusService {
       );
     }
 
-    // There is no provider-reactivated NotificationType (common/ is not ours to extend): reactivation is audit-only.
-    if (!to) {
-      const label = kind === 'hotel' ? 'hotel' : 'airline';
-      for (const userId of moderatorIds)
-        // notify() never throws: a failed notification is logged and must not undo the deactivation.
-        await this.notifications.notify({
-          userId,
-          type: NotificationType.PROVIDER_DEACTIVATED,
-          title: `Your ${label} was deactivated`,
-          message: `${updated.name} has been deactivated by an administrator. It is hidden from search and cannot receive new bookings. Existing confirmed bookings stay valid.`,
-        });
-    }
+    // m7: the moderators are told both ways. notify() never throws: a failed notification is logged and must not
+    // undo the change.
+    const label = kind === 'hotel' ? 'hotel' : 'airline';
+    for (const userId of moderatorIds)
+      await this.notifications.notify(
+        to
+          ? {
+              userId,
+              type: NotificationType.PROVIDER_REACTIVATED,
+              title: `Your ${label} was reactivated`,
+              message: `${updated.name} has been reactivated by an administrator. It is shown in search again and can receive new bookings.`,
+            }
+          : {
+              userId,
+              type: NotificationType.PROVIDER_DEACTIVATED,
+              title: `Your ${label} was deactivated`,
+              message: `${updated.name} has been deactivated by an administrator. It is hidden from search and cannot receive new bookings. Existing confirmed bookings stay valid.`,
+            },
+      );
     return { id: providerId, type: kind, isActive: to };
   }
 }
