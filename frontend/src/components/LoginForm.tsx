@@ -23,6 +23,10 @@ function describeLoginError(error: unknown): FriendlyError {
     return { ...friendly, message: 'Email or password is incorrect.', hint: 'Check them and try again, or reset your password.' };
   }
   if (error.statusCode === 403) {
+    // The backend answers 403 "Account deactivated" or "Account suspended", only after the right password.
+    if (/deactivated/i.test(error.message)) {
+      return { ...friendly, message: 'This account is deactivated.', hint: 'Contact support if you want to use it again.' };
+    }
     return { ...friendly, message: 'This account is suspended.', hint: 'Contact support if you think this is a mistake.' };
   }
   if (error.statusCode === 423) {

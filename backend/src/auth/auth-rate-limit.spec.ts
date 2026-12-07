@@ -1,6 +1,6 @@
 import { ExecutionContext, HttpException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AuthRateLimitGuard, AuthRateLimited, AuthRateLimiter } from './auth-rate-limit';
+import { AuthRateLimitGuard, AuthRateLimited, AuthRateLimiter, authRouteLimitsFromEnv } from './auth-rate-limit';
 
 describe('AuthRateLimiter (ACC-07 review)', () => {
   const config = { limit: 3, windowMs: 60_000 };
@@ -25,6 +25,20 @@ describe('AuthRateLimiter (ACC-07 review)', () => {
     expect(limiter.hit('forgot-password', 'ip', 0).allowed).toBe(false);
     expect(limiter.hit('reset-password', 'ip', 0).allowed).toBe(true);
     expect(limiter.hit('forgot-password', 'other', 0).allowed).toBe(true);
+  });
+
+  it('uses a per-route limit when one is given, and the configured limit otherwise', () => {
+    const limiter = new AuthRateLimiter(config);
+    for (let i = 0; i < 5; i++) expect(limiter.hit('login', 'ip', 0, 5).allowed).toBe(true);
+    expect(limiter.hit('login', 'ip', 0, 5).allowed).toBe(false);
+    for (let i = 0; i < 3; i++) expect(limiter.hit('forgot-password', 'ip', 0).allowed).toBe(true);
+    expect(limiter.hit('forgot-password', 'ip', 0).allowed).toBe(false);
+  });
+
+  it('reads the login and register limits from the environment, with 30 and 10 as defaults', () => {
+    expect(authRouteLimitsFromEnv({})).toEqual({ login: 30, register: 10 });
+    expect(authRouteLimitsFromEnv({ AUTH_LOGIN_RATE_LIMIT: '50', AUTH_REGISTER_RATE_LIMIT: '5' })).toEqual({ login: 50, register: 5 });
+    expect(authRouteLimitsFromEnv({ AUTH_LOGIN_RATE_LIMIT: '0', AUTH_REGISTER_RATE_LIMIT: 'abc' })).toEqual({ login: 30, register: 10 });
   });
 
   it('purges expired keys so memory does not grow without bound', () => {

@@ -10,7 +10,14 @@ import { EmailVerificationToken, EmailVerificationTokenSchema } from './schemas/
 import { UsersModule } from '../users/users.module';
 import { UsersService } from '../users/users.service';
 import { ACCESS_TOKEN_TTL_SECONDS } from './auth-cookies';
-import { AUTH_RATE_LIMIT_CONFIG, AuthRateLimitGuard, AuthRateLimiter, DEFAULT_AUTH_RATE_LIMIT } from './auth-rate-limit';
+import {
+  AUTH_RATE_LIMIT_CONFIG,
+  AUTH_ROUTE_LIMITS,
+  AuthRateLimitGuard,
+  AuthRateLimiter,
+  authRouteLimitsFromEnv,
+  DEFAULT_AUTH_RATE_LIMIT,
+} from './auth-rate-limit';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { readJwtSecrets } from './jwt-secrets';
@@ -46,6 +53,8 @@ import { TokenRevocationService } from './token-revocation.service';
     PasswordResetService,
     // Overridable in tests: 10 requests per IP and route per 15 minutes by default.
     { provide: AUTH_RATE_LIMIT_CONFIG, useValue: DEFAULT_AUTH_RATE_LIMIT },
+    // m9: login and register have their own, higher per-IP limits (AUTH_LOGIN_RATE_LIMIT, AUTH_REGISTER_RATE_LIMIT).
+    { provide: AUTH_ROUTE_LIMITS, useFactory: () => authRouteLimitsFromEnv() },
     AuthRateLimiter,
     AuthRateLimitGuard,
     TokenRevocationService,
