@@ -5,14 +5,14 @@ import { usePathname } from 'next/navigation';
 import styles from './admin.module.css';
 
 const destinations = [
-  { label: 'Dashboard', href: '/admin', available: true },
-  { label: 'Accounts', href: '/admin/accounts', available: true },
-  { label: 'Create moderator', href: '/admin/moderators/new', available: true },
-  { label: 'Providers', href: '/admin/providers', available: true },
-  { label: 'Bookings', href: '/admin/bookings', available: true },
-  { label: 'Reports', href: '/admin/reports', available: false },
-  { label: 'Audit logs', href: '/admin/audit-logs', available: false },
-  { label: 'Analytics', href: '/admin/analytics', available: true },
+  { label: 'Dashboard', href: '/admin' },
+  { label: 'Accounts', href: '/admin/accounts' },
+  { label: 'Create moderator', href: '/admin/moderators/new' },
+  { label: 'Providers', href: '/admin/providers' },
+  { label: 'Bookings', href: '/admin/bookings' },
+  { label: 'Reports', href: '/admin/reports' },
+  { label: 'Audit logs', href: '/admin/audit-logs' },
+  { label: 'Analytics', href: '/admin/analytics' },
 ];
 
 export function AdminNavigation() {
@@ -20,15 +20,11 @@ export function AdminNavigation() {
   return (
     <nav aria-label="Admin navigation" className={styles.navigation}>
       <ul>
-        {destinations.map(({ label, href, available }) => {
+        {destinations.map(({ label, href }) => {
           const active = path === href || (href !== '/admin' && path.startsWith(href + '/'));
           return (
             <li key={href}>
-              {available ? (
-                <Link className={styles.destination} href={href} aria-current={active ? 'page' : undefined}>{label}</Link>
-              ) : (
-                <span className={styles.unavailable}>{label} <small>Coming soon</small></span>
-              )}
+              <Link className={styles.destination} href={href} aria-current={active ? 'page' : undefined}>{label}</Link>
             </li>
           );
         })}

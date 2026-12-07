@@ -39,6 +39,19 @@ export type AdminBooking = ResponseOf<typeof adminBookingsPath>['items'][number]
 export type BookingFilters = Pick<QueryOf<typeof adminBookingsPath>, 'type' | 'status' | 'dateFrom' | 'dateTo'>;
 export type ProviderType = ProviderQuery['type'];
 
+export const adminReportsPath = '/api/admin/reports';
+export type AdminReport = ResponseOf<typeof adminReportsPath>['items'][number];
+export type ReportResolution = BodyOf<'/api/admin/reports/{id}', 'patch'>['resolution'];
+
+export function resolveReport(id: string, resolution: ReportResolution) {
+  return api<ResponseOf<'/api/admin/reports/{id}', 'patch'>>(
+    `${adminReportsPath}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { resolution } },
+  );
+}
+
+export const adminAuditLogsPath = '/api/admin/audit-logs';
+export type AuditLogEntry = ResponseOf<typeof adminAuditLogsPath>['items'][number];
+
 export function deactivateProvider(type: ProviderType, id: string): Promise<ResponseOf<'/api/admin/providers/{type}/{id}/deactivate', 'patch'>> {
   return api(`${adminProvidersPath}/${type}/${encodeURIComponent(id)}/deactivate`, { method: 'PATCH' });
 }

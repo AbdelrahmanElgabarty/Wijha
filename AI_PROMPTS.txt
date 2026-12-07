@@ -6559,3 +6559,14 @@ Fix the itinerary items from the full test of develop: a day can be in a city ou
 How the output was used:
 The day's city check sits in the existing atomic findOneAndUpdate filter (add and move a day); narrowing the countries is checked before the write. Clone keeps an in-memory set of user and itinerary pairs being copied and answers 409 to the second one. Null PATCH fields and same-city transport costs give field-level 400s. The start-date rule is in the new-itinerary form only, because backend fixtures use fixed dates that will pass. The currency query was already case-insensitive; only its Swagger text changed. The day form's city picker lists only the trip's countries. Snapshot patched with the 409 and the description.
 Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after fixing two clone tests that broke on the new rules; tsc and eslint clean. Frontend vitest 1557/1557, tsc and eslint clean. Not checked in a browser.
+
+================================================
+Date: 2026-12-07
+Student: Abdelrahman ElGabarty
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN-10 (GitHub issue #305)
+Prompt:
+Fix GitHub issue #305: the admin navigation shows Reports and Audit logs as "Coming soon". Add both pages against the real API shapes, with loading, empty and error states and tests. Do not edit the backend.
+How the output was used:
+Added /admin/reports (open reports, with confirmed Dismiss, Hide and Delete) and /admin/audit-logs (read-only, paginated), and turned the two navigation items into links. The API lists only open reports and takes only page and limit, so there are no filters. It returns IDs, not the reported content or user names.
+Verification: not run yet (tests, tsc, lint, build and browser) because the machine's RAM was at 91%.
