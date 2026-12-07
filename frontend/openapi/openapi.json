@@ -13736,7 +13736,7 @@
   },
   "info": {
     "title": "Travel Planning and Booking Platform API",
-    "description": "GIU Software Project I - Milestone 1 backend. Log in first (POST /api/auth/login) so the auth cookie is set.",
+    "description": "GIU Software Project I - Travel Planning and Booking Platform: accounts, flights, hotels, itineraries and budgets, blog, payments, notifications and administration. Log in first (POST /api/auth/login) so the auth cookie is set.",
     "version": "1.0",
     "contact": {}
   },

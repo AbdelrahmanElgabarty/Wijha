@@ -6446,3 +6446,14 @@ Prompt:
 Make a pull request that changes the README so the frontend deployment works, after the Vercel import failed on a clone screen and an uppercase project name.
 How the output was used:
 Added the Vercel notes (import not clone, lowercase project name, deploy order, branch to track) to the README. Documentation only; checked against what happened while deploying.
+================================================
+
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN (issues #228 and #222)
+Prompt:
+Work on the open architecture issues #222 (Swagger snapshot and generated API types missing endpoints) and #228 (Swagger description still says Milestone 1).
+How the output was used:
+Changed the Swagger description in backend/src/setup-app.ts to describe the whole platform (#228). Rebuilt the backend with nest build (so the @nestjs/swagger plugin metadata is included), booted it on an in-memory MongoDB, saved the Swagger document as frontend/openapi/openapi.json and regenerated src/api/schema.d.ts with npm run gen:api:file. The only difference from the committed snapshot is the new description: the two endpoints of #222 (GET /api/admin/providers, GET /api/flights/mine) are already in it.
+Verification: backend eslint and typecheck clean; frontend typecheck clean after regeneration.
