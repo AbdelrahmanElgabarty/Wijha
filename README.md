@@ -80,7 +80,10 @@ The frontend runs on Vercel. The API runs on a separate host that keeps one Node
 - In the Stripe dashboard (test mode) add the webhook `https://<api-host>/api/payments/webhook` and copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
 
 ### Frontend (Vercel)
-- Import the repository, set Root Directory to `frontend` (framework: Next.js).
+- Use **Add New → Project → Import Git Repository** (not a clone or template screen, which makes a second copy of the repository). Set Root Directory to `frontend` (framework: Next.js).
+- The Vercel project name must be lowercase (letters, digits, `.`, `_`, `-`), so type `travel-planning-and-booking-platform` over the suggested repository name.
+- Deploy the API first: `BACKEND_URL` needs its address, and the API's `FRONTEND_URL` needs the Vercel address afterwards.
+- Vercel builds the branch it is told to track (`main` by default). To serve `develop`, change the production branch in the project settings, or promote a `develop` deployment from the Deployments tab.
 - Environment variables: `BACKEND_URL` (the API URL, no trailing slash) and `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (publishable test key only). Both are read at build time, so redeploy after changing them.
 - The browser only talks to the Vercel URL: `/api/*` and `/uploads/*` are forwarded to the API.
 

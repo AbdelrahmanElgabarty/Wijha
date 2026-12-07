@@ -6437,3 +6437,12 @@ How the output was used:
 Backend: added `review` ({ id, rating, comment, createdAt } or null) to HotelBookingDetailsDto, read in HotelBookingsService.getDetailsForUser with one findOne on the unique bookingId (the author also sees a review a moderator hid), Swagger documented; a new e2e test in hotel-bookings.e2e-spec.ts follows the field through create, edit, hide and delete and checks another traveller gets 404; the strict details test in my-hotel-bookings.e2e-spec.ts now expects review: null. Regenerated openapi.json and schema.d.ts (only the new DTO and field). Frontend: api/hotelReviews.ts (create, update, delete, reviewOfBooking); features/hotels/review with reviewFormRules.ts (rating 1-5 required, text max 1000; a blank text is left out on create and sent empty on edit so it can be cleared), ReviewForm (star radio buttons, character counter, backend field errors), HotelStayReview (form, then the saved review with Edit and Delete; delete asks for confirmation; a 409 on create says the stay was already reviewed); one line in HotelReservationDetails shows it only when the reservation is COMPLETED; the existing details test fixture gained review: null. A file named reviewForm.ts clashed with ReviewForm.tsx on Windows and was renamed reviewFormRules.ts.
 Verification: backend typecheck clean; e2e hotel-bookings, my-hotel-bookings, hotel-reviews and pagination 465/465. Frontend typecheck and lint clean; 16 new tests (rules, form, edit, delete with and without confirming, 409, the section only on completed stays and the saved review after reload); full suite 1434/1437: the other 3 failures are in files this branch does not change (two api.test.ts download tests fail on this machine because jsdom's Blob has no text() on Node 26, and TierEditor timed out under load and passes 12/12 on its own). Not checked: the page in a browser against the real backend, because a completed stay needs a past paid reservation.
 ================================================
+
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN (deployment, SCRUM-214)
+Prompt:
+Make a pull request that changes the README so the frontend deployment works, after the Vercel import failed on a clone screen and an uppercase project name.
+How the output was used:
+Added the Vercel notes (import not clone, lowercase project name, deploy order, branch to track) to the README. Documentation only; checked against what happened while deploying.
