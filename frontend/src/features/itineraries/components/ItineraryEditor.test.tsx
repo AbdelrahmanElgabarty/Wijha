@@ -71,6 +71,7 @@ describe('ItineraryEditor (ITN-05, ITN-07, ITN-08, ITN-09)', () => {
     mount();
     expect(await screen.findByRole('heading', { level: 1, name: 'Two weeks in Egypt' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit details' })).toHaveAttribute('href', '/itineraries/a1/edit');
+    expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
     const cairo = await group(/Cairo, days 1 to 2/);
     expect(cairo).toHaveTextContent('2 days');
     expect(cairo).toHaveTextContent('20 Dec 2026 to 21 Dec 2026');

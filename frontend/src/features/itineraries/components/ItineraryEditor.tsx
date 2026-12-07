@@ -29,6 +29,7 @@ import {
 import type { ActivityFormValues } from '../activityForm';
 import { dayDeletionMessage } from '../dayDeletionMessage';
 import { formatCalendarDate, formatDayCount } from '../format';
+import { ItineraryPdfButton } from '../pdf/ItineraryPdfButton';
 import { useCityNames } from '../useCities';
 import { useCountries } from '../useCountries';
 import { ActivityList } from './ActivityList';
@@ -191,9 +192,12 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
         title={data.title}
         description={`${data.countryCodes.map(countryName).join(', ')} · starts ${formatCalendarDate(data.startDate)} · ${formatDayCount(dayCount)}`}
         action={
-          <Link className="btn" href={`/itineraries/${data.id}/edit`}>
-            Edit details
-          </Link>
+          <div className="row-actions">
+            <ItineraryPdfButton id={data.id} />
+            <Link className="btn" href={`/itineraries/${data.id}/edit`}>
+              Edit details
+            </Link>
+          </div>
         }
       />
       <ItineraryTabs id={data.id} current="days" />
