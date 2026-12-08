@@ -19,6 +19,7 @@ import { ApiError } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { EMPTY_POST, postFormSchema, postToForm, type PostFormValues } from './postForm';
+import { AttachItinerary } from './itinerary/AttachItinerary';
 import { TagInput } from './TagInput';
 import styles from './blog.module.css';
 
@@ -119,8 +120,13 @@ export function PostEditor({ post: initial }: PostEditorProps) {
           upload={(file) => uploadImage({ kind: 'post', id: post.id }, file)}
           remove={(image) => removeImage({ kind: 'post', id: post.id, imageId: image.id })} />
       ) : (
-        <p className="field-hint">Save a draft first to add up to {POST_MAX_IMAGES} images (JPG or PNG, up to 5 MB each).</p>
+        <p className="field-hint">Save a draft first to add up to {POST_MAX_IMAGES} images (JPG or PNG, up to 5 MB each), or attach an itinerary.</p>
       )}
+
+      {post ? (
+        <AttachItinerary key={`itinerary-${post.id}`} postId={post.id} itineraryId={post.itineraryId}
+          onSaved={(saved) => setPost((current) => (current ? { ...current, itineraryId: saved.itineraryId } : saved))} />
+      ) : null}
 
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={pending !== null} aria-busy={pending === 'PUBLISHED' || undefined}>

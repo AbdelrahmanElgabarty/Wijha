@@ -60,6 +60,18 @@ describe('/blog/[slug] (BLG-02)', () => {
     expect(screen.getByRole('link', { name: 'Log in to comment' })).toHaveAttribute('href', '/login?returnTo=%2Fblog%2Fp1');
   });
 
+  it('shows the attached public itinerary (BLG-13), and nothing when there is none', async () => {
+    const itinerary = { id: 'i1', authorId: 'u1', title: 'Nile week', countryCodes: ['EG'], startDate: '2027-03-01', dayCount: 5, updatedAt: '2026-12-01T10:00:00.000Z' };
+    fetchMock.mockResolvedValue(json({ ...post, itinerary }));
+    const { unmount } = render(await PostPage(params()));
+    expect(screen.getByRole('heading', { name: 'Nile week' })).toBeInTheDocument();
+    expect(screen.getByText(/from 01 Mar 2027 · 5 days/)).toBeInTheDocument();
+    unmount();
+    fetchMock.mockResolvedValue(json(post));
+    render(await PostPage(params()));
+    expect(screen.queryByText('Trip itinerary')).toBeNull();
+  });
+
   it('says when there are no comments yet and shows no gallery without images', async () => {
     fetchMock.mockResolvedValue(json({ ...post, images: [], comments: [], commentCount: 0, tags: [] }));
     render(await PostPage(params()));

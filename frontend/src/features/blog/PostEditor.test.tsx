@@ -17,7 +17,10 @@ beforeEach(() => {
   toast.success.mockReset();
   answer = () => Promise.resolve(json({ ...draftPost, id: 'new1' }, 201));
   fetchMock.mockReset();
-  fetchMock.mockImplementation(() => answer());
+  // The itinerary picker (BLG-13) lists my itineraries; these tests are about the post itself, so the list is empty.
+  fetchMock.mockImplementation((url: string) => (String(url).startsWith('/api/itineraries')
+    ? Promise.resolve(json({ items: [], page: 1, limit: 50, total: 0, totalPages: 0 }))
+    : answer()));
   vi.stubGlobal('fetch', fetchMock);
 });
 
