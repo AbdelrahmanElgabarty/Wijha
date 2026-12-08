@@ -19,6 +19,12 @@ export class User {
   @Prop({ required: true, select: false })
   passwordHash: string;
 
+  // ACC-08 (Ahmed's decision, 2026-12-08): the hashes of the user's previous passwords, newest last, at most
+  // PASSWORD_HISTORY_SIZE - 1 of them (the current hash is the fifth). A new password may not match any of them.
+  // Temporary passwords issued by an admin are never added. Hidden like passwordHash.
+  @Prop({ type: [String], select: false, default: undefined })
+  passwordHistory?: string[];
+
   // ACC-02. Only an explicit `false` means "unverified" (set at registration). No default on purpose: users without
   // the field (existing, seeded, admin-created moderators) count as verified, so nothing else changes behaviour.
   @Prop({ type: Boolean })

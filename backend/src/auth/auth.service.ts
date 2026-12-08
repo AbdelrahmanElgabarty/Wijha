@@ -14,6 +14,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { readJwtSecrets } from './jwt-secrets';
+import { matchesAnyPasswordHash, PASSWORD_REUSED_MESSAGE } from './password-history';
 import { TokenRevocationService } from './token-revocation.service';
 
 // bcrypt work factor: each +1 doubles the hashing time. 10 is the common default (~50-100 ms).
@@ -197,7 +198,8 @@ export class AuthService implements OnModuleInit {
 
   /**
    * ACC-08. The password rules were already enforced by ChangePasswordDto (shared @IsValidPassword); the business
-   * rule that lives here: the current password must be right.
+   * rules that live here: the current password must be right, and the new one must not repeat one of the last five
+   * (the current one plus the stored history; a temporary password is not in the history).
    * A wrong current password is a field-level 400, not a 401: the user IS logged in (401 would look like a dead session).
    */
   async changePassword(userId: string, dto: ChangePasswordDto, sessionVersion = 0): Promise<boolean> {
@@ -217,6 +219,9 @@ export class AuthService implements OnModuleInit {
           ? 'new password must differ from the temporary password'
           : 'new password must differ from the current password',
       );
+    }
+    if (await matchesAnyPasswordHash(dto.newPassword, user.passwordHistory ?? [])) {
+      throw this.fieldError('newPassword', PASSWORD_REUSED_MESSAGE);
     }
 
     // bcrypt adds a fresh random salt, stored inside the hash string. Plaintext is never stored or logged.

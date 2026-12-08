@@ -87,6 +87,41 @@ describe('PATCH /api/auth/change-password (e2e)', () => {
     expect(await loginStatus(email, 'كلمةالسر1')).toBe(200);
   });
 
+  describe('the last 5 passwords cannot be reused (ACC-08, Ahmed 2026-12-08)', () => {
+    const P = ['Hist0ryOne', 'Hist0ryTwo', 'Hist0ryThree', 'Hist0ryFour', 'Hist0ryFive'];
+
+    it('an earlier password is a field-level 400 on newPassword and nothing changes', async () => {
+      const { email, cookie } = await loginFresh();
+      await change(cookie, { currentPassword: OLD, newPassword: P[0] }).expect(204);
+      const res = await change(cookie, { currentPassword: P[0], newPassword: OLD }).expect(400);
+      expect(res.body.details).toEqual([{ field: 'newPassword', message: 'new password must not be one of your last 5 passwords' }]);
+      expect(await loginStatus(email, P[0])).toBe(200);
+    });
+
+    it('keeps 4 old hashes next to the current one: the 6th password back may be used again', async () => {
+      const { email, cookie } = await loginFresh();
+      let current = OLD;
+      for (const next of P) {
+        await change(cookie, { currentPassword: current, newPassword: next }).expect(204);
+        current = next;
+      }
+      // Current P[4]; history P[0]..P[3]. OLD (6th back) dropped out, P[0] (5th back) did not.
+      const doc = await users().findOne({ email });
+      expect(doc?.passwordHistory).toHaveLength(4);
+      await expect(compare(OLD, doc?.passwordHistory[0])).resolves.toBe(false);
+      await change(cookie, { currentPassword: current, newPassword: P[0] }).expect(400);
+      await change(cookie, { currentPassword: current, newPassword: OLD }).expect(204);
+      expect(await loginStatus(email, OLD)).toBe(200);
+    });
+
+    it('the password history never appears in a response', async () => {
+      const { cookie } = await loginFresh();
+      await change(cookie, { currentPassword: OLD, newPassword: P[0] }).expect(204);
+      const me = await http().get('/api/auth/me').set('Cookie', cookie).expect(200);
+      expect(JSON.stringify(me.body)).not.toMatch(/passwordHistory|\$2[aby]\$/);
+    });
+  });
+
   it('a new password over 72 bytes is a field-level 400 naming newPassword', async () => {
     const { cookie } = await loginFresh();
     const res = await change(cookie, { currentPassword: OLD, newPassword: 'a'.repeat(72) + '1' }).expect(400);

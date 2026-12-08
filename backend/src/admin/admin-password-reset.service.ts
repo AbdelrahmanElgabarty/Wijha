@@ -8,6 +8,7 @@ import { Model } from 'mongoose';
 import { AuditService } from '../audit/audit.service';
 import { AccountStatus, AuthenticatedUser, Role } from '../common';
 import { User } from '../users/schemas/user.schema';
+import { UsersService } from '../users/users.service';
 import { AdminPasswordResetResponseDto } from './dto/admin-password-reset-response.dto';
 import { PasswordResetTargetService } from './password-reset-target.service';
 import { TemporaryPasswordService } from './temporary-password.service';
@@ -28,14 +29,18 @@ export class AdminPasswordResetService {
     const eligible = await this.targets.getEligibleTarget(actor, id);
     id = eligible.id;
     let version: number;
+    // ACC-08: the user's own password joins their password history, so they cannot set it again after the
+    // forced change. Skipped when the current one is already a temporary password.
+    let previousHash: string | undefined;
     try {
       const target = await this.users
         .findById(id)
-        .select('tokenVersion')
+        .select('tokenVersion passwordHash mustChangePassword')
         .lean();
       if (!target)
         throw new ConflictException('Account changed; retry the reset');
       version = target.tokenVersion ?? 0;
+      previousHash = target.mustChangePassword === true ? undefined : target.passwordHash;
     } catch (error) {
       if (error instanceof ConflictException) throw error;
       throw new InternalServerErrorException(
@@ -52,8 +57,10 @@ export class AdminPasswordResetService {
           },
           status: AccountStatus.ACTIVE,
           tokenVersion: version === 0 ? { $in: [0, null] } : version,
+          ...(previousHash ? { passwordHash: previousHash } : {}),
         },
         {
+          ...(previousHash ? UsersService.rememberPasswordHash(previousHash) : {}),
           $set: {
             passwordHash: generated.passwordHash,
             mustChangePassword: true,

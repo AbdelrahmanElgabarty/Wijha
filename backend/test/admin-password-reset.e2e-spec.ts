@@ -331,6 +331,20 @@ describe('ACC-07a actual AppModule: administrator reset and restricted authentic
     await login(target.email, issued.body.temporaryPassword).expect(401);
     await reset(target.id).expect(200);
   });
+  it('keeps the original password in the history: the forced change cannot set it again (ACC-08)', async () => {
+    const session = await temporarySession();
+    const res = await change(session.jar, session.secret, password).expect(400);
+    expect(res.body.details).toEqual([
+      { field: 'newPassword', message: 'new password must not be one of your last 5 passwords' },
+    ]);
+    const stored = await record(session.id);
+    expect(stored!.passwordHistory).toHaveLength(1);
+    expect(await compare(password, stored!.passwordHistory[0])).toBe(true);
+    await change(session.jar, session.secret).expect(204);
+    // The temporary password itself never joins the history.
+    expect((await record(session.id))!.passwordHistory).toHaveLength(1);
+  });
+
   it('immediately invalidates previous access and refresh cookies, including legacy unversioned tokens', async () => {
     const target = await insert();
     const old = cookieJar(await login(target.email).expect(200));
