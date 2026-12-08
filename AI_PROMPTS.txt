@@ -6578,6 +6578,12 @@ Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after
 Date: 2026-12-07
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC-15 (full develop test report, items m7, N11)
+Prompt:
+Fix the admin provider-status items from the full test of develop: reactivating a provider does not notify its moderators (no PROVIDER_REACTIVATED type exists), and deactivating an already deactivated provider should answer 200 and change nothing, the same as suspending an account twice (Ahmed's decision). Re-check both on current develop first.
+How the output was used:
+Added PROVIDER_REACTIVATED to the shared NotificationType enum; reactivation now notifies every linked moderator, and the audit entry counts them both ways. A provider already in the requested state answers 200 with its current state and writes no audit entry and no notification, for deactivate and reactivate alike; the 409 is gone from Swagger. Tests updated, snapshot regenerated.
+Verification: backend unit 1363/1363 and e2e 83/83 suites, 2150 tests; tsc and eslint clean. Frontend vitest 1569/1569, tsc and eslint clean.
 Related Requirement: PAY (full develop test report, items N1, N8, N9)
 Prompt:
 Fix the payments items from the full test of develop: Swagger does not document the 403 for wrong roles on the policies, accept-policies, payments and refunds routes; accept-policies on an expired booking returns 201; the REFUND_UPDATE notification has no link. Re-check each on current develop first.

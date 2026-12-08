@@ -2,7 +2,6 @@ import { Body, Controller, Param, Patch } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBody,
-  ApiConflictResponse,
   ApiCookieAuth,
   ApiForbiddenResponse,
   ApiInternalServerErrorResponse,
@@ -44,11 +43,6 @@ import { ProviderStatusService } from './provider-status.service';
   type: ErrorResponseDto,
   description: 'Hotel or airline does not exist.',
 })
-@ApiConflictResponse({
-  type: ErrorResponseDto,
-  description:
-    'Provider is already in the requested state (already deactivated / already active).',
-})
 @ApiInternalServerErrorResponse({
   type: ErrorResponseDto,
   description:
@@ -65,7 +59,7 @@ export class ProviderStatusController {
   @ApiOperation({
     summary: 'Deactivate a hotel or airline (ADMIN only)',
     description:
-      'Sets isActive=false in one atomic conditional update. The provider is hidden from search and cannot receive NEW bookings; existing CONFIRMED bookings are not touched. Independent of the moderator account status. Every moderator linked to the provider gets a PROVIDER_DEACTIVATED notification, and one audit entry is written.',
+      'Sets isActive=false in one atomic conditional update. The provider is hidden from search and cannot receive NEW bookings; existing CONFIRMED bookings are not touched. Independent of the moderator account status. Every moderator linked to the provider gets a PROVIDER_DEACTIVATED notification, and one audit entry is written. A provider that is already deactivated answers 200 and nothing changes.',
   })
   @ApiOkResponse({ type: ProviderStatusResponseDto })
   deactivate(
@@ -85,7 +79,7 @@ export class ProviderStatusController {
   @ApiOperation({
     summary: 'Reactivate a hotel or airline (ADMIN only)',
     description:
-      'Sets isActive=true in one atomic conditional update and writes one audit entry. No notification is sent: no provider-reactivated notification type exists in the shared enum.',
+      'Sets isActive=true in one atomic conditional update and writes one audit entry. Every moderator linked to the provider gets a PROVIDER_REACTIVATED notification. A provider that is already active answers 200 and nothing changes.',
   })
   @ApiOkResponse({ type: ProviderStatusResponseDto })
   reactivate(

@@ -370,7 +370,7 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
   describe.each(['hotel', 'airline'] as const)(
     '%s deactivate / reactivate',
     (type) => {
-      it('flips the flag, audits both changes, notifies only the linked moderators on deactivation, and 409s a repeat', async () => {
+      it('flips the flag, audits both changes, notifies only the linked moderators both ways, and answers a repeat with 200 and no change (m7, N11)', async () => {
         const first =
           type === 'hotel'
             ? await makeHotel('Notify Hotel')
@@ -404,10 +404,11 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
         expect(await noticesFor(unrelated.id)).toHaveLength(0);
         expect(await noticesFor(adminId)).toHaveLength(0);
 
+        // N11: a repeat is a 200 that changes nothing: no second notice, no second audit entry.
         const repeat = await providerPatch('deactivate', type, first.id).expect(
-          409,
+          200,
         );
-        expect(repeat.body.message).toBe('Provider is already deactivated');
+        expect(repeat.body).toEqual({ id: first.id, type, isActive: false });
         expect(await noticesFor(first.moderator.id)).toHaveLength(1);
         expect(await auditsFor(first.id)).toHaveLength(1);
 
@@ -416,12 +417,20 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
         );
         expect(back.body).toEqual({ id: first.id, type, isActive: true });
         expect(await flag(collection, first.id)).toBe(true);
-        // Reactivation: audit only, no notification (no such NotificationType exists).
-        expect(await noticesFor(first.moderator.id)).toHaveLength(1);
+        // m7: reactivation tells the same moderators, and only them.
+        for (const moderator of [first.moderator, extra]) {
+          const notices = await noticesFor(moderator.id);
+          expect(notices.map((n) => n.type).sort()).toEqual([
+            NotificationType.PROVIDER_DEACTIVATED,
+            NotificationType.PROVIDER_REACTIVATED,
+          ]);
+        }
+        expect(await noticesFor(second.moderator.id)).toHaveLength(0);
+        expect(await noticesFor(unrelated.id)).toHaveLength(0);
         expect(
-          (await providerPatch('reactivate', type, first.id).expect(409)).body
-            .message,
-        ).toBe('Provider is already active');
+          (await providerPatch('reactivate', type, first.id).expect(200)).body,
+        ).toEqual({ id: first.id, type, isActive: true });
+        expect(await noticesFor(first.moderator.id)).toHaveLength(2);
 
         const audits = await auditsFor(first.id);
         expect(audits).toHaveLength(2);
@@ -439,7 +448,11 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
         expect(audits[1]).toMatchObject({
           actorId: adminId,
           action: 'PROVIDER_REACTIVATED',
-          details: { before: { isActive: false }, after: { isActive: true } },
+          details: {
+            before: { isActive: false },
+            after: { isActive: true },
+            moderatorsNotified: 2,
+          },
         });
         expect(JSON.stringify(audits)).not.toMatch(/password|token|secret/i);
       });
@@ -489,7 +502,7 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
         expect(await auditsFor(id)).toHaveLength(1);
       });
 
-      it('parallel deactivations change the provider exactly once (one 200, the rest 409)', async () => {
+      it('parallel deactivations change the provider exactly once (all 200, one audit entry and one notice)', async () => {
         const provider =
           type === 'hotel'
             ? await makeHotel('Race Hotel')
@@ -500,7 +513,7 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
           ),
         );
         const statuses = results.map((res) => res.status).sort();
-        expect(statuses).toEqual([200, 409, 409, 409, 409, 409]);
+        expect(statuses).toEqual([200, 200, 200, 200, 200, 200]);
         expect(await auditsFor(provider.id)).toHaveLength(1);
         expect(await noticesFor(provider.moderator.id)).toHaveLength(1);
         const reactivations = await Promise.all(
@@ -509,9 +522,10 @@ describe('ACC-15 suspend/reactivate moderators and deactivate/reactivate provide
           ),
         );
         expect(reactivations.map((res) => res.status).sort()).toEqual([
-          200, 409, 409, 409, 409, 409,
+          200, 200, 200, 200, 200, 200,
         ]);
         expect(await auditsFor(provider.id)).toHaveLength(2);
+        expect(await noticesFor(provider.moderator.id)).toHaveLength(2);
       });
     },
   );

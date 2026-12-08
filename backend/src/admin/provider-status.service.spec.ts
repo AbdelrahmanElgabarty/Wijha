@@ -101,7 +101,7 @@ describe('ACC-15 provider status service (test doubles: no database)', () => {
     },
   );
 
-  it('reactivates with the opposite conditional update, audits it and sends no notification', async () => {
+  it('reactivates with the opposite conditional update, audits it and notifies the linked moderators (m7)', async () => {
     expect(await service.reactivate(actor, 'hotel', id)).toEqual({
       id,
       type: 'hotel',
@@ -115,7 +115,10 @@ describe('ACC-15 provider status service (test doubles: no database)', () => {
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'PROVIDER_REACTIVATED' }),
     );
-    expect(notifications.notify).not.toHaveBeenCalled();
+    expect(notifications.notify).toHaveBeenCalled();
+    for (const [notice] of notifications.notify.mock.calls) {
+      expect(notice).toMatchObject({ type: NotificationType.PROVIDER_REACTIVATED, title: 'Your hotel was reactivated' });
+    }
   });
 
   it('succeeds when the provider has no moderators', async () => {
@@ -127,22 +130,16 @@ describe('ACC-15 provider status service (test doubles: no database)', () => {
     expect(audit.log).toHaveBeenCalledTimes(1);
   });
 
-  it('is 404 for an unknown provider and 409 when it is already in the requested state, with no side effects', async () => {
+  it('is 404 for an unknown provider and a 200 no-op when it is already in the requested state (N11)', async () => {
     hotels.findOneAndUpdate.mockReturnValue(leanOf(null));
     hotels.exists.mockResolvedValueOnce(null);
     await expect(service.deactivate(actor, 'hotel', id)).rejects.toMatchObject({
       status: 404,
     });
     hotels.exists.mockResolvedValueOnce({ _id: id });
-    await expect(service.deactivate(actor, 'hotel', id)).rejects.toMatchObject({
-      status: 409,
-      message: 'Provider is already deactivated',
-    });
+    await expect(service.deactivate(actor, 'hotel', id)).resolves.toEqual({ id, type: 'hotel', isActive: false });
     hotels.exists.mockResolvedValueOnce({ _id: id });
-    await expect(service.reactivate(actor, 'hotel', id)).rejects.toMatchObject({
-      status: 409,
-      message: 'Provider is already active',
-    });
+    await expect(service.reactivate(actor, 'hotel', id)).resolves.toEqual({ id, type: 'hotel', isActive: true });
     expect(audit.log).not.toHaveBeenCalled();
     expect(notifications.notify).not.toHaveBeenCalled();
   });
