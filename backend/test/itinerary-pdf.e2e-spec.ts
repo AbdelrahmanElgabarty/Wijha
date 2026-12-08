@@ -19,7 +19,7 @@ import {
 import { ItinerariesModule } from '../src/itineraries';
 import { setupApp, setupSwagger } from '../src/setup-app';
 import { UPLOAD_OPTIONS } from '../src/uploads/upload-options';
-import { pdfPageCount, pdfText } from './helpers/pdf-text';
+import { pdfPageCount, pdfPageFills, pdfText } from './helpers/pdf-text';
 import {
   TEST_ACCESS_SECRET,
   TEST_REFRESH_SECRET,
@@ -44,12 +44,12 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
       res.on('data', (chunk: Buffer) => chunks.push(chunk));
       res.on('end', () => done(null, Buffer.concat(chunks)));
     });
-  const ownerPdf = (cookie: string | null, id: string) => {
-    const req = http().get(`/api/itineraries/${id}/pdf`);
+  const ownerPdf = (cookie: string | null, id: string, query = '') => {
+    const req = http().get(`/api/itineraries/${id}/pdf${query}`);
     return binary(cookie ? req.set('Cookie', cookie) : req);
   };
-  const publicPdf = (id: string) =>
-    binary(http().get(`/api/itineraries/public/${id}/pdf`));
+  const publicPdf = (id: string, query = '') =>
+    binary(http().get(`/api/itineraries/public/${id}/pdf${query}`));
 
   async function loginAs(
     email: string,
@@ -378,6 +378,25 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
         );
     });
 
+    it('follows ?theme: dark paints every page dark, light / missing / unknown stay white, on both routes', async () => {
+      const id = await plannedTrip();
+      await setVisibility(id, 'PUBLIC');
+      const fillsOf = (body: unknown) => pdfPageFills(body as Buffer);
+
+      for (const response of [
+        await ownerPdf(alice, id, '?theme=dark').expect(200),
+        await publicPdf(id, '?theme=dark').expect(200),
+      ]) {
+        const pdf = response.body as Buffer;
+        expect(fillsOf(pdf)).toEqual(Array.from({ length: pdfPageCount(pdf) }, () => '#171614'));
+        expect(pdfText(pdf)).toContain('DAY 1\nCairo\nSun, 20 Dec 2026');
+      }
+      for (const query of ['', '?theme=light', '?theme=purple', '?theme=DARK']) {
+        expect(fillsOf((await ownerPdf(alice, id, query).expect(200)).body)).toEqual([]);
+        expect(fillsOf((await publicPdf(id, query).expect(200)).body)).toEqual([]);
+      }
+    });
+
     it('answers 404 and 400 on the public route for an unknown and a malformed id', async () => {
       await publicPdf(new Types.ObjectId().toHexString()).expect(404);
       await publicPdf('not-an-id').expect(400);
@@ -390,6 +409,11 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
     const guest = response.body.paths['/api/itineraries/public/{id}/pdf'].get;
     for (const route of [owner, guest]) {
       expect(route.summary).toContain('ITN-28');
+      expect(route.parameters).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'theme', in: 'query', required: false, schema: expect.objectContaining({ enum: ['light', 'dark'] }) }),
+        ]),
+      );
       expect(route.responses['200'].content['application/pdf']).toBeDefined();
       expect(Object.keys(route.responses)).toEqual(
         expect.arrayContaining(['400', '404']),

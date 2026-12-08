@@ -4,31 +4,28 @@ import { useState } from 'react';
 import { flightBookingETicketPath } from '@/api/flightBookings';
 import { Alert } from '@/components/Alert';
 import { Spinner } from '@/components/Spinner';
-import { apiFile } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import { downloadPdf, PRINTABLE_PDF_LABEL } from '@/lib/pdfDownload';
+import { shownTheme } from '@/lib/theme';
 import styles from './flight-bookings.module.css';
 
+/**
+ * FLT-23: downloads the e-ticket. The main button asks for the theme the traveller sees (a dark site gives a dark
+ * e-ticket); the small link under it always asks for the light, printable one.
+ */
 export function FlightETicketDownload({ id, bookingReference }: { id: string; bookingReference: string }) {
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [error, setError] = useState<FriendlyError | null>(null);
+  const [busy, setBusy] = useState<'shown' | 'light' | null>(null);
+  const [error, setError] = useState<{ failure: FriendlyError; kind: 'shown' | 'light' } | null>(null);
 
-  async function downloadETicket() {
+  async function downloadETicket(kind: 'shown' | 'light') {
     setError(null);
-    setIsDownloading(true);
+    setBusy(kind);
     try {
-      const { blob, filename } = await apiFile(flightBookingETicketPath(id));
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = filename ?? `e-ticket-${bookingReference}.pdf`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+      await downloadPdf(flightBookingETicketPath(id), kind === 'light' ? 'light' : shownTheme(), `e-ticket-${bookingReference}.pdf`);
     } catch (failure) {
-      setError(toFriendlyError(failure));
+      setError({ failure: toFriendlyError(failure), kind });
     } finally {
-      setIsDownloading(false);
+      setBusy(null);
     }
   }
 
@@ -37,25 +34,35 @@ export function FlightETicketDownload({ id, bookingReference }: { id: string; bo
       <button
         type="button"
         className={`btn btn-primary ${styles.eticketAction}`}
-        onClick={() => void downloadETicket()}
-        disabled={isDownloading}
-        aria-busy={isDownloading}
+        onClick={() => void downloadETicket('shown')}
+        disabled={busy !== null}
+        aria-busy={busy === 'shown'}
       >
-        {isDownloading ? (
+        {busy === 'shown' ? (
           <>
             <Spinner size="sm" label="Downloading e-ticket" /> Preparing e-ticket…
           </>
         ) : 'Download e-ticket (PDF)'}
       </button>
+      <button
+        type="button"
+        className={`btn btn-sm btn-link ${styles.eticketPrintable}`}
+        onClick={() => void downloadETicket('light')}
+        disabled={busy !== null}
+        aria-busy={busy === 'light' || undefined}
+      >
+        {busy === 'light' ? <Spinner size="sm" label="Preparing printable e-ticket" /> : null}
+        {PRINTABLE_PDF_LABEL}
+      </button>
       {error ? (
         <Alert
           variant="error"
           title="We couldn’t download your e-ticket"
-          hint={error.hint}
-          onRetry={error.retryable && !isDownloading ? () => void downloadETicket() : undefined}
+          hint={error.failure.hint}
+          onRetry={error.failure.retryable && busy === null ? () => void downloadETicket(error.kind) : undefined}
           retryLabel="Retry download"
         >
-          {error.message}
+          {error.failure.message}
         </Alert>
       ) : null}
     </div>

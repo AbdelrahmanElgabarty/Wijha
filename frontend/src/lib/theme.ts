@@ -42,6 +42,16 @@ export function setTheme(choice: ThemeChoice): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+/**
+ * The theme the visitor actually sees right now: the forced one (data-theme on <html>), else the computer's setting.
+ * Used to ask the backend for a PDF in the same look (Ahmed, 2026-12-09).
+ */
+export function shownTheme(): 'light' | 'dark' {
+  const forced = document.documentElement.dataset.theme;
+  if (forced === 'light' || forced === 'dark') return forced;
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 /** For useSyncExternalStore: another tab (storage event) or this page (setTheme) changed the choice. */
 export function subscribeTheme(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {

@@ -17,7 +17,8 @@ import {
   formatShortDate,
   measureText,
   PDF_BRAND_NAME,
-  PDF_COLORS,
+  pdfColors,
+  PdfTheme,
   TableRow,
 } from '../pdf/pdf-design';
 import {
@@ -172,9 +173,9 @@ function dayRows(day: PdfDay): TableRow[] {
 function drawDayHeader(doc: PDFKit.PDFDocument, day: PdfDay): void {
   const left = contentLeft();
   const width = contentWidth(doc);
-  const pillStyle = { font: FONT_BOLD, size: 8.5, color: PDF_COLORS.onPrimary };
-  const cityStyle = { font: FONT_BOLD, size: 13, color: PDF_COLORS.text };
-  const dateStyle = { font: FONT_REGULAR, size: 10, color: PDF_COLORS.muted };
+  const pillStyle = { font: FONT_BOLD, size: 8.5, color: pdfColors(doc).onPrimary };
+  const cityStyle = { font: FONT_BOLD, size: 13, color: pdfColors(doc).text };
+  const dateStyle = { font: FONT_REGULAR, size: 10, color: pdfColors(doc).muted };
   const label = `DAY ${day.dayNumber}`;
   const date = formatDayDate(day.date);
 
@@ -188,7 +189,7 @@ function drawDayHeader(doc: PDFKit.PDFDocument, day: PdfDay): void {
   // Keep the header with the start of what follows it.
   ensureSpace(doc, 26 + 60);
   const top = doc.y;
-  doc.save().roundedRect(left, top, pillWidth, 18, 9).fill(PDF_COLORS.primary).restore();
+  doc.save().roundedRect(left, top, pillWidth, 18, 9).fill(pdfColors(doc).primary).restore();
   drawText(doc, label, pillStyle, { x: left, y: top + 4.5, width: pillWidth, align: 'center' });
   const cityHeight = drawText(doc, day.cityName, cityStyle, { x: cityX, y: top + 0.5, width: cityWidth, align: 'left' });
   drawText(doc, date, dateStyle, { x: left + width - dateWidth, y: top + 3, width: dateWidth, align: 'right' });
@@ -200,8 +201,8 @@ function drawDayHeader(doc: PDFKit.PDFDocument, day: PdfDay): void {
  * and author, a row of key facts, one section per day with its notes and an activities table, and the budget
  * summary per currency. Every page has the platform footer with "Page X of Y". Built in memory only.
  */
-export function renderPdf(data: ItineraryPdfData): Promise<Buffer> {
-  const { doc, finished } = createPdf(data.title || 'Itinerary');
+export function renderPdf(data: ItineraryPdfData, theme: PdfTheme = 'light'): Promise<Buffer> {
+  const { doc, finished } = createPdf(data.title || 'Itinerary', theme);
   try {
     const dayCount = data.days.length;
     const dates =
@@ -227,13 +228,13 @@ export function renderPdf(data: ItineraryPdfData): Promise<Buffer> {
 
     drawSectionHeading(doc, 'Day by day');
     if (dayCount === 0) {
-      drawParagraph(doc, 'No days have been planned yet.', { size: 10.5, color: PDF_COLORS.muted });
+      drawParagraph(doc, 'No days have been planned yet.', { size: 10.5, color: pdfColors(doc).muted });
     }
     for (const day of data.days) {
       drawDayHeader(doc, day);
-      if (day.notes.trim() !== '') drawParagraph(doc, day.notes, { size: 10, color: PDF_COLORS.text }, 8);
+      if (day.notes.trim() !== '') drawParagraph(doc, day.notes, { size: 10, color: pdfColors(doc).text }, 8);
       if (day.activities.length === 0) {
-        drawParagraph(doc, 'No activities planned for this day.', { size: 9.5, color: PDF_COLORS.muted });
+        drawParagraph(doc, 'No activities planned for this day.', { size: 9.5, color: pdfColors(doc).muted });
       }
       const rows = dayRows(day);
       if (rows.length > 0) {
@@ -248,7 +249,7 @@ export function renderPdf(data: ItineraryPdfData): Promise<Buffer> {
         );
       }
       if (day.costs.length > 0) {
-        const style = { font: FONT_BOLD, size: 9.5, color: PDF_COLORS.text };
+        const style = { font: FONT_BOLD, size: 9.5, color: pdfColors(doc).text };
         const text = `Cost of the day: ${day.costs.join(', ')}`;
         ensureSpace(doc, measureText(doc, text, style, contentWidth(doc)));
         doc.y += drawText(doc, text, style, { x: contentLeft(), y: doc.y - 4, width: contentWidth(doc), align: 'right' });
@@ -258,7 +259,7 @@ export function renderPdf(data: ItineraryPdfData): Promise<Buffer> {
 
     drawSectionHeading(doc, 'Budget summary');
     if (data.budget.length === 0) {
-      drawParagraph(doc, 'No costs have been planned yet.', { size: 10.5, color: PDF_COLORS.muted });
+      drawParagraph(doc, 'No costs have been planned yet.', { size: 10.5, color: pdfColors(doc).muted });
     }
     for (const block of data.budget) {
       drawTable(

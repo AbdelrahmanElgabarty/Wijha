@@ -17,7 +17,8 @@ import {
   formatDayDate,
   formatShortDate,
   PDF_BRAND_NAME,
-  PDF_COLORS,
+  pdfColors,
+  PdfTheme,
 } from '../pdf/pdf-design';
 import {
   FlightBookingLean,
@@ -105,8 +106,8 @@ export class FlightETicketService {
     };
   }
 
-  async render(data: FlightETicketData): Promise<Buffer> {
-    const { doc, finished } = createPdf(`E-ticket ${data.bookingReference}`);
+  async render(data: FlightETicketData, theme: PdfTheme = 'light'): Promise<Buffer> {
+    const { doc, finished } = createPdf(`E-ticket ${data.bookingReference}`, theme);
     try {
       this.write(doc, data);
       finishPdf(doc, `${PDF_BRAND_NAME}  ·  E-ticket ${data.bookingReference}`);
@@ -163,14 +164,14 @@ export class FlightETicketService {
         { size: 10.5 },
       );
     }
-    drawParagraph(doc, `Booking ID: ${data.bookingId}`, { size: 8.5, color: PDF_COLORS.muted }, 14);
+    drawParagraph(doc, `Booking ID: ${data.bookingId}`, { size: 8.5, color: pdfColors(doc).muted }, 14);
 
     drawSectionHeading(doc, 'Before you fly', 30);
     drawParagraph(
       doc,
       'Present this e-ticket with a valid identity document at check-in. ' +
         'This ticket stores no identity-document number and no payment data.',
-      { size: 10, color: PDF_COLORS.muted },
+      { size: 10, color: pdfColors(doc).muted },
     );
   }
 
@@ -181,17 +182,17 @@ export class FlightETicketService {
     const pad = 14;
     const inner = width - pad * 2;
     const half = (inner - 16) / 2;
-    const labelStyle = { font: FONT_BOLD, size: 8, color: PDF_COLORS.muted };
-    const routeStyle = { font: FONT_BOLD, size: 20, color: PDF_COLORS.primary };
-    const timeLabel = { font: FONT_BOLD, size: 7.5, color: PDF_COLORS.muted };
-    const timeStyle = { font: FONT_REGULAR, size: 10.5, color: PDF_COLORS.text };
-    const cabinStyle = { font: FONT_REGULAR, size: 9.5, color: PDF_COLORS.muted };
+    const labelStyle = { font: FONT_BOLD, size: 8, color: pdfColors(doc).muted };
+    const routeStyle = { font: FONT_BOLD, size: 20, color: pdfColors(doc).accentText };
+    const timeLabel = { font: FONT_BOLD, size: 7.5, color: pdfColors(doc).muted };
+    const timeStyle = { font: FONT_REGULAR, size: 10.5, color: pdfColors(doc).text };
+    const cabinStyle = { font: FONT_REGULAR, size: 9.5, color: pdfColors(doc).muted };
     const height = 114;
 
     ensureSpace(doc, height + 12);
     const top = doc.y;
-    doc.save().roundedRect(left, top, width, height, 6).fill(PDF_COLORS.shade).restore();
-    doc.save().rect(left, top, 4, height).fill(PDF_COLORS.primary).restore();
+    doc.save().roundedRect(left, top, width, height, 6).fill(pdfColors(doc).shade).restore();
+    doc.save().rect(left, top, 4, height).fill(pdfColors(doc).primary).restore();
 
     let y = top + pad;
     drawText(doc, `${leg.toUpperCase()}  ·  ${segment.flightNumber}`, labelStyle, { x: left + pad, y, width: inner });

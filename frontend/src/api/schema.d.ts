@@ -11487,7 +11487,10 @@ export interface operations {
     };
     FlightBookingsController_eTicket: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The colour theme of the PDF, matching the site theme the user sees. "light" is also the printable version. Anything else is treated as light. */
+                theme?: "light" | "dark";
+            };
             header?: never;
             path: {
                 id: string;
@@ -12248,7 +12251,10 @@ export interface operations {
     };
     ItineraryPublicPdfController_export: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The colour theme of the PDF, matching the site theme the user sees. "light" is also the printable version. Anything else is treated as light. */
+                theme?: "light" | "dark";
+            };
             header?: never;
             path: {
                 id: string;
@@ -12812,7 +12818,10 @@ export interface operations {
     };
     ItineraryPdfController_export: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The colour theme of the PDF, matching the site theme the user sees. "light" is also the printable version. Anything else is treated as light. */
+                theme?: "light" | "dark";
+            };
             header?: never;
             path: {
                 id: string;

@@ -52,6 +52,7 @@ import {
 } from './dto/select-seat.dto';
 import { FlightBookingsService } from './flight-bookings.service';
 import { FlightSeatSelectionService } from './flight-seat-selection.service';
+import { PdfThemeQueryDto } from '../pdf/pdf-theme-query.dto';
 
 @ApiTags('flight-bookings')
 @ApiCookieAuth()
@@ -130,9 +131,10 @@ export class FlightBookingsController {
   async eTicket(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseObjectIdPipe) id: string,
+    @Query() query: PdfThemeQueryDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    const file = await this.bookings.getETicket(user, id);
+    const file = await this.bookings.getETicket(user, id, query.theme);
     res.set({
       'Content-Type': 'application/pdf',
       'Content-Disposition': `attachment; filename="${file.filename}"`,

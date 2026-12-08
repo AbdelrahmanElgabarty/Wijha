@@ -118,6 +118,10 @@
   justify-self: start;
 }
 
+.eticketPrintable {
+  justify-self: start;
+}
+
 .seatFlights {
   display: grid;
   gap: var(--space-4);

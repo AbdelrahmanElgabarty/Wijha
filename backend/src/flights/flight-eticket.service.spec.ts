@@ -5,7 +5,7 @@ import {
   FlightStatus,
   PassengerType,
 } from '../common';
-import { pdfText } from '../../test/helpers/pdf-text';
+import { pdfPageCount, pdfPageFills, pdfText } from '../../test/helpers/pdf-text';
 import { FlightETicketService, formatLocal } from './flight-eticket.service';
 import {
   FlightBookingLean,
@@ -232,6 +232,14 @@ describe('FlightETicketService (FLT-23)', () => {
       ]),
     );
     expect(text).toContain('Present this e-ticket with a valid identity document at check-in.');
+  });
+
+  it('renders the dark theme: dark background on the page, same text', async () => {
+    const data = service.buildData(booking(), [flight()], issuedAt);
+    const dark = await service.render(data, 'dark');
+    expect(pdfPageFills(dark)).toEqual(Array.from({ length: pdfPageCount(dark) }, () => '#171614'));
+    expect(pdfPageFills(await service.render(data))).toEqual([]);
+    expect(pdfText(dark)).toEqual(pdfText(await service.render(data, 'light')));
   });
 
   it('formats a local time with its UTC offset, and leaves anything else as it is', () => {

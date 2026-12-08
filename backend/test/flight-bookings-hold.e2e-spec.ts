@@ -1,4 +1,5 @@
 import { ConflictException, INestApplication } from '@nestjs/common';
+import { pdfPageCount, pdfPageFills } from './helpers/pdf-text';
 import { ConfigModule } from '@nestjs/config';
 import {
   getConnectionToken,
@@ -2003,8 +2004,17 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       return { id, outboundId, returnId };
     }
 
-    const download = (id: string, cookie = traveler) =>
-      http().get(`${BOOKING}/${id}/e-ticket`).set('Cookie', cookie);
+    const download = (id: string, cookie = traveler, query = '') =>
+      http().get(`${BOOKING}/${id}/e-ticket${query}`).set('Cookie', cookie);
+
+    it('follows ?theme: dark gives a dark e-ticket, light / missing / unknown a white one', async () => {
+      const { id } = await createConfirmedOneWay();
+      const dark = (await download(id, traveler, '?theme=dark').expect(200)).body as Buffer;
+      expect(pdfPageFills(dark)).toEqual(Array.from({ length: pdfPageCount(dark) }, () => '#171614'));
+      for (const query of ['', '?theme=light', '?theme=night']) {
+        expect(pdfPageFills((await download(id, traveler, query).expect(200)).body as Buffer)).toEqual([]);
+      }
+    });
 
     it('returns a downloadable PDF for the owner, named after the reference', async () => {
       const { id, reference } = await createConfirmedOneWay();

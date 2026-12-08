@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res, StreamableFile } from '@nestjs/common';
 import {
   ApiOkResponse,
   ApiOperation,
@@ -11,6 +11,7 @@ import { ItineraryIdParamDto } from './dto/itinerary-id-param.dto';
 import { ApiBadRequest, ApiNotFound } from './itineraries.swagger';
 import { PDF_RESPONSE, sendPdf } from './itinerary-pdf.controller';
 import { ItineraryPdfService } from './itinerary-pdf.service';
+import { PdfThemeQueryDto } from '../pdf/pdf-theme-query.dto';
 
 /**
  * ITN-28: the PDF of a public itinerary, open to guests (project description, section 4). Like the public view it
@@ -36,8 +37,9 @@ export class ItineraryPublicPdfController {
   )
   async export(
     @Param() params: ItineraryIdParamDto,
+    @Query() query: PdfThemeQueryDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    return sendPdf(res, await this.pdf.exportPublic(params.id));
+    return sendPdf(res, await this.pdf.exportPublic(params.id, query.theme));
   }
 }

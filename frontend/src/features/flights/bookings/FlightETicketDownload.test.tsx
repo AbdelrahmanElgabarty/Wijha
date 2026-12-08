@@ -23,6 +23,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  delete document.documentElement.dataset.theme;
   if (createObjectURLDescriptor) Object.defineProperty(URL, 'createObjectURL', createObjectURLDescriptor);
   else Reflect.deleteProperty(URL, 'createObjectURL');
   if (revokeObjectURLDescriptor) Object.defineProperty(URL, 'revokeObjectURL', revokeObjectURLDescriptor);
@@ -39,7 +40,22 @@ describe('FlightETicketDownload (FLT-23)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Download e-ticket (PDF)' }));
 
-    expect(apiFileMock).toHaveBeenCalledWith('/api/flight-bookings/booking-1/e-ticket');
+    // Light site (no forced theme, no dark system setting): a light e-ticket.
+    expect(apiFileMock).toHaveBeenCalledWith('/api/flight-bookings/booking-1/e-ticket?theme=light');
+    expect(clickedFilename).toBe('e-ticket-FLT-123.pdf');
+  });
+
+  it('asks for a dark e-ticket when the site is dark, and the printable link always asks for light', async () => {
+    const user = userEvent.setup();
+    apiFileMock.mockResolvedValue({ blob: new Blob(['%PDF']), filename: 'e-ticket-FLT-123.pdf' });
+    document.documentElement.dataset.theme = 'dark';
+    render(<FlightETicketDownload id="booking-1" bookingReference="FLT-123" />);
+
+    await user.click(screen.getByRole('button', { name: 'Download e-ticket (PDF)' }));
+    expect(apiFileMock).toHaveBeenLastCalledWith('/api/flight-bookings/booking-1/e-ticket?theme=dark');
+
+    await user.click(screen.getByRole('button', { name: 'Printable version (light)' }));
+    expect(apiFileMock).toHaveBeenLastCalledWith('/api/flight-bookings/booking-1/e-ticket?theme=light');
     expect(clickedFilename).toBe('e-ticket-FLT-123.pdf');
   });
 

@@ -9,21 +9,76 @@ import { hasRtl, isRtlParagraph, tokenize, visualOrder, wrapTokens } from './pdf
  *
  * Text that contains Arabic (or another right-to-left script) goes through the bidi layout in pdf-bidi.ts, because
  * pdfkit joins Arabic letters but does not order mixed text. Characters the font cannot draw become "?".
+ *
+ * Every PDF comes in the site's light or dark theme (Ahmed, 2026-12-09: a dark site gives a dark PDF). The theme is
+ * chosen when the document is created; drawing code reads its colours with `pdfColors(doc)`. A dark document paints
+ * its background on every page, including pages added by a page break.
  */
 
 export const PDF_BRAND_NAME = 'Travel Planning and Booking Platform';
 
-export const PDF_COLORS = {
-  primary: '#2d6370',
-  primarySoft: '#dde8e8',
-  onPrimary: '#ffffff',
-  onPrimaryMuted: '#cfe0e2',
-  text: '#22232a',
-  muted: '#5a5b63',
-  border: '#dfdbd0',
-  shade: '#f5f3ee',
-  white: '#ffffff',
-} as const;
+export type PdfTheme = 'light' | 'dark';
+export const PDF_THEMES: readonly PdfTheme[] = ['light', 'dark'];
+
+export interface PdfPalette {
+  /** The page itself. */
+  page: string;
+  primary: string;
+  /** The accent as text (large route codes): the brand teal on white, a light teal on the dark page. */
+  accentText: string;
+  primarySoft: string;
+  onPrimary: string;
+  onPrimaryMuted: string;
+  text: string;
+  muted: string;
+  border: string;
+  shade: string;
+}
+
+/**
+ * The site's two themes, from frontend globals.css: page = --background (white in light, for printing), primary =
+ * --primary, onPrimary = --on-primary, accentText = --primary-text, primarySoft = --primary-soft, text =
+ * --foreground, muted = --muted, border = --border, shade = --surface-2 (dark) / --background (light).
+ * onPrimaryMuted is the only colour without a CSS variable: the softer text on the header band.
+ */
+export const PDF_PALETTES: Record<PdfTheme, PdfPalette> = {
+  light: {
+    page: '#ffffff',
+    primary: '#2d6370',
+    accentText: '#2d6370',
+    primarySoft: '#dde8e8',
+    onPrimary: '#ffffff',
+    onPrimaryMuted: '#cfe0e2',
+    text: '#22232a',
+    muted: '#5a5b63',
+    border: '#dfdbd0',
+    shade: '#f5f3ee',
+  },
+  dark: {
+    page: '#171614',
+    primary: '#88b9c3',
+    accentText: '#94c2cb',
+    primarySoft: '#1d2e31',
+    onPrimary: '#0f2024',
+    onPrimaryMuted: '#1d3a41',
+    text: '#ece8e0',
+    muted: '#a8a196',
+    border: '#36332e',
+    shade: '#282622',
+  },
+};
+
+const palettes = new WeakMap<PDFKit.PDFDocument, PdfPalette>();
+
+/** The colours of this document's theme (light for a document made elsewhere). */
+export function pdfColors(doc: PDFKit.PDFDocument): PdfPalette {
+  return palettes.get(doc) ?? PDF_PALETTES.light;
+}
+
+/** Anything but "dark" is light, so a missing or unknown value never fails a download. */
+export function toPdfTheme(value: unknown): PdfTheme {
+  return value === 'dark' ? 'dark' : 'light';
+}
 
 /** DejaVu Sans (free to embed; Latin, Cyrillic, Greek, Arabic, symbols). pdfkit embeds only the glyphs a document uses. */
 const FONT_DIRECTORY = join(dirname(require.resolve('dejavu-fonts-ttf/package.json')), 'ttf');
@@ -72,7 +127,7 @@ function drawableText(doc: PDFKit.PDFDocument, text: string, keepMarks: boolean)
 }
 
 function applyStyle(doc: PDFKit.PDFDocument, style: TextStyle): void {
-  doc.font(style.font ?? FONT_REGULAR).fontSize(style.size).fillColor(style.color ?? PDF_COLORS.text);
+  doc.font(style.font ?? FONT_REGULAR).fontSize(style.size).fillColor(style.color ?? pdfColors(doc).text);
 }
 
 /** The lines a right-to-left (or mixed) text breaks into within `width`, each already in visual order. */
@@ -168,8 +223,15 @@ export function ensureSpace(doc: PDFKit.PDFDocument, height: number): boolean {
   return true;
 }
 
+/** Fills the whole page with the theme's page colour (a white page needs nothing). Leaves doc.x / doc.y alone. */
+function paintPage(doc: PDFKit.PDFDocument): void {
+  const { page } = pdfColors(doc);
+  if (page.toLowerCase() === '#ffffff') return;
+  doc.save().rect(0, 0, doc.page.width, doc.page.height).fill(page).restore();
+}
+
 /** A new A4 document with the shared fonts, collecting its bytes in memory (nothing is written to disk). */
-export function createPdf(title: string): { doc: PDFKit.PDFDocument; finished: Promise<Buffer> } {
+export function createPdf(title: string, theme: PdfTheme = 'light'): { doc: PDFKit.PDFDocument; finished: Promise<Buffer> } {
   const doc = new PDFDocument({
     size: 'A4',
     margin: PAGE_MARGIN,
@@ -178,6 +240,10 @@ export function createPdf(title: string): { doc: PDFKit.PDFDocument; finished: P
   });
   doc.registerFont(FONT_REGULAR, join(FONT_DIRECTORY, 'DejaVuSans.ttf'));
   doc.registerFont(FONT_BOLD, join(FONT_DIRECTORY, 'DejaVuSans-Bold.ttf'));
+  palettes.set(doc, PDF_PALETTES[theme]);
+  // The first page already exists; every later one (page breaks included) is painted as it is added.
+  paintPage(doc);
+  doc.on('pageAdded', () => paintPage(doc));
   const chunks: Buffer[] = [];
   const finished = new Promise<Buffer>((resolve, reject) => {
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -197,17 +263,17 @@ export function drawHeaderBand(
 ): void {
   const left = contentLeft();
   const width = contentWidth(doc);
-  const kicker = { font: FONT_BOLD, size: 9, color: PDF_COLORS.onPrimaryMuted };
-  const title = { font: FONT_BOLD, size: 24, color: PDF_COLORS.onPrimary };
-  const subtitle = { font: FONT_REGULAR, size: 11, color: PDF_COLORS.onPrimaryMuted };
-  const brand = { font: FONT_BOLD, size: 9, color: PDF_COLORS.onPrimaryMuted };
+  const kicker = { font: FONT_BOLD, size: 9, color: pdfColors(doc).onPrimaryMuted };
+  const title = { font: FONT_BOLD, size: 24, color: pdfColors(doc).onPrimary };
+  const subtitle = { font: FONT_REGULAR, size: 11, color: pdfColors(doc).onPrimaryMuted };
+  const brand = { font: FONT_BOLD, size: 9, color: pdfColors(doc).onPrimaryMuted };
 
   const top = 36;
   let height = top + measureText(doc, content.kicker, kicker, width) + 6 + measureText(doc, content.title, title, width) + 8;
   for (const line of content.subtitles) height += measureText(doc, line, subtitle, width) + 2;
   height += 24;
 
-  doc.save().rect(0, 0, doc.page.width, height).fill(PDF_COLORS.primary).restore();
+  doc.save().rect(0, 0, doc.page.width, height).fill(pdfColors(doc).primary).restore();
   // The platform name, top right, small.
   drawText(doc, PDF_BRAND_NAME, brand, { x: left, y: 18, width, align: 'right' });
 
@@ -226,8 +292,8 @@ export function drawFacts(doc: PDFKit.PDFDocument, facts: { label: string; value
   const gap = 10;
   const boxWidth = (contentWidth(doc) - gap * (facts.length - 1)) / facts.length;
   const pad = 10;
-  const label = { font: FONT_BOLD, size: 7.5, color: PDF_COLORS.muted };
-  const value = { font: FONT_BOLD, size: 11, color: PDF_COLORS.text };
+  const label = { font: FONT_BOLD, size: 7.5, color: pdfColors(doc).muted };
+  const value = { font: FONT_BOLD, size: 11, color: pdfColors(doc).text };
   const inner = boxWidth - pad * 2;
   const height =
     pad * 2 +
@@ -236,7 +302,7 @@ export function drawFacts(doc: PDFKit.PDFDocument, facts: { label: string; value
   const top = doc.y;
   facts.forEach((fact, index) => {
     const x = left + index * (boxWidth + gap);
-    doc.save().roundedRect(x, top, boxWidth, height, 4).fill(PDF_COLORS.shade).restore();
+    doc.save().roundedRect(x, top, boxWidth, height, 4).fill(pdfColors(doc).shade).restore();
     const labelHeight = drawText(doc, fact.label.toUpperCase(), label, { x: x + pad, y: top + pad, width: inner });
     drawText(doc, fact.value, value, { x: x + pad, y: top + pad + labelHeight + 3, width: inner });
   });
@@ -246,12 +312,12 @@ export function drawFacts(doc: PDFKit.PDFDocument, facts: { label: string; value
 
 /** A section title with a short accent rule under it. Moves to a new page when the section would start at the bottom. */
 export function drawSectionHeading(doc: PDFKit.PDFDocument, text: string, keepWithNext = 60): void {
-  const style = { font: FONT_BOLD, size: 15, color: PDF_COLORS.text };
+  const style = { font: FONT_BOLD, size: 15, color: pdfColors(doc).text };
   const width = contentWidth(doc);
   ensureSpace(doc, measureText(doc, text, style, width) + 10 + keepWithNext);
   const left = contentLeft();
   const height = drawText(doc, text, style, { x: left, y: doc.y, width });
-  doc.save().rect(left, doc.y + height + 3, 36, 2.5).fill(PDF_COLORS.primary).restore();
+  doc.save().rect(left, doc.y + height + 3, 36, 2.5).fill(pdfColors(doc).primary).restore();
   doc.x = left;
   doc.y += height + 14;
 }
@@ -307,16 +373,16 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: TableColumn[], rows:
   const left = contentLeft();
   const total = columns.reduce((sum, column) => sum + column.weight, 0);
   const widths = columns.map((column) => (contentWidth(doc) * column.weight) / total);
-  const headerStyle = { font: FONT_BOLD, size: 8, color: PDF_COLORS.muted };
-  const cellStyle = (bold: boolean) => ({ font: bold ? FONT_BOLD : FONT_REGULAR, size: 10, color: PDF_COLORS.text });
-  const subStyle = { font: FONT_REGULAR, size: 8.5, color: PDF_COLORS.muted };
+  const headerStyle = { font: FONT_BOLD, size: 8, color: pdfColors(doc).muted };
+  const cellStyle = (bold: boolean) => ({ font: bold ? FONT_BOLD : FONT_REGULAR, size: 10, color: pdfColors(doc).text });
+  const subStyle = { font: FONT_REGULAR, size: 8.5, color: pdfColors(doc).muted };
   const cellOf = (cell: TableCell | string): TableCell => (typeof cell === 'string' ? { text: cell } : cell);
 
   const headerHeight =
     CELL_PAD_Y * 2 + Math.max(...columns.map((c, i) => measureText(doc, c.header.toUpperCase(), headerStyle, widths[i] - CELL_PAD_X * 2)));
   const drawHeader = () => {
     const top = doc.y;
-    doc.save().rect(left, top, contentWidth(doc), headerHeight).fill(PDF_COLORS.primarySoft).restore();
+    doc.save().rect(left, top, contentWidth(doc), headerHeight).fill(pdfColors(doc).primarySoft).restore();
     let x = left;
     columns.forEach((column, i) => {
       drawText(doc, column.header.toUpperCase(), headerStyle, {
@@ -347,7 +413,7 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: TableColumn[], rows:
     const height = rowHeight(row);
     if (ensureSpace(doc, height)) drawHeader();
     const top = doc.y;
-    if (row.bold) doc.save().rect(left, top, contentWidth(doc), 1).fill(PDF_COLORS.text).restore();
+    if (row.bold) doc.save().rect(left, top, contentWidth(doc), 1).fill(pdfColors(doc).text).restore();
     let x = left;
     row.cells.forEach((raw, i) => {
       const cell = cellOf(raw);
@@ -362,7 +428,7 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: TableColumn[], rows:
       x += widths[i];
     });
     doc.y = top + height;
-    if (!row.bold) doc.save().rect(left, doc.y - 0.5, contentWidth(doc), 0.5).fill(PDF_COLORS.border).restore();
+    if (!row.bold) doc.save().rect(left, doc.y - 0.5, contentWidth(doc), 0.5).fill(pdfColors(doc).border).restore();
   }
   doc.x = left;
   doc.y += 10;
@@ -374,7 +440,7 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: TableColumn[], rows:
  */
 export function finishPdf(doc: PDFKit.PDFDocument, left: string): void {
   const range = doc.bufferedPageRange();
-  const style = { font: FONT_REGULAR, size: 8, color: PDF_COLORS.muted };
+  const style = { font: FONT_REGULAR, size: 8, color: pdfColors(doc).muted };
   for (let index = range.start; index < range.start + range.count; index += 1) {
     doc.switchToPage(index);
     const bottomMargin = doc.page.margins.bottom;
@@ -382,7 +448,7 @@ export function finishPdf(doc: PDFKit.PDFDocument, left: string): void {
     const y = doc.page.height - PAGE_MARGIN + 6;
     const x = contentLeft();
     const width = contentWidth(doc);
-    doc.save().rect(x, y - 8, width, 0.5).fill(PDF_COLORS.border).restore();
+    doc.save().rect(x, y - 8, width, 0.5).fill(pdfColors(doc).border).restore();
     const pageLabel = `Page ${index - range.start + 1} of ${range.count}`;
     applyStyle(doc, style);
     const pageWidth = doc.widthOfString(pageLabel);

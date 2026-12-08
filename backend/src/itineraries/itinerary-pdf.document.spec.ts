@@ -1,4 +1,4 @@
-import { pdfPageCount, pdfText } from '../../test/helpers/pdf-text';
+import { pdfPageCount, pdfPageFills, pdfText } from '../../test/helpers/pdf-text';
 import { BudgetSummaryDto } from './dto/budget-summary.dto';
 import { ItineraryDayDto } from './dto/itinerary-day.dto';
 import {
@@ -299,6 +299,26 @@ describe('itinerary PDF document (ITN-28)', () => {
       );
       expect(pdfPageCount(buffer)).toBeGreaterThan(1);
       expect(pdfText(buffer).split('\n').filter((line) => line === 'ACTIVITY').length).toBe(pdfPageCount(buffer));
+    });
+
+    it('renders the dark theme: the dark background on every page of a long itinerary, the same text', async () => {
+      const long = data({
+        days: Array.from({ length: 12 }, (_, i) => ({
+          dayNumber: i + 1,
+          date: '2026-12-20',
+          cityName: 'Cairo',
+          notes: 'Notes for the day',
+          activities: [{ name: `Activity ${i + 1}`, description: 'Details', time: '09:00', cost: '10.00 USD' }],
+          otherCosts: [],
+          costs: ['10.00 USD'],
+        })),
+      });
+      const dark = await renderPdf(long, 'dark');
+      const pages = pdfPageCount(dark);
+      expect(pages).toBeGreaterThan(1);
+      expect(pdfPageFills(dark)).toEqual(Array.from({ length: pages }, () => '#171614'));
+      expect(pdfPageFills(await renderPdf(long))).toEqual([]);
+      expect(pdfText(dark)).toEqual(pdfText(await renderPdf(long, 'light')));
     });
 
     it('says so when there are no days and no costs yet, and leaves out the author line', async () => {

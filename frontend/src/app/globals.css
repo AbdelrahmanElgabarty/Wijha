@@ -2183,6 +2183,25 @@ textarea.field-input {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* A secondary action that reads as a link but keeps the button's touch target (e.g. "Printable version (light)"). */
+.btn-link {
+  border-color: transparent;
+  color: var(--primary-text);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.btn-link:hover:not(:disabled) {
+  background: transparent;
+  text-decoration-thickness: 2px;
+}
+/* A PDF download button with its printable link next to it; they wrap onto two lines on a narrow screen. */
+.pdf-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
 .btn-quiet-danger {
   color: var(--danger-text);
 }
