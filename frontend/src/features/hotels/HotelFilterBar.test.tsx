@@ -17,7 +17,7 @@ describe('HotelFilterBar (HTL-12)', () => {
 
     fireEvent.change(screen.getByLabelText('Minimum price per night'), { target: { value: '50' } });
     fireEvent.change(screen.getByLabelText('Maximum price per night'), { target: { value: '200.50' } });
-    fireEvent.change(screen.getByLabelText('Minimum rating'), { target: { value: '4.5' } });
+    fireEvent.change(screen.getByLabelText('Minimum guest rating'), { target: { value: '4.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
 
     expect(onApply).toHaveBeenCalledWith({ minPrice: '50', maxPrice: '200.50', minRating: '4.5' });

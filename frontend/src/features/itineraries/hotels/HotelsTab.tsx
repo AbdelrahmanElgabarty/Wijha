@@ -96,7 +96,7 @@ interface SaveControls {
   remove: (item: SavedItem) => Promise<unknown>;
 }
 
-function HotelCard({ hotel, stay, controls }: { hotel: HotelSearchItem; stay: { checkIn: string; checkOut: string }; controls: SaveControls }) {
+function HotelCard({ hotel, stay, rooms, controls }: { hotel: HotelSearchItem; stay: { checkIn: string; checkOut: string }; rooms: number; controls: SaveControls }) {
   const titleId = `itinerary-hotel-${hotel.id}`;
   return (
     <article className="card" aria-labelledby={titleId}>
@@ -108,9 +108,16 @@ function HotelCard({ hotel, stay, controls }: { hotel: HotelSearchItem; stay: { 
       <p className={styles.meta}>
         {hotel.cityName}, {hotel.countryName} · {hotel.starRating} out of 5 stars
       </p>
-      <p>{plural(hotel.freeRooms, 'room')} free for these dates</p>
+      {hotel.enoughRooms !== false ? (
+        <p>{plural(hotel.freeRooms, 'room')} free for these dates</p>
+      ) : (
+        <p className={styles.short}>
+          Only {plural(hotel.freeRooms, 'room')} free for these dates (you asked for {rooms}).
+        </p>
+      )}
       <p className={styles.price}>
-        Total for {plural(hotel.nights, 'night')}: <strong>{formatMoney(hotel.cheapestTotalCents, hotel.currency)}</strong>
+        Total for {plural(hotel.nights, 'night')}
+        {hotel.enoughRooms === false ? ', cheapest single room' : ''}: <strong>{formatMoney(hotel.cheapestTotalCents, hotel.currency)}</strong>
       </p>
       <SaveToggle
         subject={hotel.name}
@@ -153,7 +160,7 @@ function HotelList({ id, search, stay, controls }: HotelListProps) {
       </p>
       <div className="grid-cards">
         {list.items.map((hotel) => (
-          <HotelCard key={hotel.id} hotel={hotel} stay={stay} controls={controls} />
+          <HotelCard key={hotel.id} hotel={hotel} stay={stay} rooms={search.rooms} controls={controls} />
         ))}
       </div>
       {list.data.totalPages > 1 ? <Pagination {...list.data} onPageChange={list.setPage} /> : null}

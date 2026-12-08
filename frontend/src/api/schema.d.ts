@@ -3068,10 +3068,15 @@ export interface components {
              * @example 3
              */
             freeRooms: number;
+            /**
+             * @description False when fewer rooms are free for the whole stay than the search asked for. The hotel is still listed (after all hotels that fit), so the page can say "only N rooms free"; cheapestTotalCents is then the cheapest single free room for the stay.
+             * @example true
+             */
+            enoughRooms: boolean;
             /** @example 3 */
             nights: number;
             /**
-             * @description Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. A "from" price, not a booking.
+             * @description Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A "from" price, not a booking.
              * @example 48000
              */
             cheapestTotalCents: number;

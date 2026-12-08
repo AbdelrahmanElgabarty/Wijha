@@ -16,10 +16,16 @@
 | `page`, `limit` | Shared pagination (default 1 / 10, max 50). A page past the end is `items: []`. |
 
 Returns `{ items, page, limit, total, totalPages }`. Each item: `id, name, cityId, cityName, countryCode, countryName,
-starRating, freeRooms, nights, cheapestTotalCents, currency`. Sorted by `cheapestTotalCents`, then name, then id.
-A hotel is returned if it is ACTIVE and at least `rooms` rooms are free for the whole stay and **some choice of exactly
-`rooms` of them** sleeps `guests` people together. `cheapestTotalCents` = nights x the cheapest such choice (a "from"
-price). It is a feasibility check only: nothing is held or booked (HTL-16/18 re-check).
+starRating, freeRooms, enoughRooms, nights, cheapestTotalCents, currency`. Sorted by `cheapestTotalCents`, then name,
+then id. A hotel is returned if it is ACTIVE and at least `rooms` rooms are free for the whole stay and **some choice of
+exactly `rooms` of them** sleeps `guests` people together. `cheapestTotalCents` = nights x the cheapest such choice (a
+"from" price). It is a feasibility check only: nothing is held or booked (HTL-16/18 re-check).
+
+**Fewer free rooms than asked (spec change, agreed 2026-12-08).** A hotel that has at least one room free for the whole
+stay, but fewer than `rooms`, is listed too, with `enoughRooms: false`. Its `cheapestTotalCents` is nights x its
+cheapest single free room, and the price filters use that single-room price. These hotels always come after every
+hotel with `enoughRooms: true`, whatever `sort` and `order` say. The page shows "only N rooms free". A hotel with
+enough free rooms that cannot sleep `guests` stays hidden, and a hotel with no free room is never listed.
 
 ## Price and rating filters, sorting (HTL-12)
 

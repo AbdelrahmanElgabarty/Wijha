@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(query),
 }));
 
-const hotel = { id: 'h1', name: 'Nile View', cityName: 'Cairo', countryName: 'Egypt', starRating: 4, freeRooms: 3, nights: 2, cheapestTotalCents: 25000, currency: 'EGP' };
+const hotel = { id: 'h1', name: 'Nile View', cityName: 'Cairo', countryName: 'Egypt', starRating: 4, freeRooms: 3, enoughRooms: true, nights: 2, cheapestTotalCents: 25000, currency: 'EGP' };
 const fetchMock = vi.fn();
 let trip: ReturnType<typeof tripWith>;
 let hotels: () => Response;
@@ -100,6 +100,15 @@ describe('HotelsTab (ITN-25)', () => {
     expect(card).toHaveTextContent('250.00');
     expect(card).toHaveTextContent('Total for 2 nights');
     expect(searches()[0]).toBe('/api/itineraries/a1/hotels?fromDayNumber=1&guests=2&rooms=1&page=1&limit=10');
+  });
+
+  it('says when a hotel has fewer free rooms than asked', async () => {
+    query = 'group=1&guests=4&rooms=2';
+    hotels = () => json(page([{ ...hotel, freeRooms: 1, enoughRooms: false }]));
+    mount();
+    const card = await screen.findByRole('article', { name: 'Nile View' });
+    expect(card).toHaveTextContent('Only 1 room free for these dates (you asked for 2).');
+    expect(card).toHaveTextContent('Total for 2 nights, cheapest single room');
   });
 
   it('links each hotel to its page with the dates of the stay, so it can be booked', async () => {

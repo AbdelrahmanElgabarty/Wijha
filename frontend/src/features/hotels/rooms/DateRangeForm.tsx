@@ -10,6 +10,7 @@ import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
+import { addDaysUtc, todayUtc } from '../hotelDetails';
 import { dateRangeSchema, type DateRangeValues } from './roomFormRules';
 import styles from './rooms.module.css';
 
@@ -32,6 +33,9 @@ export function DateRangeForm({ submitLabel, startLabel, endLabel, endHint, conf
     defaultValues: defaultValues ?? { startDate: '', endDate: '' },
   });
   const [banner, setBanner] = useState<FriendlyError | null>(null);
+  // The pickers start at today (UTC, like the backend): a range must have at least one night left (#318).
+  // A saved range that began earlier keeps its start date; `min` only limits what the picker offers.
+  const today = todayUtc();
 
   const submit = handleSubmit(async (values) => {
     setBanner(null);
@@ -54,8 +58,8 @@ export function DateRangeForm({ submitLabel, startLabel, endLabel, endHint, conf
     <form className={styles.rangeForm} noValidate onSubmit={(event) => void submit(event)}>
       {banner ? <Alert variant="error" hint={banner.hint}>{banner.message}</Alert> : null}
       <div className={styles.rangeFields}>
-        <TextField label={startLabel} type="date" required error={errors.startDate?.message} {...register('startDate')} />
-        <TextField label={endLabel} type="date" required hint={endHint} error={errors.endDate?.message} {...register('endDate')} />
+        <TextField label={startLabel} type="date" required min={today} error={errors.startDate?.message} {...register('startDate')} />
+        <TextField label={endLabel} type="date" required min={addDaysUtc(today, 1)} hint={endHint} error={errors.endDate?.message} {...register('endDate')} />
       </div>
       <FormActions primaryLabel={submitLabel} submitting={isSubmitting} submittingLabel="Saving dates" onCancel={onCancel} />
     </form>

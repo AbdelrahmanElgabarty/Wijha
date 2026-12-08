@@ -32,6 +32,7 @@ const hotel = {
   countryName: 'Egypt',
   starRating: 4,
   freeRooms: 2,
+  enoughRooms: true,
   nights: 3,
   cheapestTotalCents: 48000,
   currency: 'USD',
@@ -108,7 +109,7 @@ describe('HotelSearch page wiring (HTL-11 / HTL-12)', () => {
     await screen.findByRole('heading', { name: 'Nile View Hotel' });
 
     fireEvent.change(screen.getByLabelText('Minimum price per night'), { target: { value: '50' } });
-    fireEvent.change(screen.getByLabelText('Minimum rating'), { target: { value: '4.5' } });
+    fireEvent.change(screen.getByLabelText('Minimum guest rating'), { target: { value: '4.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
 
     expect(nav.replace).toHaveBeenCalledWith(

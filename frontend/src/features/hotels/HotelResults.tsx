@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { withQuery } from '@/api/types';
 import { usePaginated } from '@/api/usePaginated';
 import type { HotelSearchFilters, HotelSearchItem } from '@/api/hotels';
 import { Alert } from '@/components/Alert';
@@ -26,16 +28,32 @@ function stars(rating: number): string {
   return '★'.repeat(filled) + '☆'.repeat(5 - filled);
 }
 
-function HotelCard({ hotel, guests }: { hotel: HotelSearchItem; guests: number }) {
+interface HotelCardProps {
+  hotel: HotelSearchItem;
+  guests: number;
+  /** How many rooms the search asked for. */
+  rooms: number;
+  /** The stay dates of the search, carried to the hotel page so it opens with the same dates. */
+  stay: { checkIn?: string; checkOut?: string };
+}
+
+/** The hotel's own page (HTL-02), with the searched dates so its rooms are already filtered. */
+export function hotelPageHref(id: string, stay: { checkIn?: string; checkOut?: string }): string {
+  return withQuery(`/hotels/${encodeURIComponent(id)}`, { checkIn: stay.checkIn || undefined, checkOut: stay.checkOut || undefined });
+}
+
+function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
   const perNight = hotel.nights > 0 ? Math.round(hotel.cheapestTotalCents / hotel.nights) : hotel.cheapestTotalCents;
   const titleId = `hotel-${hotel.id}`;
+  const href = hotelPageHref(hotel.id, stay);
+  const short = hotel.enoughRooms === false;
 
   return (
     <article className={`card ${styles.hotelCard}`} aria-labelledby={titleId}>
       <div className={styles.hotelHeading}>
         <div>
           <h3 id={titleId} className={styles.hotelName}>
-            {hotel.name}
+            <Link href={href}>{hotel.name}</Link>
           </h3>
           <p className={styles.hotelPlace}>
             {hotel.cityName}, {hotel.countryName}
@@ -46,13 +64,19 @@ function HotelCard({ hotel, guests }: { hotel: HotelSearchItem; guests: number }
         </p>
       </div>
 
-      <p className={styles.freeRooms}>
-        {hotel.freeRooms} {plural(hotel.freeRooms, 'room')} free for these dates
-      </p>
+      {short ? (
+        <p className={styles.freeRoomsShort}>
+          Only {hotel.freeRooms} {plural(hotel.freeRooms, 'room')} free for these dates (you asked for {rooms}).
+        </p>
+      ) : (
+        <p className={styles.freeRooms}>
+          {hotel.freeRooms} {plural(hotel.freeRooms, 'room')} free for these dates
+        </p>
+      )}
 
       <dl className={styles.prices}>
         <div>
-          <dt>Per night</dt>
+          <dt>{short ? 'Per night, one room' : 'Per night'}</dt>
           <dd className={styles.priceNight}>{formatMoney(perNight, hotel.currency)}</dd>
         </div>
         <div>
@@ -64,7 +88,15 @@ function HotelCard({ hotel, guests }: { hotel: HotelSearchItem; guests: number }
       </dl>
 
       <p className={styles.priceNote}>
-        Cheapest option for {guests} {plural(guests, 'guest')} in the rooms you asked for.
+        {short
+          ? 'Price of the cheapest free room. Book fewer rooms here, or try other dates.'
+          : `Cheapest option for ${guests} ${plural(guests, 'guest')} in the rooms you asked for.`}
+      </p>
+
+      <p className={styles.hotelLinkRow}>
+        <Link className="btn btn-secondary" href={href} aria-label={`View ${hotel.name} and its rooms`}>
+          View hotel and rooms
+        </Link>
       </p>
     </article>
   );
@@ -154,7 +186,13 @@ export function HotelResults({ filters }: HotelResultsProps) {
 
       <div className={styles.resultsGrid}>
         {items.map((hotel) => (
-          <HotelCard key={hotel.id} hotel={hotel} guests={filters.guests} />
+          <HotelCard
+            key={hotel.id}
+            hotel={hotel}
+            guests={filters.guests}
+            rooms={rooms}
+            stay={{ checkIn: filters.checkIn, checkOut: filters.checkOut }}
+          />
         ))}
       </div>
 
