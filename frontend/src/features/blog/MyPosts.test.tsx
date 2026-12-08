@@ -7,6 +7,7 @@ import { apiError, draftPost, json, mountWithProviders, page } from './testing';
 
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'u1', role: 'USER' }, loading: false }) }));
 
 const fetchMock = vi.fn();
 beforeEach(() => {

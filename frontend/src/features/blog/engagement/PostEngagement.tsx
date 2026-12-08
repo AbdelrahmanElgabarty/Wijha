@@ -2,6 +2,7 @@
 
 import type { PostDetail } from '@/api/blog';
 import { useAuth } from '@/components/AuthProvider';
+import { DeleteOwnPost } from '../delete/DeleteOwnPost';
 import { LikeButton } from './LikeButton';
 import { PostComments } from './PostComments';
 import { ReportButton } from './ReportButton';
@@ -18,7 +19,8 @@ export function PostEngagement({ post }: { post: PostDetail }) {
     <>
       <div className={styles.engagement}>
         <LikeButton postId={post.id} initialCount={post.likeCount} />
-        {isAuthor ? null : <ReportButton targetType="POST" targetId={post.id} label="Report post" />}
+        {/* BLG-04: only the author sees Delete; the backend also refuses anyone else (404). */}
+        {isAuthor ? <DeleteOwnPost post={post} /> : <ReportButton targetType="POST" targetId={post.id} label="Report post" />}
       </div>
       <PostComments post={post} />
     </>

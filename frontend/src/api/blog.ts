@@ -109,6 +109,11 @@ export function updatePost(id: string, body: UpdatePostBody): Promise<Post> {
   return api<Post>(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 }
 
+/** BLG-04: deletes my own post with its comments, likes and images. Someone else's post is a 404. */
+export function deletePost(id: string): Promise<void> {
+  return api<void>(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 /** BLG-13 (bonus): the itinerary shown on a published post, while it is public. */
 export type PostItinerary = NonNullable<PostDetail['itinerary']>;
 

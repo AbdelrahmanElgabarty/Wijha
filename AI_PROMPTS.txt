@@ -6577,6 +6577,15 @@ Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after
 ================================================
 Date: 2026-12-08
 Student: Yusuf Eser
+Tool: Claude Code (Opus 5.5)
+Related Requirement: BLG-04 (live-site test, checklist step H1)
+
+Prompt:
+A blog post cannot be deleted from the UI. Let the author delete their own post from /blog/mine and from their own post page, behind the shared destructive confirm dialog; after deleting show a toast and make the post disappear from /blog/mine, /blog, its tag pages and the author page, with its old URL showing "Post not found". Nobody else may see the action. Use the existing DELETE /api/posts/{id}. Test the dialog, cancel, success and a failure with Retry.
+
+How the output was used:
+Added deletePost() for the existing DELETE /api/posts/:id (no backend change). useDeletePost asks with useConfirm (destructive), deletes, shows "Post deleted." and calls a refreshPostPages server action that revalidates the cached (ISR) /blog/:id and /authors/:id pages at once; /blog and tag pages are rendered per request. A failure shows an error Alert with Try again, which retries the same post without asking again. My posts has a Delete button per row and re-reads the list afterwards; the post page shows "Delete post" to the author only (in place of Report) and goes to My posts afterwards.
+Verification: frontend vitest 1574/1576 (7 new tests; the 2 failures are the known api.test.ts Blob.text() ones under Node 26 jsdom, not related), tsc --noEmit and eslint clean. No backend change. Not checked in a browser.
 Tool: Claude Code (Claude Opus 5.5)
 Related Requirement: BLG-13 (SCRUM-200, M2 bonus: attach an itinerary to a post)
 
