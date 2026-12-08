@@ -3033,7 +3033,7 @@
             "description": "Password replaced."
           },
           "400": {
-            "description": "Field-level errors: newPassword breaks the rules (token not consumed), or token is invalid, expired, already used or replaced (one message for all of them).",
+            "description": "Field-level errors: newPassword breaks the rules or is one of the last 5 passwords (token not consumed), or token is invalid, expired, already used or replaced (one message for all of them).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3348,7 +3348,7 @@
             "description": "Ordinary change: current session stays valid. Forced replacement: temporary state cleared, all tokens invalidated, cookies cleared; log in again with the new password."
           },
           "400": {
-            "description": "Field-level errors: new password breaks the rules, or currentPassword is incorrect",
+            "description": "Field-level errors: new password breaks the rules or is one of the last 5 passwords, or currentPassword is incorrect",
             "content": {
               "application/json": {
                 "schema": {

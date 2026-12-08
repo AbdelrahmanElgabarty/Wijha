@@ -6639,3 +6639,13 @@ Ahmed sees no Budget tab on an itinerary on the live site as a traveller: reprod
 How the output was used:
 The Budget tab could not be reproduced: on a production build against a local backend, all five tabs showed on every tab page at both widths, and the code has no role or owner filter. That was reported with likely explanations (the public /explore view has no tabs; on a phone Budget wrapped onto its own row). The tabs are now one row of real tabs (underlined current tab, scrolling sideways if needed). The Days tab has a short explanation, an "Add your first day" form at the top when empty, an "Add a day" button near the top that focuses the add form, "Edit city and notes" and "Delete day" labels, and a primary "Add activity" button.
 Verification: frontend vitest 1573/1573 (new tests for the empty state, the intro, the top button, the button labels and the tabs on every section), tsc and eslint clean. Checked in a browser on next build + next start at 375 px: all five tabs fit on one row, the button focuses the city field.
+================================================
+Date: 2026-12-08
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC-08, ACC-07 (live test fix plan row 25, Ahmed's decision 2026-12-08)
+Prompt:
+Block reusing any of the last 5 passwords by storing the last 5 hashes, even though the spec does not ask for it. Apply it to change password and to the email reset.
+How the output was used:
+The user document gets a hidden passwordHistory (select: false) with at most 4 earlier bcrypt hashes; the current hash is the fifth. Change password, the email reset and the admin temporary-password reset push the replaced hash with $push/$slice in the same compare-and-set update. An admin-issued temporary password is never added. Change password and reset compare the new password with those hashes and answer a 400 on newPassword ("new password must not be one of your last 5 passwords"); the reset checks before the token is used, so the same link still works. Swagger 400 descriptions updated, snapshot regenerated. The frontend forms already show the field error.
+Verification: new e2e tests (earlier password rejected, the 6th one back allowed again with 4 stored hashes, history never in a response, reset rejects the current and an earlier password without consuming the token, the forced change after an admin reset cannot restore the original password and the temporary one is not stored); the three suites 85/85. Backend tsc and eslint clean, frontend tsc clean. Full suites: see the PR.

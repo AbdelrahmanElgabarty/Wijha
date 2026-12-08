@@ -75,7 +75,7 @@ export class AuthController {
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
     description:
-      'Field-level errors: newPassword breaks the rules (token not consumed), or token is invalid, expired, already used or replaced (one message for all of them).',
+      'Field-level errors: newPassword breaks the rules or is one of the last 5 passwords (token not consumed), or token is invalid, expired, already used or replaced (one message for all of them).',
   })
   @ApiResponse({ status: 429, type: ErrorResponseDto, description: 'More than 10 requests from this IP in 15 minutes. Retry-After header gives the seconds to wait.' })
   async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
@@ -198,7 +198,7 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Ordinary change: current session stays valid. Forced replacement: temporary state cleared, all tokens invalidated, cookies cleared; log in again with the new password.' })
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
-    description: 'Field-level errors: new password breaks the rules, or currentPassword is incorrect',
+    description: 'Field-level errors: new password breaks the rules or is one of the last 5 passwords, or currentPassword is incorrect',
   })
   @ApiUnauthorizedResponse({ type: ErrorResponseDto, description: 'Not logged in, token invalid or expired, or account no longer active' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'The password was changed by another request at the same moment' })

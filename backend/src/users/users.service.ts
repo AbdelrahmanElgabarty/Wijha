@@ -37,6 +37,14 @@ export class UsersService {
     }
   }
 
+  /** ACC-08: how many recent passwords may not be reused, the current one included. */
+  static readonly PASSWORD_HISTORY_SIZE = 5;
+
+  /** Update fragment that remembers `oldHash` and keeps only the newest PASSWORD_HISTORY_SIZE - 1 entries. */
+  static rememberPasswordHash(oldHash: string): UpdateQuery<UserDocument> {
+    return { $push: { passwordHistory: { $each: [oldHash], $slice: -(UsersService.PASSWORD_HISTORY_SIZE - 1) } } };
+  }
+
   /** Look up by email (case-insensitive: emails are stored lowercase). Pass `withPassword` only for login. */
   findByEmail(email: string, withPassword = false): Promise<UserDocument | null> {
     const query = this.userModel.findOne({ email: email.trim().toLowerCase() });
@@ -49,7 +57,10 @@ export class UsersService {
 
   /** Like findById, but also loads the password hash. Only for flows that must verify the current password. */
   findByIdWithPassword(id: string): Promise<UserDocument | null> {
-    return this.userModel.findById(id).select('+passwordHash +temporaryPasswordExpiresAt +temporaryPasswordConsumed').exec();
+    return this.userModel
+      .findById(id)
+      .select('+passwordHash +passwordHistory +temporaryPasswordExpiresAt +temporaryPasswordConsumed')
+      .exec();
   }
 
   /**
@@ -65,7 +76,7 @@ export class UsersService {
         mustChangePassword: { $ne: true },
         tokenVersion: version === 0 ? { $in: [0, null] } : version,
       },
-      { $set: { passwordHash: newHash } },
+      { $set: { passwordHash: newHash }, ...UsersService.rememberPasswordHash(expectedHash) },
     );
     return result.modifiedCount === 1;
   }
@@ -109,11 +120,13 @@ export class UsersService {
   /**
    * ACC-07 (email reset): compare-and-set on the old hash, ACTIVE only. Replaces the hash, bumps tokenVersion (every
    * access and refresh token dies), and clears the forced-change/temporary-password state and the login lockout.
+   * The old hash joins the password history unless it was an admin-issued temporary password (`oldWasTemporary`).
    */
-  async completeEmailPasswordReset(id: string, expectedHash: string, newHash: string): Promise<boolean> {
+  async completeEmailPasswordReset(id: string, expectedHash: string, newHash: string, oldWasTemporary = false): Promise<boolean> {
     const result = await this.writeCredentials(
       { _id: id, passwordHash: expectedHash, status: AccountStatus.ACTIVE },
       {
+        ...(oldWasTemporary ? {} : UsersService.rememberPasswordHash(expectedHash)),
         $set: { passwordHash: newHash, mustChangePassword: false, failedAttempts: 0 },
         $inc: { tokenVersion: 1 },
         $unset: { lockedUntil: 1, temporaryPasswordExpiresAt: 1, temporaryPasswordConsumed: 1 },
