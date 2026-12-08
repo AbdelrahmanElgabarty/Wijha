@@ -7,6 +7,7 @@ import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { toFriendlyError } from '@/lib/apiError';
 import { FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
 import { useAuth } from './AuthProvider';
+import { ThemeSwitch } from './ThemeSwitch';
 import { useToast } from './ToastProvider';
 
 const NAV_ID = 'primary-nav';
@@ -81,16 +82,19 @@ export function Header() {
         <Link className="site-name" href="/">
           Travel Planning and Booking Platform
         </Link>
-        <button
-          ref={button}
-          type="button"
-          className="btn btn-sm site-menu-button"
-          aria-expanded={open}
-          aria-controls={NAV_ID}
-          onClick={() => setOpenOn(open ? null : pathname)}
-        >
-          Menu
-        </button>
+        <div className="site-header-tools">
+          <ThemeSwitch />
+          <button
+            ref={button}
+            type="button"
+            className="btn btn-sm site-menu-button"
+            aria-expanded={open}
+            aria-controls={NAV_ID}
+            onClick={() => setOpenOn(open ? null : pathname)}
+          >
+            Menu
+          </button>
+        </div>
         <nav id={NAV_ID} aria-label="Primary" className={open ? 'site-nav site-nav-open' : 'site-nav'}>
           {mainLinks.length > 0 ? <ul className="site-nav-list">{renderLinks(mainLinks)}</ul> : null}
           {loading ? null : (

@@ -932,6 +932,11 @@ a.btn {
   color: inherit;
   text-decoration: none;
 }
+.site-header-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
 .site-name:focus-visible,
 .site-nav-link:focus-visible {
   outline: var(--focus-ring);
@@ -996,6 +1001,10 @@ a.btn {
 @media (min-width: 40rem) {
   .site-menu-button {
     display: none;
+  }
+  /* Row 29: the theme switch sits after the navigation on wide screens. */
+  .site-header-tools {
+    order: 3;
   }
   .site-nav,
   .site-nav-open {
