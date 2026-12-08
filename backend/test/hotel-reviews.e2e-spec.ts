@@ -248,8 +248,9 @@ describe('HTL-24 public hotel reviews (e2e, real MongoDB)', () => {
     });
   });
 
-  it('returns a 404 for malformed, missing, or inactive hotels', async () => {
-    for (const id of ['not-an-id', new Types.ObjectId(), inactiveHotelId]) {
+  it('returns a 404 for missing or inactive hotels and a 400 for a malformed id', async () => {
+    await reviews('not-an-id').expect(400);
+    for (const id of [new Types.ObjectId(), inactiveHotelId]) {
       const response = await reviews(id).expect(404);
       expect(response.body).toMatchObject({
         statusCode: 404,

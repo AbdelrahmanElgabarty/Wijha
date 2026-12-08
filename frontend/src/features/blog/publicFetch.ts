@@ -6,12 +6,12 @@ import { toApiError } from '@/lib/api';
  * Never use it for data that depends on who is logged in.
  *
  * - 2xx: the data
- * - 404: `null`, so the page can call `notFound()`
+ * - 404, or 400 for an id that is not an id at all: `null`, so the page can call `notFound()`
  * - anything else: throws an `ApiError` (shown by the nearest error.tsx)
  */
 export async function publicGet<T>(path: string, revalidate: number): Promise<T | null> {
   const response = await fetch(backendUrl(path), { headers: { Accept: 'application/json' }, next: { revalidate } });
-  if (response.status === 404) return null;
+  if (response.status === 404 || response.status === 400) return null;
   if (!response.ok) throw await toApiError(response);
   return (await response.json()) as T;
 }

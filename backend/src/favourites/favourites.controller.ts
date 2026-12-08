@@ -18,6 +18,7 @@ import {
   ErrorResponseDto,
   PaginatedResponse,
   PaginationDto,
+  ParseObjectIdPipe,
 } from '../common';
 import { AddFavouriteDto } from './dto/add-favourite.dto';
 import { FavouriteDto } from './dto/favourite-response.dto';
@@ -62,8 +63,8 @@ export class FavouritesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remove one of my favourites - BON-02' })
   @ApiNoContentResponse({ description: 'Removed' })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: "Unknown or malformed id, or someone else's favourite" })
-  remove(@Param('id') id: string, @CurrentUser() actor: AuthenticatedUser): Promise<void> {
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: "Unknown id, or someone else's favourite" })
+  remove(@Param('id', ParseObjectIdPipe) id: string, @CurrentUser() actor: AuthenticatedUser): Promise<void> {
     return this.favourites.remove(id, actor);
   }
 }

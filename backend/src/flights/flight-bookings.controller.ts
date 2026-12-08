@@ -27,10 +27,11 @@ import {
 } from '@nestjs/swagger';
 import { Response } from 'express';
 import {
+  ApiPaginatedResponse,
   AuthenticatedUser,
   CurrentUser,
   ErrorResponseDto,
-  ApiPaginatedResponse,
+  ParseObjectIdPipe,
   Role,
   Roles,
 } from '../common';
@@ -128,7 +129,7 @@ export class FlightBookingsController {
   })
   async eTicket(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
     const file = await this.bookings.getETicket(user, id);
@@ -167,7 +168,7 @@ export class FlightBookingsController {
     description:
       'The booking changed status while it was being read; read it again',
   })
-  getSummary(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string) {
+  getSummary(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseObjectIdPipe) id: string) {
     return this.bookings.getSummary(user, id);
   }
 
@@ -208,7 +209,7 @@ export class FlightBookingsController {
   })
   changeFlight(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: ChangeFlightBookingDto,
   ) {
     return this.bookings.changeFlight(user, id, dto);
@@ -240,7 +241,7 @@ export class FlightBookingsController {
   })
   seatMap(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Query() query: SeatMapQueryDto,
   ): Promise<SeatMapResponseDto> {
     return this.seats.getSeatMap(user, id, query);
@@ -275,7 +276,7 @@ export class FlightBookingsController {
   })
   selectSeat(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: SelectSeatDto,
   ): Promise<SelectSeatResponseDto> {
     return this.seats.selectSeat(user, id, dto);
@@ -321,7 +322,7 @@ export class FlightBookingsController {
   })
   cancel(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: CancelFlightBookingDto,
   ) {
     return this.bookings.cancel(user, id, dto);

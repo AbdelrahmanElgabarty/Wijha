@@ -54,6 +54,18 @@ describe('/flights/[id] (FLT-17)', () => {
     expect(mocks.notFound).toHaveBeenCalledOnce();
   });
 
+  it('uses the not-found route too when the address is not a valid id (400)', async () => {
+    mocks.serverApi.mockRejectedValue(new ApiError(400, 'Validation failed'));
+
+    await expect(
+      FlightDetailsPage({
+        params: Promise.resolve({ id: 'not-an-id' }),
+        searchParams: Promise.resolve({}),
+      }),
+    ).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(mocks.notFound).toHaveBeenCalledOnce();
+  });
+
   it('falls back to client loading when the server has no session, so a guest can still see the flight', async () => {
     mocks.serverApi.mockResolvedValue({ ok: false, reason: 'unauthorized' });
 

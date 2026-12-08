@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiBadRequestResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { ErrorResponseDto, Public } from '../common';
+import { ErrorResponseDto, ParseObjectIdPipe, Public } from '../common';
 import { FreeRoomsQueryDto } from './dto/free-rooms-query.dto';
 import { FreeRoomsPageDto } from './dto/free-rooms-response.dto';
 import { HotelFreeRoomsService } from './hotel-free-rooms.service';
@@ -25,7 +25,7 @@ export class HotelFreeRoomsController {
     description: 'Invalid query: missing or impossible date, checkOut not after checkIn, checkIn in the past, bad page/limit (field-level details)',
   })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'The hotel does not exist or is not active' })
-  list(@Param('id') id: string, @Query() query: FreeRoomsQueryDto): Promise<FreeRoomsPageDto> {
+  list(@Param('id', ParseObjectIdPipe) id: string, @Query() query: FreeRoomsQueryDto): Promise<FreeRoomsPageDto> {
     return this.freeRooms.listFreeRooms(id, query);
   }
 }

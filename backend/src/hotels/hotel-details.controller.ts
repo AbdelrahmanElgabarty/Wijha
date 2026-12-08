@@ -10,6 +10,7 @@ import {
 import {
   ErrorResponseDto,
   PaginationDto,
+  ParseObjectIdPipe,
   Public,
 } from '../common';
 import { HotelDetailsQueryDto } from './dto/hotel-details-query.dto';
@@ -43,10 +44,10 @@ export class HotelDetailsController {
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
-    description: 'The hotel does not exist (or the id is malformed) or is not active.',
+    description: 'The hotel does not exist or is not active.',
   })
   getReviews(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Query() pagination: PaginationDto,
   ): Promise<HotelReviewsResponseDto> {
     return this.details.getReviews(id, pagination);
@@ -66,8 +67,8 @@ export class HotelDetailsController {
     description:
       'Invalid query: only one of checkIn/checkOut, impossible date, checkOut not after checkIn, checkIn in the past, bad page/limit, unknown query field (field-level details)',
   })
-  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'The hotel does not exist (or the id is malformed) or is not active' })
-  get(@Param('id') id: string, @Query() query: HotelDetailsQueryDto): Promise<HotelDetailsResponseDto> {
+  @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'The hotel does not exist or is not active' })
+  get(@Param('id', ParseObjectIdPipe) id: string, @Query() query: HotelDetailsQueryDto): Promise<HotelDetailsResponseDto> {
     return this.details.getDetails(id, query);
   }
 }

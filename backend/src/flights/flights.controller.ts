@@ -28,6 +28,7 @@ import {
   AuthenticatedUser,
   CurrentUser,
   ErrorResponseDto,
+  ParseObjectIdPipe,
   Public,
   Role,
   Roles,
@@ -73,7 +74,7 @@ export class FlightsController {
     type: ErrorResponseDto,
     description: 'Flight not found or its airline is inactive',
   })
-  getDetails(@Param('id') id: string) {
+  getDetails(@Param('id', ParseObjectIdPipe) id: string) {
     return this.flights.getDetails(id);
   }
 

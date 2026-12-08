@@ -291,11 +291,11 @@ describe('Flight seat selection (FLT-28) over HTTP (e2e)', () => {
     expect(await stored(id)).toHaveLength(1);
   });
 
-  it('only the owner: another traveler and an unknown or malformed id are 404, guest 401, other roles 403', async () => {
+  it('only the owner: another traveler and an unknown id are 404, a malformed id 400, guest 401, other roles 403', async () => {
     const id = await booking(idA);
     await pick(id, { seat: '1A' }, userB).expect(404);
     await pick(new Types.ObjectId().toString(), { seat: '1A' }).expect(404);
-    await pick('not-an-id', { seat: '1A' }).expect(404);
+    await pick('not-an-id', { seat: '1A' }).expect(400);
     await http()
       .patch(`/api/flight-bookings/${id}/seat`)
       .send({ seat: '1A' })
@@ -468,7 +468,7 @@ describe('Flight seat selection (FLT-28) over HTTP (e2e)', () => {
       await map(id, userB).expect(404);
       await http().get(`/api/flight-bookings/${id}/seat-map`).expect(401);
       await map(id, moderator).expect(403);
-      await map('not-an-id').expect(404);
+      await map('not-an-id').expect(400);
       const pending = await booking(idA, {
         status: BookingStatus.PENDING_PAYMENT,
       });

@@ -315,7 +315,7 @@ export interface paths {
         };
         /**
          * Open one of my own posts to edit it, drafts and hidden posts included (BLG-04)
-         * @description Author only. Returns the full post (title, body, tags, images, status). Someone else's post, an unknown or a malformed id gives 404.
+         * @description Author only. Returns the full post (title, body, tags, images, status). Someone else's post or an unknown id gives 404; an id that is not 24 hexadecimal characters gives 400.
          */
         get: operations["BlogController_findMine"];
         put?: never;
@@ -7213,7 +7213,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, or a post of another user */
+            /** @description Unknown id, or a post of another user */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7255,7 +7255,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, a draft, or a hidden post the caller may not see */
+            /** @description Unknown id, a draft, or a hidden post the caller may not see */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7321,7 +7321,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, or someone else's post */
+            /** @description Unknown id, or someone else's post */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7373,7 +7373,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, or someone else's post */
+            /** @description Unknown id, or someone else's post */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7807,7 +7807,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, post is a draft, hidden or deleted, or a hidden comment the caller may not see */
+            /** @description Unknown id, post is a draft, hidden or deleted, or a hidden comment the caller may not see */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7869,7 +7869,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, post is a draft, hidden or deleted, or a hidden comment the caller may not see */
+            /** @description Unknown id, post is a draft, hidden or deleted, or a hidden comment the caller may not see */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8071,7 +8071,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed post id, someone else's post, or an itinerary that does not exist or is not mine */
+            /** @description Unknown post id, someone else's post, or an itinerary that does not exist or is not mine */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8113,7 +8113,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, or the account is deactivated */
+            /** @description Unknown id, or the account is deactivated (an id that is not 24 hexadecimal characters answers 400) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8606,7 +8606,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description The hotel does not exist (or the id is malformed) or is not active. */
+            /** @description The hotel does not exist or is not active. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -8653,7 +8653,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description The hotel does not exist (or the id is malformed) or is not active */
+            /** @description The hotel does not exist or is not active */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -15273,7 +15273,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description Unknown or malformed id, or someone else's favourite */
+            /** @description Unknown id, or someone else's favourite */
             404: {
                 headers: {
                     [name: string]: unknown;

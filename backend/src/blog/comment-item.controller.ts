@@ -19,7 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { AuthenticatedUser, CurrentUser, ErrorResponseDto } from '../common';
+import { AuthenticatedUser, CurrentUser, ErrorResponseDto, ParseObjectIdPipe } from '../common';
 import { CommentsService } from './comments.service';
 import { CommentResponseDto } from './dto/comment-response.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
@@ -55,14 +55,14 @@ export class CommentItemController {
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
     description:
-      'Unknown or malformed id, post is a draft, hidden or deleted, or a hidden comment the caller may not see',
+      'Unknown id, post is a draft, hidden or deleted, or a hidden comment the caller may not see',
   })
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description: 'The comment was hidden by a moderator and cannot be edited',
   })
   update(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @Body() dto: UpdateCommentDto,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<CommentResponseDto> {
@@ -89,10 +89,10 @@ export class CommentItemController {
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
     description:
-      'Unknown or malformed id, post is a draft, hidden or deleted, or a hidden comment the caller may not see',
+      'Unknown id, post is a draft, hidden or deleted, or a hidden comment the caller may not see',
   })
   remove(
-    @Param('id') id: string,
+    @Param('id', ParseObjectIdPipe) id: string,
     @CurrentUser() actor: AuthenticatedUser,
   ): Promise<void> {
     return this.commentsService.remove(id, actor);

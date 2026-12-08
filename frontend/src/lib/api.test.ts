@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, api, apiFile, setUnauthorizedHandler } from './api';
+import { ApiError, api, apiFile, isNotFoundError, setUnauthorizedHandler } from './api';
 import { toFriendlyError } from './apiError';
 
 const fetchMock = vi.fn();
@@ -335,5 +335,20 @@ describe('api (GEN-08): multipart requests', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ statusCode: status, message });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('isNotFoundError (m1)', () => {
+  it('is true for 404 and for 400 (an address that is not an id), on an ApiError and a FriendlyError', () => {
+    expect(isNotFoundError(new ApiError(404, 'Not found'))).toBe(true);
+    expect(isNotFoundError(new ApiError(400, 'Validation failed'))).toBe(true);
+    expect(isNotFoundError(toFriendlyError(new ApiError(400, 'Validation failed')))).toBe(true);
+  });
+
+  it('is false for other statuses, null and values that are not errors', () => {
+    for (const status of [401, 403, 409, 500, 503]) expect(isNotFoundError(new ApiError(status, 'x'))).toBe(false);
+    expect(isNotFoundError(null)).toBe(false);
+    expect(isNotFoundError(undefined)).toBe(false);
+    expect(isNotFoundError('404')).toBe(false);
   });
 });

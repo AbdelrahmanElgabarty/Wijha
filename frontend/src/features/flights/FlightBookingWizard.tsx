@@ -15,6 +15,7 @@ import { FormActions } from '@/components/FormActions';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { TextField } from '@/components/TextField';
+import { isNotFoundError } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
@@ -170,7 +171,7 @@ export function FlightBookingWizard({
 
   const friendly = detail.error ? toFriendlyError(detail.error) : null;
   const returnFriendly = returnDetail.error ? toFriendlyError(returnDetail.error) : null;
-  const notFound = friendly?.status === 404;
+  const notFound = isNotFoundError(friendly);
 
   const outboundCabin = flight && cabinClass ? flight.cabins.find((cabin) => cabin.cabinClass === cabinClass) ?? null : null;
   const returnCabin =

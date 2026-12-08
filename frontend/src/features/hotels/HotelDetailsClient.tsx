@@ -10,6 +10,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
+import { isNotFoundError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import { useCityNames } from '@/features/itineraries/useCities';
 import { useCountries } from '@/features/itineraries/useCountries';
@@ -45,7 +46,7 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
   const today = todayUtc();
   const minimumCheckOut = isRealCalendarDate(checkIn) ? addDaysUtc(checkIn, 1) : addDaysUtc(today, 1);
   const detailError = detail.error ? toFriendlyError(detail.error) : null;
-  const notFound = detailError?.status === 404;
+  const notFound = isNotFoundError(detailError);
 
   return (
     <>

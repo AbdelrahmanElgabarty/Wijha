@@ -159,10 +159,10 @@ describe('BLG-13 attach an itinerary to a post PATCH /api/posts/:id/itinerary (e
     expect(await storedItineraryId(postId)).toBeUndefined();
   });
 
-  it('an unknown or malformed post id is a 404', async () => {
+  it('an unknown post id is a 404 and a malformed one a 400', async () => {
     const mine = await insertItinerary(authorId, 'Mine');
     await attach(new Types.ObjectId().toString(), authorCookie, { itineraryId: mine }).expect(404);
-    await attach('not-an-id', authorCookie, { itineraryId: mine }).expect(404);
+    await attach('not-an-id', authorCookie, { itineraryId: mine }).expect(400);
   });
 
   it('validates the body: a missing or malformed itineraryId or an unknown field is a 400 with details', async () => {

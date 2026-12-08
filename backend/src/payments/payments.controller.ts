@@ -14,7 +14,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Request } from 'express';
-import { AuthenticatedUser, CurrentUser, ErrorResponseDto, Public, Role, Roles } from '../common';
+import { AuthenticatedUser, CurrentUser, ErrorResponseDto, ParseObjectIdPipe, Public, Role, Roles } from '../common';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentResponseDto } from './dto/payment-response.dto';
 import { PaymentsService } from './payments.service';
@@ -65,7 +65,7 @@ export class PaymentsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Payment not found or belongs to another traveler' })
   @ApiConflictResponse({ type: ErrorResponseDto, description: 'Not retryable, or the booking hold has expired' })
   @ApiServiceUnavailableResponse({ type: ErrorResponseDto, description: 'The payment provider is temporarily unavailable' })
-  retry(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<PaymentResponseDto> {
+  retry(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseObjectIdPipe) id: string): Promise<PaymentResponseDto> {
     return this.payments.retry(user, id);
   }
 
@@ -77,7 +77,7 @@ export class PaymentsController {
   @ApiOperation({ summary: "Read a payment's current status (PAY-01)" })
   @ApiOkResponse({ type: PaymentResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto, description: 'Payment not found or belongs to another traveler' })
-  getOne(@CurrentUser() user: AuthenticatedUser, @Param('id') id: string): Promise<PaymentResponseDto> {
+  getOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseObjectIdPipe) id: string): Promise<PaymentResponseDto> {
     return this.payments.getById(user, id);
   }
 

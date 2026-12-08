@@ -1323,11 +1323,11 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         .expect(403);
     });
 
-    it('returns 404 for malformed or unknown booking ids', async () => {
+    it('returns 400 for a malformed and 404 for an unknown booking id', async () => {
       await http()
         .get(`${BOOKING}/not-an-id`)
         .set('Cookie', traveler)
-        .expect(404);
+        .expect(400);
       await http()
         .get(`${BOOKING}/${new Types.ObjectId().toString()}`)
         .set('Cookie', traveler)
@@ -2049,9 +2049,9 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       await http().get(`${BOOKING}/${id}/e-ticket`).expect(401);
     });
 
-    it('returns 404 for unknown or malformed booking ids', async () => {
+    it('returns 404 for an unknown and 400 for a malformed booking id', async () => {
       await download(new Types.ObjectId().toString()).expect(404);
-      await download('not-an-object-id').expect(404);
+      await download('not-an-object-id').expect(400);
     });
 
     it('returns 409 while pending and for a historical confirmed booking with no reference', async () => {
@@ -2630,7 +2630,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       await cancelRequest(new Types.ObjectId().toString(), {
         confirm: false,
       }).expect(404);
-      await cancelRequest('not-an-id', { confirm: false }).expect(404);
+      await cancelRequest('not-an-id', { confirm: false }).expect(400);
       await http()
         .post(CANCEL(bookingId))
         .set('Cookie', admin)
@@ -3669,7 +3669,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       await changeRequest(new Types.ObjectId().toString(), {
         flightId: targetFlightId,
       }).expect(404);
-      await changeRequest('not-an-id', { flightId: targetFlightId }).expect(404);
+      await changeRequest('not-an-id', { flightId: targetFlightId }).expect(400);
       await http()
         .patch(CHANGE(bookingId))
         .set('Cookie', admin)

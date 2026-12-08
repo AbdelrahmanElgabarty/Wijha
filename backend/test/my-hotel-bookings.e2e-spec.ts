@@ -718,11 +718,11 @@ describe('my hotel reservations (HTL-20) over HTTP', () => {
       expect(JSON.stringify(notMine.body)).not.toContain('5000');
     });
 
-    it('answers 404, as HTL-17 does, for a malformed id', async () => {
+    it('answers 400 for a malformed id', async () => {
       await http()
         .get('/api/hotel-bookings/not-an-id')
         .set('Cookie', cookies.traveler)
-        .expect(404);
+        .expect(400);
     });
   });
 

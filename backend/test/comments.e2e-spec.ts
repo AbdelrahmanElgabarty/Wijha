@@ -211,11 +211,11 @@ describe('BLG-07 edit and delete own comments (e2e)', () => {
       await edit(modComment, moderatorCookie, { body: 'Mod edited' }).expect(200);
     });
 
-    it('answers 404 for an unknown id and for a malformed id', async () => {
+    it('answers 404 for an unknown id and 400 for a malformed id', async () => {
       const unknown = await edit(new Types.ObjectId().toString(), writerCookie, { body: 'Hi' }).expect(404);
       expect(unknown.body).toMatchObject({ statusCode: 404, message: 'Comment not found' });
-      await edit('not-an-id', writerCookie, { body: 'Hi' }).expect(404);
-      await edit('123', writerCookie, { body: 'Hi' }).expect(404);
+      await edit('not-an-id', writerCookie, { body: 'Hi' }).expect(400);
+      await edit('123', writerCookie, { body: 'Hi' }).expect(400);
     });
 
     it('answers 401 to a guest', async () => {
@@ -272,9 +272,9 @@ describe('BLG-07 edit and delete own comments (e2e)', () => {
       expect((await storedPost(postId))?.commentCount).toBe(1);
     });
 
-    it('answers 404 for an unknown or malformed id', async () => {
+    it('answers 404 for an unknown id and 400 for a malformed id', async () => {
       await remove(new Types.ObjectId().toString(), writerCookie).expect(404);
-      await remove('not-an-id', writerCookie).expect(404);
+      await remove('not-an-id', writerCookie).expect(400);
       expect((await storedPost(postId))?.commentCount).toBe(1);
     });
 

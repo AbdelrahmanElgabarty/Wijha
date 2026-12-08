@@ -6599,6 +6599,12 @@ Verification: typecheck and lint clean; 8 new tests (only public itineraries off
 Date: 2026-12-07
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN (full develop test report, item m1)
+Prompt:
+Fix m1 from the full test of develop: a path id that is not a valid MongoDB id answers 404 on some routes and 400 on others. Make it one shared ParseObjectId pipe answering 400, and have the frontend treat 400 like not found on detail pages.
+How the output was used:
+New common ParseObjectIdPipe gives a 400 in the standard validation shape ({ field: 'id', message: 'id must be a valid id (24 hexadecimal characters)' }). It is on the 39 :id and :imageId parameters that used to answer 404 for a malformed id (blog, favourites, flights, flight bookings, hotel details, reviews, free rooms, hotel bookings and cancellation, payments, policies, refunds). Moderator-owned routes that answer 403 for another provider's id were left alone, because a 400 there would come after the guard anyway and change nothing useful. The 404 descriptions no longer mention malformed ids. Frontend: a new isNotFoundError helper (404 or 400) is used by the server detail pages, the flight and hotel detail and booking clients, my flight booking, refund status, edit post, and the public author and post pages.
+Verification: backend unit 1368 tests on the first run, one failure (a likes test expecting 404) fixed and rerun; full e2e 2150 tests on the first run, 20 failures, all malformed-id expectations, updated to 400 and the 15 affected suites rerun green (400 tests). Backend tsc and eslint clean. openapi.json equals the Swagger dump of the built backend; schema.d.ts regenerated. Frontend vitest 1574/1574 (6 new tests), tsc and eslint clean. Not checked in a browser.
 Related Requirement: ACC-12 and GEN (full develop test report, items m10, N24)
 Prompt:
 Fix the account items from the full test of develop. m10 (Ahmed's decision): when a user deletes their own account, keep their published posts with the author shown as "Deleted user", free the email for a new registration by renaming the stored address, and update the delete dialog. N24: the guest home page needs "Find flights", "Find hotels" and a sign-up call to action.

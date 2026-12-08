@@ -86,6 +86,13 @@ describe('RefundStatus (PAY-03 / SCRUM-181)', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
+  it('says a refund address that is not a valid id (400) is not found too', async () => {
+    fetchMock.mockImplementation(() => reply({ statusCode: 400, message: 'Validation failed' }, 400));
+    renderRefund();
+    expect(await screen.findByText('Refund not found')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
   it('shows a server failure with a retry that loads the refund again', async () => {
     fetchMock.mockImplementationOnce(() => reply({ statusCode: 503, message: 'Service unavailable' }, 503)).mockImplementation(() => reply(refund('REFUNDED')));
     const user = userEvent.setup();
