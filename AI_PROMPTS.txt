@@ -6667,3 +6667,13 @@ Fix the hotel rows of the live-test plan: search result cards cannot be opened, 
 How the output was used:
 The card's hotel name and a "View hotel and rooms" button link to /hotels/<id> with the searched check-in and check-out. The search now also lists a hotel with at least one but fewer than the asked rooms free, with a new enoughRooms: false and the price of its cheapest single free room; such hotels sort after the full matches and the price filters use that price. The result card and the itinerary Hotels tab say "Only N rooms free for these dates (you asked for M)". The rating filter is labelled "Minimum guest rating" with "N or more out of 5" options. The room date pickers start at today and tomorrow (UTC). docs/api/hotel-search.md, openapi.json and schema.d.ts updated.
 Verification: backend unit 1374/1374 and e2e 83/83 suites, 2158 tests (hotel search e2e has 3 new or changed tests, one itinerary hotels unit test updated). Frontend vitest 1623/1623 (6 new tests), tsc and eslint clean. openapi.json equals the Swagger dump of the built backend. Not checked in a browser.
+================================================
+Date: 2026-12-08
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN (live test fix plan row 29, Ahmed's decision 2026-12-08: a light/dark switch as a new feature)
+Prompt:
+Add a light/dark switch: one header button cycling System, Light and Dark, data-theme on <html>, the choice kept in localStorage, a tiny inline script so a stored choice applies before the first paint, and tests.
+How the output was used:
+New lib/theme.ts (read, store and apply the choice, the cycle order, the inline start-up script) and components/ThemeSwitch.tsx (useSyncExternalStore, so the server renders "System" and other tabs stay in sync). The root layout inlines the script in <head> and sets suppressHydrationWarning on <html>. The header shows the switch next to the Menu button on phones and after the navigation on wide screens. The existing light and dark tokens in globals.css already handle [data-theme], so no colour changed. docs/theme.md explains the switch.
+Verification: frontend vitest 1630/1630 (7 new tests: cycle order, bad stored values, storage and <html> updates, the start-up script, the button cycle, a stored choice, a change in another tab), tsc and eslint clean. Checked in a browser on next dev without a backend: the switch cycles, Light survives a reload with no dark flash, at 375 px it sits next to Menu.

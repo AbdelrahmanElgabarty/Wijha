@@ -24,7 +24,11 @@ See it live at **/examples/theme** (every component and state, light and dark si
 Light values are the default. **Dark values are written twice** and must stay identical:
 
 1. inside `@media (prefers-color-scheme: dark)` (follows the visitor's OS setting), and
-2. inside `[data-theme='dark']` (forces dark; the style guide uses it).
+2. inside `[data-theme='dark']` (forces dark; the style guide and the theme switch use it).
+
+The header's theme switch (`components/ThemeSwitch.tsx`, `lib/theme.ts`) cycles System, Light and Dark. Light and Dark
+set `data-theme` on `<html>` and are stored in `localStorage` (`theme`); System removes both and follows the OS. A tiny
+inline script in `app/layout.tsx` applies the stored choice before the first paint, so there is no flash.
 
 `npx vitest run src/app/theme.test.ts` fails if the two copies differ, if a light colour token has no dark value, or if a raw
 colour appears outside the token blocks.
