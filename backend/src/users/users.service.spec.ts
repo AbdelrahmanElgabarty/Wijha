@@ -93,13 +93,19 @@ describe('UsersService', () => {
     it('findDeactivatedIds returns the ids of DEACTIVATED users only', async () => {
       exec.mockResolvedValue([{ _id: 'a' }, { _id: 'b' }]);
       await expect(service.findDeactivatedIds()).resolves.toEqual(['a', 'b']);
-      expect(find).toHaveBeenCalledWith({ status: 'DEACTIVATED' });
+      // m10: anonymised deleted accounts are left out: their posts stay up as "Deleted user".
+      expect(find).toHaveBeenCalledWith({ status: 'DEACTIVATED', anonymizedAt: { $exists: false } });
       expect(select).toHaveBeenCalledWith('_id');
     });
 
     it('findDeactivatedIds is empty when nobody is deactivated', async () => {
       exec.mockResolvedValue([]);
       await expect(service.findDeactivatedIds()).resolves.toEqual([]);
+    });
+
+    it('isDeactivated is false for an anonymised deleted account (m10)', async () => {
+      exec.mockResolvedValue({ status: 'DEACTIVATED', anonymizedAt: new Date() });
+      await expect(service.isDeactivated(ID)).resolves.toBe(false);
     });
 
     it('isDeactivated is true only for DEACTIVATED', async () => {

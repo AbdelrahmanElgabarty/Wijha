@@ -90,7 +90,13 @@ describe('ACC-12 posts of a deactivated author are hidden (e2e)', () => {
   beforeEach(async () => {
     await connection.collection('posts').deleteMany({});
     await connection.collection('comments').deleteMany({});
-    await setStatus(goneId, 'ACTIVE');
+    // Undo the previous test's deactivation, including the m10 anonymisation done by the route.
+    await connection
+      .collection('users')
+      .updateOne(
+        { _id: new Types.ObjectId(goneId) },
+        { $set: { status: 'ACTIVE', name: 'Gina Gone', email: 'gone@example.com' }, $unset: { anonymizedAt: 1 } },
+      );
     gonePost = await publish(goneCookie, 'Gone trip', ['cairo']);
     stayPost = await publish(stayCookie, 'Stay trip', ['cairo']);
     await http().post(`/api/posts/${gonePost}/comments`).set('Cookie', readerCookie).send({ body: 'nice' }).expect(201);
@@ -98,14 +104,30 @@ describe('ACC-12 posts of a deactivated author are hidden (e2e)', () => {
   });
 
   const deactivateThroughRoute = () => http().delete('/api/users/me').set('Cookie', goneCookie).send({ confirm: true }).expect(200);
+  // An account deactivated before m10: DEACTIVATED, but still under its real name (no anonymizedAt). Its posts stay hidden.
+  const legacyDeactivate = () => setStatus(goneId, 'DEACTIVATED');
+
+  it('m10: after the author deletes their account, the post stays up under "Deleted user", and so does their author page', async () => {
+    await deactivateThroughRoute();
+
+    expect(titles(await http().get('/api/posts').expect(200))).toEqual(['Gone trip', 'Stay trip']);
+    const post = await http().get(`/api/posts/${gonePost}`).expect(200);
+    expect(post.body.author).toEqual({ id: goneId, name: 'Deleted user' });
+    expect(titles(await http().get('/api/posts?q=Gina').expect(200))).toEqual([]); // the real name is gone
+    expect(titles(await http().get('/api/tags/cairo/posts').expect(200))).toEqual(['Gone trip', 'Stay trip']);
+    await http().get(`/api/posts/${gonePost}/comments`).set('Cookie', readerCookie).expect(200);
+    const author = await http().get(`/api/authors/${goneId}`).expect(200);
+    expect(author.body).toMatchObject({ id: goneId, name: 'Deleted user', itineraries: { total: 0 } });
+    expect(author.body.posts.items.map((p: { title: string }) => p.title)).toEqual(['Gone trip']);
+  });
 
   it('keeps the post public while the author is active (baseline)', async () => {
     expect(titles(await http().get('/api/posts').expect(200))).toEqual(['Gone trip', 'Stay trip']);
     await http().get(`/api/posts/${gonePost}`).expect(200);
   });
 
-  it('removes the post from the list, the search, the tag list and the detail once the author self-deactivates', async () => {
-    await deactivateThroughRoute();
+  it('removes the post from the list, the search, the tag list and the detail of an author deactivated before m10', async () => {
+    await legacyDeactivate();
 
     expect(titles(await http().get('/api/posts').expect(200))).toEqual(['Stay trip']);
     expect(titles(await http().get('/api/posts?q=trip').expect(200))).toEqual(['Stay trip']);
@@ -123,13 +145,13 @@ describe('ACC-12 posts of a deactivated author are hidden (e2e)', () => {
   });
 
   it('still lets an admin read the comments of the post (the detail route is public and never sees the caller, see BlogService unit test)', async () => {
-    await deactivateThroughRoute();
+    await legacyDeactivate();
     const res = await http().get(`/api/posts/${gonePost}/comments`).set('Cookie', adminCookie).expect(200);
     expect(res.body.items).toHaveLength(1);
   });
 
   it('brings the post back when the account is ACTIVE again', async () => {
-    await deactivateThroughRoute();
+    await legacyDeactivate();
     await http().get(`/api/posts/${gonePost}`).expect(404);
     // No API route reactivates a DEACTIVATED account (the admin route only handles SUSPENDED), so the status is set directly.
     await setStatus(goneId, 'ACTIVE');
@@ -140,7 +162,7 @@ describe('ACC-12 posts of a deactivated author are hidden (e2e)', () => {
   it('keeps pagination totals correct with deactivated authors mixed in', async () => {
     for (let i = 0; i < 4; i++) await publish(stayCookie, `Stay extra ${i}`);
     for (let i = 0; i < 3; i++) await publish(goneCookie, `Gone extra ${i}`);
-    await deactivateThroughRoute();
+    await legacyDeactivate();
 
     const page1 = (await http().get('/api/posts?limit=2&page=1').expect(200)).body;
     const page3 = (await http().get('/api/posts?limit=2&page=3').expect(200)).body;

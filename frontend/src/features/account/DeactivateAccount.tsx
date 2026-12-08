@@ -39,7 +39,7 @@ export function DeactivateAccount() {
       const done = await confirm({
         title: 'Deactivate your account?',
         message:
-          'You will be signed out and cannot log in again. Your posts and public itineraries will be hidden, and your comments and reviews will show as "Deleted user".',
+          'You will be signed out and cannot log in again. Your name and email are removed from the account: your published posts, comments and reviews stay up but show as "Deleted user", and your public itineraries are hidden. You can register again later with the same email, as a new account.',
         confirmLabel: 'Deactivate account',
         destructive: true,
         onConfirm: async () => {

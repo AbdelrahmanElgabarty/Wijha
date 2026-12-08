@@ -144,7 +144,7 @@ describe('DELETE /api/users/me (ACC-12, e2e)', () => {
   });
 
   describe('success', () => {
-    it('200, status DEACTIVATED, cookies cleared, data kept; old token -> 401; login -> 403 Account deactivated with counters untouched; second call -> 401', async () => {
+    it('200, status DEACTIVATED and anonymised, cookies cleared, record kept; old token -> 401; login -> 403 Account deactivated with counters untouched; the email can register again; second call -> 401', async () => {
       const me = await signup();
       const res = await deactivate(me.cookie).expect(200);
       expect(res.body).toEqual({ message: 'Account deactivated' });
@@ -157,9 +157,12 @@ describe('DELETE /api/users/me (ACC-12, e2e)', () => {
       expect(find(res, 'access_token')).toMatch(/Path=\/(;|$)/);
       expect(find(res, 'refresh_token')).toMatch(/Path=\/api\/auth(;|$)/);
 
-      // Nothing is deleted.
+      // The record is kept, anonymised in the same update (m10): name "Deleted user", a placeholder email, no phone.
       const stored = await users().findOne({ _id: new Types.ObjectId(me.id) });
-      expect(stored).toMatchObject({ status: 'DEACTIVATED', email: me.email, role: 'USER' });
+      const placeholder = `deleted-${me.id}@deleted.invalid`;
+      expect(stored).toMatchObject({ status: 'DEACTIVATED', name: 'Deleted user', email: placeholder, role: 'USER' });
+      expect(stored?.anonymizedAt).toBeInstanceOf(Date);
+      expect(stored?.phone).toBeUndefined();
 
       // The old access cookie stops working at once (JwtAuthGuard checks the status on every request).
       for (const path of ['/api/users/me', '/api/auth/me']) {
@@ -168,18 +171,25 @@ describe('DELETE /api/users/me (ACC-12, e2e)', () => {
       }
 
       // Login (N10): 403 "Account deactivated", like a suspended account; the lockout counters are not touched.
-      const afterDeactivation = await http().post('/api/auth/login').send({ email: me.email, password: PASSWORD }).expect(403);
+      // The old address no longer names this account; the stored one still gets the deactivated answer.
+      const oldAddress = await http().post('/api/auth/login').send({ email: me.email, password: PASSWORD }).expect(401);
+      expect(oldAddress.body.message).toBe(GENERIC_LOGIN_ERROR);
+      const afterDeactivation = await http().post('/api/auth/login').send({ email: placeholder, password: PASSWORD }).expect(403);
       expect(afterDeactivation.body.message).toBe('Account deactivated');
       expect(find(afterDeactivation, 'access_token')).toBe('');
       const afterLogin = await users().findOne({ _id: new Types.ObjectId(me.id) });
       expect(afterLogin?.failedAttempts ?? 0).toBe(0); // the correct-password attempt did not count as a failure
       expect(afterLogin?.lockedUntil).toBeUndefined();
-      const wrongPassword = await http().post('/api/auth/login').send({ email: me.email, password: 'Wr0ngPassword' }).expect(401);
+      const wrongPassword = await http().post('/api/auth/login').send({ email: placeholder, password: 'Wr0ngPassword' }).expect(401);
       // A wrong password still gets the generic 401: the status is only revealed to someone who knows the password.
       expect(wrongPassword.body.message).toBe(GENERIC_LOGIN_ERROR);
 
       // A second call cannot succeed.
       await deactivate(me.cookie).expect(401);
+
+      // m10: the real address is free again, as a brand-new account.
+      const again = await http().post('/api/auth/register').send({ name: 'Ali again', email: me.email, password: PASSWORD, acceptTerms: true }).expect(201);
+      expect(again.body.id).not.toBe(me.id);
     });
 
     it('deactivation clears BOTH cookies with the same Path, HttpOnly, SameSite and Secure as login sets and logout clears (COOKIE_SECURE=false)', async () => {

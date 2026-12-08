@@ -30,7 +30,10 @@ export class AuthorsService {
     // A malformed id can never match a user: same 404 as an unknown one (no CastError reaches the client).
     if (!/^[0-9a-f]{24}$/i.test(id)) throw new NotFoundException('Author not found');
     const user = await this.users.findById(id);
-    if (!user || user.status === AccountStatus.DEACTIVATED) throw new NotFoundException('Author not found');
+    // m10: an anonymised deleted account keeps its page, as "Deleted user" with its published posts only.
+    if (!user || (user.status === AccountStatus.DEACTIVATED && !user.anonymizedAt)) {
+      throw new NotFoundException('Author not found');
+    }
 
     const authorId = new Types.ObjectId(id);
     const author = { id, name: user.name };

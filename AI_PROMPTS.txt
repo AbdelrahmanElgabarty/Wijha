@@ -6578,6 +6578,12 @@ Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after
 Date: 2026-12-07
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC-12 and GEN (full develop test report, items m10, N24)
+Prompt:
+Fix the account items from the full test of develop. m10 (Ahmed's decision): when a user deletes their own account, keep their published posts with the author shown as "Deleted user", free the email for a new registration by renaming the stored address, and update the delete dialog. N24: the guest home page needs "Find flights", "Find hotels" and a sign-up call to action.
+How the output was used:
+The self-deactivation update now also sets the name to "Deleted user", the email to deleted-<id>@deleted.invalid, removes the phone and stamps anonymizedAt, in the same atomic update. The blog's "hide content of deactivated authors" helpers skip anonymised accounts, so their posts, comments and author page stay up under "Deleted user"; accounts deactivated before this change keep their real name and stay hidden. Dialog text and Swagger updated. The home page gets the two search buttons for everyone and a sign-up box for guests only.
+Verification: backend unit 1363/1363 and e2e 83/83 suites, 2151 tests; tsc and eslint clean. Frontend vitest 1571/1571, tsc and eslint clean. Not checked in a browser.
 Related Requirement: ACC-15 (full develop test report, items m7, N11)
 Prompt:
 Fix the admin provider-status items from the full test of develop: reactivating a provider does not notify its moderators (no PROVIDER_REACTIVATED type exists), and deactivating an already deactivated provider should answer 200 and change nothing, the same as suspending an account twice (Ahmed's decision). Re-check both on current develop first.
