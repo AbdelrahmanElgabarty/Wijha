@@ -34,10 +34,8 @@ it('renders shared navigation, nested content and keyboard-accessible links for 
   expect(nav.getByRole('link', { name: 'Bookings' })).toHaveAttribute('href', '/admin/bookings');
   expect(nav.getByRole('link', { name: 'Analytics' })).toHaveAttribute('href', '/admin/analytics');
 
-  for (const label of ['Reports', 'Audit logs']) {
-    expect(nav.getByText(label)).toHaveTextContent(`${label} Coming soon`);
-    expect(nav.queryByRole('link', { name: label })).toBeNull();
-  }
+  expect(nav.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/admin/reports');
+  expect(nav.getByRole('link', { name: 'Audit logs' })).toHaveAttribute('href', '/admin/audit-logs');
 
   expect(screen.getByRole('heading', { name: 'Protected admin page' })).toBeVisible();
 

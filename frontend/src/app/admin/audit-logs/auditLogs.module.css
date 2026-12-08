@@ -1,0 +1,19 @@
+.page {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.page > :global(.card) {
+  min-width: 0;
+}
+
+.details {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.details dd {
+  margin: 0;
+}

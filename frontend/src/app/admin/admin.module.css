@@ -26,8 +26,7 @@
   list-style: none;
 }
 
-.destination,
-.unavailable {
+.destination {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -56,14 +55,6 @@
 .destination:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
-}
-
-.unavailable {
-  color: var(--muted);
-}
-
-.unavailable small {
-  font-size: var(--font-size-xs);
 }
 
 .overviewHeading {
