@@ -48,7 +48,9 @@ const CSV_COLUMNS = [
   'passengerName',
   'passengerType',
   'cabinClass',
-  'seats',
+  // N12: the seat number this passenger chose on this flight (FLT-28), empty when none was chosen. The roster
+  // view still shows the booking's seat count; a CSV row is one passenger, so a count of seats did not fit it.
+  'seat',
 ];
 
 /**
@@ -171,7 +173,7 @@ export class FlightRosterService {
    * The passenger list of the flying (CONFIRMED and COMPLETED) bookings, one row per passenger. Commas,
    * quotes and line breaks are quoted, and a value that a spreadsheet would run as a formula is neutralised.
    * Passport/ID numbers and dates of birth are not exported. A legacy booking without passenger details
-   * gets one row with an empty name so the file still accounts for its seats.
+   * gets one row with an empty name so the booking still appears in the file.
    */
   async exportPassengers(
     user: AuthenticatedUser,
@@ -187,18 +189,22 @@ export class FlightRosterService {
     for await (const booking of cursor) {
       const listed = this.toRow(booking, flight._id);
       const base = [listed.bookingReference ?? '', listed.status];
-      const tail = [listed.cabinClass, listed.seats];
+      const seatOf = (passengerIndex: number) =>
+        booking.seatSelections?.find(
+          (s) => s.flightId.equals(flight._id) && s.passengerIndex === passengerIndex,
+        )?.seat ?? '';
       if (listed.passengers.length === 0) {
-        rows.push([...base, '', '', ...tail]);
+        rows.push([...base, '', '', listed.cabinClass, '']);
       }
-      for (const passenger of listed.passengers) {
+      listed.passengers.forEach((passenger, passengerIndex) => {
         rows.push([
           ...base,
           passenger.fullName,
           passenger.passengerType,
-          ...tail,
+          listed.cabinClass,
+          seatOf(passengerIndex),
         ]);
-      }
+      });
     }
     return {
       content: stringify(rows, {

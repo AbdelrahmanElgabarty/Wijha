@@ -139,7 +139,7 @@ describe('flight search (FLT-11) over HTTP (e2e)', () => {
       await http()
         .post('/api/airlines')
         .set('Cookie', admin)
-        .send({ name: 'Airline A', code: 'AA' })
+        .send({ name: 'Airline A', code: 'MS' })
         .expect(201)
     ).body;
     modCookie = await loginAs('moda@example.com', {
@@ -192,7 +192,7 @@ describe('flight search (FLT-11) over HTTP (e2e)', () => {
 
       expect(res.body).toMatchObject({
         id,
-        airline: { id: airline.id, name: 'Airline A', code: 'AA' },
+        airline: { id: airline.id, name: 'Airline A', code: 'MS' },
         flightNumber: 'MS777',
         departureAirport: {
           iataCode: 'CAI',
@@ -292,7 +292,7 @@ describe('flight search (FLT-11) over HTTP (e2e)', () => {
       expect(res.body.items[0]).toMatchObject({
         id,
         flightNumber: 'MS777',
-        airline: { id: airline.id, name: 'Airline A', code: 'AA' },
+        airline: { id: airline.id, name: 'Airline A', code: 'MS' },
         departureAirport: 'CAI',
         arrivalAirport: 'JFK',
         departureAt: '2090-12-01T12:30:00.000Z',

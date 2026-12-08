@@ -93,6 +93,7 @@ export class RoomsService {
   ): Promise<AvailabilityResponseDto> {
     this.assertOwnHotel(hotelId, actor, 'define availability for rooms of');
     this.assertEndAfterStart(dto.startDate, dto.endDate);
+    this.assertNotFullyPast(dto.endDate);
     if (!Types.ObjectId.isValid(roomId)) throw new NotFoundException('Room not found');
 
     const range = { _id: new Types.ObjectId(), startDate: dto.startDate, endDate: dto.endDate };
@@ -316,6 +317,7 @@ export class RoomsService {
     const startDate = dto.startDate ?? current.startDate;
     const endDate = dto.endDate ?? current.endDate;
     this.assertEndAfterStart(startDate, endDate);
+    if (endDate !== current.endDate) this.assertNotFullyPast(endDate);
 
     // The dates already are what was asked for: nothing to write (a write that changes nothing would look like a conflict).
     if (startDate === current.startDate && endDate === current.endDate) {
@@ -364,6 +366,20 @@ export class RoomsService {
       throw new BadRequestException({
         message: 'Validation failed',
         details: [{ field: 'endDate', message: 'endDate must be after startDate' }],
+      });
+    }
+  }
+
+  /**
+   * N7: a range whose check-out day is today or earlier (UTC) has no night left to book, so it cannot be added, and
+   * an edit cannot move a range's end there. A range that started in the past but still ends later is fine.
+   */
+  private assertNotFullyPast(endDate: string): void {
+    const today = new Date().toISOString().slice(0, 10);
+    if (endDate <= today) {
+      throw new BadRequestException({
+        message: 'Validation failed',
+        details: [{ field: 'endDate', message: `endDate must be after today (${today}, UTC): this range has no night left to book` }],
       });
     }
   }

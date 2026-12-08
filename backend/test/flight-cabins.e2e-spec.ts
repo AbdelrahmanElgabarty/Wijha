@@ -130,7 +130,7 @@ describe('flight cabins (FLT-04) over HTTP (e2e)', () => {
       await http()
         .post('/api/airlines')
         .set('Cookie', admin)
-        .send({ name: 'Airline A', code: 'AA' })
+        .send({ name: 'Airline A', code: 'MS' })
         .expect(201)
     ).body;
     const airlineB = (
@@ -148,7 +148,7 @@ describe('flight cabins (FLT-04) over HTTP (e2e)', () => {
       role: Role.AIRLINE_MODERATOR,
       airlineId: new Types.ObjectId(airlineB.id),
     });
-    flightA = await createFlight(modOfA, 'AA100');
+    flightA = await createFlight(modOfA, 'MS100');
     flightB = await createFlight(modOfB, 'BB100');
   }, 180_000);
 

@@ -243,7 +243,7 @@ describe('airline cancels a flight (FLT-06) over HTTP (e2e)', () => {
       await http()
         .post('/api/airlines')
         .set('Cookie', admin)
-        .send({ name: 'Airline A', code: 'AA' })
+        .send({ name: 'Airline A', code: 'MS' })
         .expect(201)
     ).body;
     otherAirline = (
@@ -506,7 +506,7 @@ describe('airline cancels a flight (FLT-06) over HTTP (e2e)', () => {
         },
         otherModerator,
       );
-      const returnLeg = await createFlight({ flightNumber: 'AA200' });
+      const returnLeg = await createFlight({ flightNumber: 'MS200' });
       await addCabin(outbound);
       await addCabin(returnLeg);
       await db

@@ -103,7 +103,7 @@ describe('FlightsService.create (FLT-03) with an isolated MongoDB', () => {
   beforeEach(async () => {
     await flights.deleteMany({});
     await airlines.deleteMany({});
-    airlineA = (await airlines.create({ name: 'Airline A', code: 'AA' }))._id;
+    airlineA = (await airlines.create({ name: 'Airline A', code: 'MS' }))._id;
     airlineB = (await airlines.create({ name: 'Airline B', code: 'BB' }))._id;
     moderatorA = moderatorOf(airlineA);
   });
@@ -153,7 +153,7 @@ describe('FlightsService.create (FLT-03) with an isolated MongoDB', () => {
   });
 
   it('uses the airline of the login, whatever else is in play', async () => {
-    const flight = await service.create(moderatorOf(airlineB), valid(), NOW);
+    const flight = await service.create(moderatorOf(airlineB), { ...valid(), flightNumber: 'BB777' }, NOW);
     expect(flight.airlineId).toBe(airlineB.toString());
   });
 
@@ -311,7 +311,7 @@ describe('FlightsService.create (FLT-03) with an isolated MongoDB', () => {
     it('allows the same number and date for a different airline', async () => {
       await service.create(moderatorA, valid(), NOW);
       await expect(
-        service.create(moderatorOf(airlineB), valid(), NOW),
+        service.create(moderatorOf(airlineB), { ...valid(), flightNumber: 'BB777' }, NOW),
       ).resolves.toBeDefined();
     });
 

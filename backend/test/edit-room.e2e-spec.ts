@@ -188,86 +188,89 @@ describe('HTL-05 edit room and availability (e2e)', () => {
 
   describe('PATCH /api/hotels/:id/rooms/:roomId/availability', () => {
     let room: string;
-    let r1: string; // [2027-01-01, 2027-01-10)
-    let r2: string; // [2027-01-10, 2027-01-20)
+    let r1: string; // [2097-01-01, 2097-01-10)
+    let r2: string; // [2097-01-10, 2097-01-20)
 
     beforeAll(async () => {
       room = await addRoom(hotelA, modA, 'Avail');
-      r1 = await addRange(hotelA, room, modA, '2027-01-01', '2027-01-10');
-      r2 = await addRange(hotelA, room, modA, '2027-01-10', '2027-01-20');
-      confirmed.push({ roomId: room, checkIn: '2027-01-04', checkOut: '2027-01-06' });
+      r1 = await addRange(hotelA, room, modA, '2097-01-01', '2097-01-10');
+      r2 = await addRange(hotelA, room, modA, '2097-01-10', '2097-01-20');
+      confirmed.push({ roomId: room, checkIn: '2097-01-04', checkOut: '2097-01-06' });
     });
 
     it('shrinks a range where no reservation is, and the stored range changes', async () => {
-      const res = await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2027-01-02' }).expect(200);
-      expect(res.body).toEqual({ id: r1, roomId: room, hotelId: hotelA, startDate: '2027-01-02', endDate: '2027-01-10' });
-      expect((await storedRanges(room)).find((r) => r._id.toString() === r1)).toMatchObject({ startDate: '2027-01-02', endDate: '2027-01-10' });
+      const res = await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2097-01-02' }).expect(200);
+      expect(res.body).toEqual({ id: r1, roomId: room, hotelId: hotelA, startDate: '2097-01-02', endDate: '2097-01-10' });
+      expect((await storedRanges(room)).find((r) => r._id.toString() === r1)).toMatchObject({ startDate: '2097-01-02', endDate: '2097-01-10' });
     });
 
     it('sending the dates the range already has is 200 and changes nothing (not a false 409)', async () => {
-      const res = await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2027-01-02', endDate: '2027-01-10' }).expect(200);
-      expect(res.body).toEqual({ id: r1, roomId: room, hotelId: hotelA, startDate: '2027-01-02', endDate: '2027-01-10' });
-      expect((await storedRanges(room)).find((r) => r._id.toString() === r1)).toMatchObject({ startDate: '2027-01-02', endDate: '2027-01-10' });
+      const res = await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2097-01-02', endDate: '2097-01-10' }).expect(200);
+      expect(res.body).toEqual({ id: r1, roomId: room, hotelId: hotelA, startDate: '2097-01-02', endDate: '2097-01-10' });
+      expect((await storedRanges(room)).find((r) => r._id.toString() === r1)).toMatchObject({ startDate: '2097-01-02', endDate: '2097-01-10' });
     });
 
     it('409 when the removed dates have a confirmed reservation, and nothing changes', async () => {
-      // removes 2027-01-02..2027-01-07 which contains the reservation 01-04..01-06
-      const res = await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2027-01-07' }).expect(409);
+      // removes 2097-01-02..2097-01-07 which contains the reservation 01-04..01-06
+      const res = await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2097-01-07' }).expect(409);
       expect(res.body.message).toMatch(/confirmed reservation/);
-      await editRange(hotelA, room, modA, { rangeId: r1, endDate: '2027-01-05' }).expect(409); // cuts the tail 01-05..01-10
-      expect((await storedRanges(room)).find((r) => r._id.toString() === r1)).toMatchObject({ startDate: '2027-01-02', endDate: '2027-01-10' });
+      await editRange(hotelA, room, modA, { rangeId: r1, endDate: '2097-01-05' }).expect(409); // cuts the tail 01-05..01-10
+      expect((await storedRanges(room)).find((r) => r._id.toString() === r1)).toMatchObject({ startDate: '2097-01-02', endDate: '2097-01-10' });
     });
 
     it('shrinking so the reservation stays inside is allowed; extending never needs the check', async () => {
-      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2027-01-03', endDate: '2027-01-08' }).expect(200);
-      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2026-12-20' }).expect(200); // extends to the left, no overlap
+      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2097-01-03', endDate: '2097-01-08' }).expect(200);
+      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2096-12-20' }).expect(200); // extends to the left, no overlap
     });
 
     it('moving a range away from a reservation (whole old range removed) is rejected too', async () => {
-      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2026-12-01', endDate: '2026-12-10' }).expect(409);
+      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2096-12-01', endDate: '2096-12-10' }).expect(409);
     });
 
     it('only the removed nights matter: another part of the room can be shrunk freely', async () => {
       // the reservation is 01-04..01-06 (nights 01-04 and 01-05); starting r1 at 01-06 removes those nights
-      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2027-01-06' }).expect(409);
+      await editRange(hotelA, room, modA, { rangeId: r1, startDate: '2097-01-06' }).expect(409);
       // r2 starts at 01-10: removing 01-10..01-12 touches no reservation
-      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2027-01-12' }).expect(200);
+      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2097-01-12' }).expect(200);
     });
 
     it('409 when the new dates overlap ANOTHER range of the room; the range itself may overlap its own old dates', async () => {
-      // r1 is now [2026-12-20, 2027-01-08), r2 is [2027-01-12, 2027-01-20)
-      await editRange(hotelA, room, modA, { rangeId: r1, endDate: '2027-01-13' }).expect(409);
-      await editRange(hotelA, room, modA, { rangeId: r1, endDate: '2027-01-12' }).expect(200); // touches r2, adjacent
-      expect((await storedRanges(room)).find((r) => r._id.toString() === r2)).toMatchObject({ startDate: '2027-01-12', endDate: '2027-01-20' });
+      // r1 is now [2096-12-20, 2097-01-08), r2 is [2097-01-12, 2097-01-20)
+      await editRange(hotelA, room, modA, { rangeId: r1, endDate: '2097-01-13' }).expect(409);
+      await editRange(hotelA, room, modA, { rangeId: r1, endDate: '2097-01-12' }).expect(200); // touches r2, adjacent
+      expect((await storedRanges(room)).find((r) => r._id.toString() === r2)).toMatchObject({ startDate: '2097-01-12', endDate: '2097-01-20' });
     });
 
     it('400 when endDate is not after startDate (also against the kept value), no date sent, bad dates, unknown fields, bad rangeId', async () => {
-      const bad = await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2027-01-25' }).expect(400);
+      const bad = await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2097-01-25' }).expect(400);
       expect(bad.body.details).toEqual([{ field: 'endDate', message: 'endDate must be after startDate' }]);
-      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2027-01-15', endDate: '2027-01-15' }).expect(400);
+      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2097-01-15', endDate: '2097-01-15' }).expect(400);
+      // N7: a range cannot be moved to dates that have already ended.
+      const past = await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2020-01-01', endDate: '2020-01-05' }).expect(400);
+      expect(past.body.details).toEqual([expect.objectContaining({ field: 'endDate' })]);
       await editRange(hotelA, room, modA, { rangeId: r2 }).expect(400);
-      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2027-02-30' }).expect(400);
-      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2027-01-14', roomId: room }).expect(400);
-      await editRange(hotelA, room, modA, { startDate: '2027-01-14' }).expect(400);
-      await editRange(hotelA, room, modA, { rangeId: 'nope', startDate: '2027-01-14' }).expect(400);
+      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2097-02-30' }).expect(400);
+      await editRange(hotelA, room, modA, { rangeId: r2, startDate: '2097-01-14', roomId: room }).expect(400);
+      await editRange(hotelA, room, modA, { startDate: '2097-01-14' }).expect(400);
+      await editRange(hotelA, room, modA, { rangeId: 'nope', startDate: '2097-01-14' }).expect(400);
     });
 
     it('404 for an unknown range, a range of another room, an unknown/other-hotel room', async () => {
       const otherRoom = await addRoom(hotelA, modA, 'Other room');
-      const otherRange = await addRange(hotelA, otherRoom, modA, '2027-05-01', '2027-05-05');
-      await editRange(hotelA, room, modA, { rangeId: String(new Types.ObjectId()), startDate: '2027-01-14' }).expect(404);
-      await editRange(hotelA, room, modA, { rangeId: otherRange, startDate: '2027-01-14' }).expect(404);
-      await editRange(hotelA, String(new Types.ObjectId()), modA, { rangeId: r2, startDate: '2027-01-14' }).expect(404);
-      await editRange(hotelA, 'not-an-id', modA, { rangeId: r2, startDate: '2027-01-14' }).expect(404);
-      await editRange(hotelA, roomB1, modA, { rangeId: r2, startDate: '2027-01-14' }).expect(404);
+      const otherRange = await addRange(hotelA, otherRoom, modA, '2097-05-01', '2097-05-05');
+      await editRange(hotelA, room, modA, { rangeId: String(new Types.ObjectId()), startDate: '2097-01-14' }).expect(404);
+      await editRange(hotelA, room, modA, { rangeId: otherRange, startDate: '2097-01-14' }).expect(404);
+      await editRange(hotelA, String(new Types.ObjectId()), modA, { rangeId: r2, startDate: '2097-01-14' }).expect(404);
+      await editRange(hotelA, 'not-an-id', modA, { rangeId: r2, startDate: '2097-01-14' }).expect(404);
+      await editRange(hotelA, roomB1, modA, { rangeId: r2, startDate: '2097-01-14' }).expect(404);
     });
 
     it("403 for another moderator's hotel, user, admin; 401 without login", async () => {
-      await editRange(hotelB, roomB1, modA, { rangeId: r2, startDate: '2027-01-14' }).expect(403);
-      await editRange(String(new Types.ObjectId()), room, modA, { rangeId: r2, startDate: '2027-01-14' }).expect(403);
-      await editRange(hotelA, room, userCookie, { rangeId: r2, startDate: '2027-01-14' }).expect(403);
-      await editRange(hotelA, room, admin, { rangeId: r2, startDate: '2027-01-14' }).expect(403);
-      await http().patch(`/api/hotels/${hotelA}/rooms/${room}/availability`).send({ rangeId: r2, startDate: '2027-01-14' }).expect(401);
+      await editRange(hotelB, roomB1, modA, { rangeId: r2, startDate: '2097-01-14' }).expect(403);
+      await editRange(String(new Types.ObjectId()), room, modA, { rangeId: r2, startDate: '2097-01-14' }).expect(403);
+      await editRange(hotelA, room, userCookie, { rangeId: r2, startDate: '2097-01-14' }).expect(403);
+      await editRange(hotelA, room, admin, { rangeId: r2, startDate: '2097-01-14' }).expect(403);
+      await http().patch(`/api/hotels/${hotelA}/rooms/${room}/availability`).send({ rangeId: r2, startDate: '2097-01-14' }).expect(401);
     });
 
     it('concurrent edits that would overlap each other: the room never ends up with overlapping ranges', async () => {

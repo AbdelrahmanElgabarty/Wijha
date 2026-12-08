@@ -6561,6 +6561,12 @@ Verification: full backend e2e on develop before the change 82/82 suites, 2142 t
 Date: 2026-12-07
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: FLT and HTL (full develop test report, items m2, m3, m5, N7, N12)
+Prompt:
+Fix the flights, airlines and hotels items from the full test of develop: a cancelled or expired flight booking cannot be opened (409), a flight number is not tied to the airline's code, cancellation tiers can refund more for a later cancellation, hotel availability can be set for a range that already ended, and the passenger CSV lists a seat count instead of seat numbers. Re-check each on current develop first.
+How the output was used:
+GET /api/flight-bookings/{id} now returns every status of the owner's booking with its refund; 409 only for a status change during the read. Flight creation checks that the number starts with the airline's code. Airline and hotel tiers must not refund more for a smaller threshold. Adding an availability range, or moving its end, to today or earlier is a 400. The CSV's seat column holds each passenger's chosen seat on that flight. Test fixtures whose airline code did not match their flight numbers, and hotel fixtures with 2026/2027 dates, were updated. Snapshot patched.
+Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1353 tests (the 11 failures of the first run were a fixture airline code, fixed and the flights specs re-run 72/72); tsc and eslint clean. Frontend vitest 1561/1561, tsc and eslint clean. Not checked in a browser.
 Related Requirement: ITN (full develop test report, items m4, m6, N2, N4, N5, N6)
 Prompt:
 Fix the itinerary items from the full test of develop: a day can be in a city outside the itinerary's countries, a double click on Clone makes two copies, a PATCH with null fields gives a 400 with no details, a transport cost from a city to itself is accepted, a trip can start in the past, and the budget-summary currency is documented as uppercase only. Re-check each on current develop first.

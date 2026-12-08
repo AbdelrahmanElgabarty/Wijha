@@ -195,7 +195,7 @@ export class FlightsController {
   @ApiOperation({
     summary: 'Download the passenger list of your own flight as CSV - FLT-29',
     description:
-      'text/csv with a header row (bookingReference, bookingStatus, passengerName, passengerType, cabinClass, seats), one row per passenger of every CONFIRMED or COMPLETED booking. Values are quoted where needed, and a value starting with = + - or @ is prefixed so a spreadsheet cannot run it as a formula. Passport/ID numbers and dates of birth are not exported.',
+      'text/csv with a header row (bookingReference, bookingStatus, passengerName, passengerType, cabinClass, seat), one row per passenger of every CONFIRMED or COMPLETED booking; seat is the seat number the passenger chose on this flight, empty when none was chosen. Values are quoted where needed, and a value starting with = + - or @ is prefixed so a spreadsheet cannot run it as a formula. Passport/ID numbers and dates of birth are not exported.',
   })
   @ApiOkResponse({
     description: 'The CSV file',

@@ -11,7 +11,7 @@ export class CreateAvailabilityDto {
   startDate: string;
 
   @ApiProperty({
-    description: 'Check-out day, YYYY-MM-DD, must be after startDate. The night of endDate itself is NOT included (the range is [startDate, endDate)).',
+    description: 'Check-out day, YYYY-MM-DD, must be after startDate and after today (UTC). The night of endDate itself is NOT included (the range is [startDate, endDate)).',
     example: '2026-12-15',
   })
   @Transform(trim)

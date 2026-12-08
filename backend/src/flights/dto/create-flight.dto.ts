@@ -17,7 +17,7 @@ const LOCAL_TIME_RULE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 export class CreateFlightDto {
   @ApiProperty({
     example: 'MS777',
-    description: '2-3 letters/digits for the airline, then 1-4 digits.',
+    description: "The moderator's airline code (2-3 letters/digits), then 1-4 digits. Another airline's code is a 400.",
   })
   @Transform(trimUpper)
   @IsString({ message: 'flightNumber must be a string' })

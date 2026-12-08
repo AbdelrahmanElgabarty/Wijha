@@ -34,7 +34,7 @@ export class UpdateHotelPoliciesDto {
   @ApiPropertyOptional({
     type: [CancellationTierDto],
     maxItems: HOTEL_MAX_CANCELLATION_TIERS,
-    description: 'The full list of tiers (replaces the stored list). [] = no refunds. No two tiers may share a daysBeforeThreshold.',
+    description: 'The full list of tiers (replaces the stored list). [] = no refunds. No two tiers may share a daysBeforeThreshold, and a tier with a smaller threshold (a later cancellation) may not have a higher refundPercent.',
     example: [
       { daysBeforeThreshold: 14, refundPercent: 100 },
       { daysBeforeThreshold: 7, refundPercent: 50 },
