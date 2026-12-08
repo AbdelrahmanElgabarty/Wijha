@@ -27,7 +27,7 @@ import { FlightBookingsService } from '../src/flights/flight-bookings.service';
 import { FlightETicketService } from '../src/flights/flight-eticket.service';
 import { FlightInventoryService } from '../src/flights/flight-inventory.service';
 import { FlightBooking } from '../src/flights/schemas/flight-booking.schema';
-import { NotificationsModule } from '../src/notifications';
+import { NotificationsModule, NotificationsService } from '../src/notifications';
 import {
   BookingLifecycle,
   PAYMENT_ACTIVITY,
@@ -2165,8 +2165,11 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       const flightId = await createFlight();
       await addCabin(flightId, 'ECONOMY', 10);
       const id = await hold(flightId, { adults: 3, infants: 1 });
+      const notify = jest.spyOn(app.get(NotificationsService), 'notify');
 
       await lifecycle.confirmPaid(BookingType.FLIGHT, id, 'pi_test_1');
+      const confirmedEmail = notify.mock.calls.map(([input]) => input).find((input) => input.type === 'BOOKING_CONFIRMED');
+      notify.mockRestore();
 
       const stored = await connection
         .collection('flightBookings')
@@ -2177,6 +2180,16 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       });
       expect(stored?.bookingReference).toMatch(/^FLT-[0-9A-F]{16}$/);
       const reference = stored?.bookingReference;
+      // The email shows the real booking: its new reference, the flight, the passengers and the total.
+      expect(confirmedEmail?.details).toEqual(
+        expect.arrayContaining([
+          { label: 'Booking reference', value: reference },
+          { label: 'Passengers', value: '3 adults, 1 infant' },
+          { label: 'Cabin', value: 'Economy' },
+          expect.objectContaining({ label: 'Flight' }),
+          expect.objectContaining({ label: 'Total paid' }),
+        ]),
+      );
       expect(stored?.holdExpiresAt).toBeUndefined();
       expect(await cabinOf(flightId)).toMatchObject({
         heldSeats: 0,

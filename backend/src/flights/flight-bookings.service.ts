@@ -34,7 +34,8 @@ import {
   bookingVisibilityFilter,
 } from '../common/ownership';
 import { AirlinesService } from '../airlines';
-import { NotificationsService } from '../notifications';
+import { cancellationRefundDetail, NotificationsService } from '../notifications';
+import { loadFlightBookingEmailDetails } from './flight-email-details';
 import {
   BookingLifecycle,
   CancellationTier,
@@ -971,7 +972,10 @@ export class FlightBookingsService {
       BookingStatus.CANCELLED,
     );
 
-    await this.notifyCancelled(fresh.booking);
+    await this.notifyCancelled({
+      ...fresh.booking,
+      cancellationRefundCents: fresh.refundAmountCents,
+    });
 
     const refund = await this.issueRecordedRefund(
       id,
@@ -995,6 +999,9 @@ export class FlightBookingsService {
         ? `Your flight booking ${booking.bookingReference} has been cancelled.`
         : 'Your flight booking has been cancelled.',
       link: `/bookings/flights/${booking._id.toString()}`,
+      details: await loadFlightBookingEmailDetails(this.flights, booking, 'Total paid', [
+        cancellationRefundDetail(booking.cancellationRefundCents, booking.currency),
+      ]),
     });
   }
 

@@ -20,6 +20,7 @@ import {
   getFlightBookingSegments,
 } from './schemas/flight-booking.schema';
 import { Flight } from './schemas/flight.schema';
+import { loadFlightBookingEmailDetails } from './flight-email-details';
 
 export interface FlightPayable {
   amountCents: number;
@@ -251,6 +252,12 @@ export class FlightBookingProvider implements BookingProvider, UpcomingBookingsC
 
     if (outcome.kind === 'CONFIRMED_NOW' && outcome.booking) {
       // After the commit, and never throws: telling the traveler must not undo a confirmed booking.
+      // The confirmed booking is read again for the email details: `outcome.booking` is the version before the update.
+      const confirmed = await this.model
+        .findById(id)
+        .lean<FlightBookingLean>()
+        .exec()
+        .catch(() => null);
       await this.notifications.notify({
         userId: outcome.booking.userId.toString(),
         type: NotificationType.BOOKING_CONFIRMED,
@@ -258,6 +265,9 @@ export class FlightBookingProvider implements BookingProvider, UpcomingBookingsC
         message:
           'Your payment was received and your flight booking is confirmed.',
         link: `/bookings/flights/${id}`,
+        details: confirmed
+          ? await loadFlightBookingEmailDetails(this.flights, confirmed)
+          : undefined,
       });
     }
     return outcome.kind !== 'REFUSED';

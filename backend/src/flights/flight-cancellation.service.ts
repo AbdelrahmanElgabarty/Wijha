@@ -16,7 +16,7 @@ import {
   NotificationType,
   Role,
 } from '../common';
-import { NotificationsService } from '../notifications';
+import { cancellationRefundDetail, flightDetails, NotificationsService } from '../notifications';
 import { BookingLifecycle } from '../payments';
 import { RefundsService } from '../refunds';
 import {
@@ -318,6 +318,11 @@ export class FlightCancellationService {
           ? `The airline cancelled flight ${flight.flightNumber}, so your booking has been cancelled. You are being refunded in full.`
           : `The airline cancelled flight ${flight.flightNumber}, so your booking has been cancelled.`,
       link: `/bookings/flights/${booking._id.toString()}`,
+      details: [
+        ...(booking.bookingReference ? [{ label: 'Booking reference', value: booking.bookingReference }] : []),
+        ...flightDetails(flight, 'Cancelled '),
+        cancellationRefundDetail(booking.totalCents, booking.currency),
+      ],
     });
     result.passengersNotified++;
   }

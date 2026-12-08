@@ -22,6 +22,7 @@ import {
   toNotificationResponse,
 } from './dto/notification-response.dto';
 import { UnreadCountResponseDto } from './dto/unread-count-response.dto';
+import { EmailDetail } from './email-details';
 import { Notification, NotificationLean } from './schemas/notification.schema';
 
 /** The input of `notify`, exactly as published in docs/contracts.md section 7. */
@@ -31,6 +32,11 @@ export interface NotifyInput {
   title: string;
   message: string;
   link?: string;
+  /**
+   * Email only: label / value rows (booking reference, flight, dates, amount...) shown in the email's details box
+   * and its text part. The in-app notification does not store them.
+   */
+  details?: EmailDetail[];
 }
 
 /**
@@ -117,6 +123,7 @@ export class NotificationsService {
             subject: input.title,
             heading: input.title,
             paragraphs: [input.message],
+            details: input.details,
             action: {
               label: inApp ? 'Open in the app' : 'See your notifications',
               url: appUrl(frontendUrl, inApp ? input.link : '/notifications'),
