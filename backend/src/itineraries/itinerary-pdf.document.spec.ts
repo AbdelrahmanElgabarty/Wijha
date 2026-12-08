@@ -4,8 +4,8 @@ import { ItineraryDayDto } from './dto/itinerary-day.dto';
 import {
   ItineraryPdfData,
   pdfFilename,
-  pdfLines,
   renderPdf,
+  OTHER_COSTS_LABEL,
   toPdfData,
 } from './itinerary-pdf.document';
 
@@ -169,189 +169,182 @@ describe('itinerary PDF document (ITN-28)', () => {
       ]);
       expect(data.days[0].costs).toEqual(['390.00 USD', '25.00 EGP']);
       expect(data.days[1].costs).toEqual([]);
+      // No activities on these days: the whole day cost is "other" costs, so the rows add up to it.
+      expect(data.days[0].otherCosts).toEqual(['390.00 USD', '25.00 EGP']);
+      expect(data.days[1].otherCosts).toEqual([]);
+    });
+
+    it('lists what the day costs beyond its activities, per currency, so the rows add up to the day', () => {
+      const data = toPdfData({
+        ...meta,
+        days: [
+          day(1, '2026-12-20', 'cairo', {
+            activities: [activity('Dinner on the Nile', '19:30', 4500), activity('Check-in', '15:00', null)],
+          }),
+          day(2, '2026-12-21', 'cairo', { activities: [activity('Museum', '10:00', 2000)] }),
+        ],
+        summary: summary([
+          block('USD', { ACTIVITIES: 6500, ACCOMMODATION: 7500 }, { 'day-1': 12000, 'day-2': 2000 }),
+          block('AED', { FOOD: 500 }, { 'day-1': 500, 'day-2': 0 }),
+        ]),
+        cityNames: new Map(),
+        now: NOW,
+      });
+      expect(data.days[0].costs).toEqual(['120.00 USD', '5.00 AED']);
+      expect(data.days[0].otherCosts).toEqual(['75.00 USD', '5.00 AED']);
+      expect(data.days[1].otherCosts).toEqual([]);
     });
   });
 
-  describe('pdfLines', () => {
-    const data = (): ItineraryPdfData =>
-      toPdfData({
+  describe('renderPdf (shared PDF design)', () => {
+    const data = (extra: Partial<ItineraryPdfData> = {}): ItineraryPdfData => ({
+      ...toPdfData({
         ...meta,
         days: [
           day(1, '2026-12-20', 'cairo', {
             notes: 'Arrive and rest',
-            activities: [activity('Pyramids visit', '09:30', 6000)],
+            activities: [activity('Pyramids visit', '09:30', 6000, 'USD', 'Guided tour')],
           }),
         ],
-        summary: summary([
-          block('USD', { ACTIVITIES: 6000 }, { 'day-1': 6000 }),
-        ]),
+        summary: summary([block('USD', { ACTIVITIES: 6000 }, { 'day-1': 6000 })]),
         cityNames: new Map([['cairo', 'Cairo']]),
         now: NOW,
-      });
-    const texts = (d: ItineraryPdfData) => pdfLines(d).map((line) => line.text);
+      }),
+      ...extra,
+    });
 
-    it('has the title, the dates, the author, the days, the activities and the budget', () => {
-      const lines = texts(data());
+    it('shows the other planned costs of a day as a row, so the table adds up to the cost of the day', async () => {
+      const text = pdfText(
+        await renderPdf(
+          data({
+            days: [
+              {
+                dayNumber: 1,
+                date: '2026-12-20',
+                cityName: 'Cairo',
+                notes: '',
+                activities: [{ name: 'Dinner on the Nile', description: '', time: '19:30', cost: '45.00 USD' }],
+                otherCosts: ['75.00 USD'],
+                costs: ['120.00 USD'],
+              },
+            ],
+          }),
+        ),
+      );
+      expect(text).toContain(`${OTHER_COSTS_LABEL}\nBudget entries, transport and linked bookings for this day\n75.00 USD`);
+      expect(text).toContain('Cost of the day: 120.00 USD');
+    });
+
+    it('makes a real PDF with the header band, the facts, the day, its activities and the budget', async () => {
+      const buffer = await renderPdf(data());
+      expect(buffer.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(buffer.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
+      const lines = pdfText(buffer).split('\n');
       expect(lines).toEqual(
         expect.arrayContaining([
+          'TRAVEL ITINERARY',
           'Two weeks in Egypt',
-          'Countries: EG, AE',
-          'Starts 2026-12-20, ends 2026-12-20, 1 day',
+          '20 Dec 2026 – 20 Dec 2026  ·  1 day',
           'By Sandbox One',
-          'Day 1 - Cairo - 2026-12-20',
+          'COUNTRIES',
+          'EG, AE',
+          'Day by day',
+          'DAY 1',
+          'Cairo',
+          'Sun, 20 Dec 2026',
           'Arrive and rest',
-          '09:30  Pyramids visit - 60.00 USD',
-          'Budget',
-          'USD: 60.00 USD',
-          'Activities: 60.00 USD',
-          'Created on 2026-11-19',
+          '09:30',
+          'Pyramids visit',
+          'Guided tour',
+          '60.00 USD',
+          'Cost of the day: 60.00 USD',
+          'Budget summary',
+          'CATEGORY (USD)',
+          'Activities',
+          'Total (USD)',
         ]),
       );
     });
 
-    it('says so when there are no days and no costs yet', () => {
-      const lines = texts(
+    it('puts the platform name, the creation date and "Page X of Y" on every page', async () => {
+      const days = Array.from({ length: 30 }, (_, i) =>
+        day(i + 1, '2026-12-20', 'cairo', {
+          activities: Array.from({ length: 4 }, (_, j) => activity(`Activity ${i + 1}.${j + 1}`, '10:00', 1000)),
+        }),
+      );
+      const buffer = await renderPdf(
+        toPdfData({ ...meta, days, summary: summary([]), cityNames: new Map(), now: NOW }),
+      );
+      const pages = pdfPageCount(buffer);
+      expect(pages).toBeGreaterThan(3);
+      const text = pdfText(buffer);
+      for (let page = 1; page <= pages; page += 1) expect(text).toContain(`Page ${page} of ${pages}`);
+      expect(text.split('Travel Planning and Booking Platform  ·  Created on 19 Nov 2026').length - 1).toBe(pages);
+      expect(text).toContain('Activity 30.4');
+    });
+
+    it('repeats the table header after a page break', async () => {
+      const buffer = await renderPdf(
         toPdfData({
           ...meta,
-          authorName: null,
-          days: [],
+          days: [
+            day(1, '2026-12-20', 'cairo', {
+              activities: Array.from({ length: 40 }, (_, j) => activity(`Stop ${j + 1}`, '10:00', 100)),
+            }),
+          ],
           summary: summary([]),
           cityNames: new Map(),
           now: NOW,
         }),
       );
-      expect(lines).toContain('No days have been planned yet.');
-      expect(lines).toContain('No costs have been planned yet.');
-      expect(lines.some((line) => line.startsWith('By '))).toBe(false);
+      expect(pdfPageCount(buffer)).toBeGreaterThan(1);
+      expect(pdfText(buffer).split('\n').filter((line) => line === 'ACTIVITY').length).toBe(pdfPageCount(buffer));
     });
 
-    it('keeps Arabic, accented Latin, Cyrillic, Greek and symbols, and turns control characters into spaces', () => {
-      const lines = texts({
-        ...data(),
-        title: 'رحلة\u0007مصر ✈ Café Москва Αθήνα',
-      });
-      expect(lines[0]).toBe('رحلة مصر ✈ Café Москва Αθήνα');
-    });
-
-    it('puts a left-to-right mark before the cost of an activity with an Arabic name, and lays the line out left to right', () => {
-      const arabic = toPdfData({
-        ...meta,
-        days: [
-          day(1, '2026-12-20', 'cairo', {
-            activities: [
-              activity('زيارة الأهرامات', '09:30', 6000),
-              activity('Walk', '10:00', 1000),
-            ],
-          }),
-        ],
-        summary: summary([]),
-        cityNames: new Map(),
-        now: NOW,
-      });
-      const rows = pdfLines(arabic).filter(
-        (line) =>
-          line.text.startsWith('09:30') || line.text.startsWith('10:00'),
-      );
-      expect(rows[0]).toMatchObject({
-        text: '09:30  زيارة الأهرامات\u200e - 60.00 USD',
-        ltr: true,
-      });
-      expect(rows[1]).toMatchObject({
-        text: '10:00  Walk - 10.00 USD',
-        ltr: true,
-      }); // nothing added when there is no Arabic
-    });
-  });
-
-  describe('renderPdf', () => {
-    it('makes a real PDF whose text has the content', async () => {
-      const buffer = await renderPdf(
-        pdfLines(
-          toPdfData({
-            ...meta,
-            days: [
-              day(1, '2026-12-20', 'cairo', {
-                activities: [activity('Pyramids visit', '09:30', 6000)],
-              }),
-            ],
-            summary: summary([
-              block('USD', { ACTIVITIES: 6000 }, { 'day-1': 6000 }),
-            ]),
-            cityNames: new Map([['cairo', 'Cairo']]),
-            now: NOW,
-          }),
+    it('says so when there are no days and no costs yet, and leaves out the author line', async () => {
+      const text = pdfText(
+        await renderPdf(
+          toPdfData({ ...meta, authorName: null, days: [], summary: summary([]), cityNames: new Map(), now: NOW }),
         ),
       );
-      expect(buffer.subarray(0, 5).toString()).toBe('%PDF-');
-      expect(buffer.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
-      const text = pdfText(buffer);
-      expect(text).toContain('Two weeks in Egypt');
-      expect(text).toContain('Day 1 - Cairo - 2026-12-20');
-      expect(text).toContain('09:30  Pyramids visit - 60.00 USD');
+      expect(text).toContain('From 20 Dec 2026  ·  0 days');
+      expect(text).toContain('No days have been planned yet.');
+      expect(text).toContain('No costs have been planned yet.');
+      expect(text).not.toContain('By ');
     });
 
     it('draws Arabic, mixed lines and characters the font lacks without failing, as a valid PDF', async () => {
       const buffer = await renderPdf(
-        pdfLines(
-          toPdfData({
-            ...meta,
-            title: 'رحلة إلى مصر',
-            authorName: 'أحمد',
-            days: [
-              day(1, '2026-12-20', 'cairo', {
-                notes:
-                  'ملاحظات عن اليوم الأول: الوصول والراحة في الفندق ثم العشاء. '.repeat(
-                    6,
-                  ),
-                activities: [
-                  activity(
-                    'زيارة الأهرامات',
-                    '09:30',
-                    6000,
-                    'USD',
-                    'جولة صباحية مع مرشد',
-                  ),
-                  activity('Beach 🏖 day 東京 서울', '14:00', null),
-                ],
-              }),
-            ],
-            summary: summary([
-              block('USD', { ACTIVITIES: 6000 }, { 'day-1': 6000 }),
-            ]),
-            cityNames: new Map([['cairo', 'Cairo']]),
-            now: NOW,
-          }),
-        ),
+        data({
+          title: 'رحلة إلى مصر',
+          authorName: 'أحمد',
+          days: [
+            {
+              dayNumber: 1,
+              date: '2026-12-20',
+              cityName: 'Cairo',
+              notes: 'ملاحظات عن اليوم الأول: الوصول والراحة في الفندق ثم العشاء. '.repeat(6),
+              costs: [],
+              otherCosts: [],
+              activities: [
+                { name: 'زيارة الأهرامات', description: 'جولة صباحية مع مرشد', time: '09:30', cost: '60.00 USD' },
+                { name: 'Beach 🏖 day 東京 서울', description: '', time: '14:00', cost: null },
+              ],
+            },
+          ],
+        }),
       );
       expect(buffer.subarray(0, 5).toString()).toBe('%PDF-');
       expect(buffer.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
       const text = pdfText(buffer);
-      expect(text).toContain('Day 1 - Cairo - 2026-12-20'); // the Latin parts are still there
-      expect(text).toContain('14:00  Beach ? day ?? ??'); // no glyph for the emoji, the Chinese or the Korean in the font: one ? for each
+      expect(text).toContain('Sun, 20 Dec 2026'); // the Latin parts are still there
+      expect(text).toContain('Beach ? day ?? ??'); // no glyph in the font for the emoji, Chinese or Korean: one ? each
       expect(text).not.toContain('\u200e'); // direction marks are never drawn
     });
 
-    it('goes on to more pages when the itinerary is long', async () => {
-      const days = Array.from({ length: 60 }, (_, i) =>
-        day(i + 1, '2026-12-20', 'cairo', {
-          activities: Array.from({ length: 5 }, (_, j) =>
-            activity(`Activity ${i + 1}.${j + 1}`, '10:00', 1000),
-          ),
-        }),
-      );
-      const buffer = await renderPdf(
-        pdfLines(
-          toPdfData({
-            ...meta,
-            days,
-            summary: summary([]),
-            cityNames: new Map(),
-            now: NOW,
-          }),
-        ),
-      );
-      expect(pdfPageCount(buffer)).toBeGreaterThan(5);
-      expect(pdfText(buffer)).toContain('Activity 60.5');
+    it('turns control characters in user text into spaces', async () => {
+      const text = pdfText(await renderPdf(data({ title: 'Cairo\u0007trip ✈ Café' })));
+      expect(text).toContain('Cairo trip ✈ Café');
     });
   });
 

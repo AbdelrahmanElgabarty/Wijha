@@ -5,7 +5,8 @@ import {
   FlightStatus,
   PassengerType,
 } from '../common';
-import { FlightETicketService } from './flight-eticket.service';
+import { pdfText } from '../../test/helpers/pdf-text';
+import { FlightETicketService, formatLocal } from './flight-eticket.service';
 import {
   FlightBookingLean,
   FlightBookingSegment,
@@ -176,5 +177,65 @@ describe('FlightETicketService (FLT-23)', () => {
     expect(Buffer.isBuffer(pdf)).toBe(true);
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(pdf.toString('latin1')).toContain('%%EOF');
+  });
+
+  it('lays the ticket out with the shared PDF design: band, facts, flight card, passengers, notice, page footer', async () => {
+    const text = pdfText(
+      await service.render({
+        bookingReference: 'TRV-4K2M9',
+        bookingId: '6756a1b2c3d4e5f6a7b8c9d0',
+        issuedAt: '2026-12-08T14:03:00.000Z',
+        passengers: [
+          { fullName: 'Mona Hassan', passengerType: PassengerType.ADULT },
+          { fullName: 'Lina Adel', passengerType: PassengerType.CHILD },
+        ],
+        passengerCounts: { adults: 1, children: 1, infants: 0 },
+        segments: [
+          {
+            flightNumber: 'NDA101',
+            departureAirport: 'CAI',
+            arrivalAirport: 'DXB',
+            departureLocal: '2026-12-20T10:30:00+02:00',
+            arrivalLocal: '2026-12-20T15:05:00+04:00',
+            cabinClass: CabinClass.PREMIUM_ECONOMY,
+            seats: 2,
+          },
+          {
+            flightNumber: 'NDA102',
+            departureAirport: 'DXB',
+            arrivalAirport: 'CAI',
+            departureLocal: '2026-12-29T17:45:00+04:00',
+            arrivalLocal: '2026-12-29T20:10:00+02:00',
+            cabinClass: CabinClass.ECONOMY,
+            seats: 2,
+          },
+        ],
+      }),
+    );
+    const lines = text.split('\n');
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        'E-TICKET',
+        'Booking TRV-4K2M9',
+        'Electronic flight ticket  ·  Issued 8 Dec 2026, 14:03 UTC',
+        'Round trip',
+        '1 adult, 1 child',
+        'OUTBOUND  ·  NDA101',
+        'CAI  →  DXB',
+        'RETURN  ·  NDA102',
+        'Sun, 20 Dec 2026, 10:30 (UTC+02:00)',
+        'Cabin: Premium economy  ·  Seats: 2',
+        'Mona Hassan',
+        'Child',
+        'Booking ID: 6756a1b2c3d4e5f6a7b8c9d0',
+        'Page 1 of 1',
+      ]),
+    );
+    expect(text).toContain('Present this e-ticket with a valid identity document at check-in.');
+  });
+
+  it('formats a local time with its UTC offset, and leaves anything else as it is', () => {
+    expect(formatLocal('2026-12-20T10:30:00+02:00')).toBe('Sun, 20 Dec 2026, 10:30 (UTC+02:00)');
+    expect(formatLocal('not a time')).toBe('not a time');
   });
 });

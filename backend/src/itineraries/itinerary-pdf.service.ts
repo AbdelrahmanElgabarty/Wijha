@@ -10,7 +10,6 @@ import { ItinerariesPublicService } from './itineraries-public.service';
 import { ItinerariesService } from './itineraries.service';
 import {
   pdfFilename,
-  pdfLines,
   renderPdf,
   toPdfData,
 } from './itinerary-pdf.document';
@@ -113,9 +112,7 @@ export class ItineraryPdfService {
       ),
     );
 
-    const buffer = await renderPdf(
-      pdfLines(toPdfData({ ...source, cityNames, now })),
-    );
+    const buffer = await renderPdf(toPdfData({ ...source, cityNames, now }));
     return { buffer, filename: pdfFilename(source.title) };
   }
 }

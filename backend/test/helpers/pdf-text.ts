@@ -14,9 +14,14 @@ function pdfObjects(pdf: Buffer): Map<number, string> {
 /** The inflated stream of an object, or null when it has none or it is not deflated (a font file, an image). */
 function streamOf(body: string | undefined): string | null {
   const stream = body?.match(/stream\r?\n([\s\S]*?)\r?\nendstream/);
-  if (!stream) return null;
+  if (!stream || body === undefined) return null;
+  // Take exactly /Length bytes: compressed data can end in a carriage return, which the pattern above would swallow
+  // as part of the line break before "endstream" (the inflate then fails and that font's text goes missing).
+  const length = Number(body.match(/\/Length (\d+)/)?.[1]);
+  const start = (stream.index ?? 0) + stream[0].indexOf('\n') + 1;
+  const data = Number.isInteger(length) ? body.slice(start, start + length) : stream[1];
   try {
-    return inflateSync(Buffer.from(stream[1], 'latin1')).toString('latin1');
+    return inflateSync(Buffer.from(data, 'latin1')).toString('latin1');
   } catch {
     return null;
   }

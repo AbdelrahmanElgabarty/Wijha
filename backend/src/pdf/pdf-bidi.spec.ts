@@ -4,7 +4,7 @@ import {
   tokenize,
   visualOrder,
   wrapTokens,
-} from './itinerary-pdf.bidi';
+} from './pdf-bidi';
 
 const AR_TRIP = 'رحلة'; // "trip"
 const AR_TO = 'إلى'; // "to"

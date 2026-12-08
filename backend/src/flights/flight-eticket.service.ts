@@ -1,6 +1,24 @@
 import { Injectable } from '@nestjs/common';
-import PDFDocument from 'pdfkit';
 import { CabinClass, PassengerType, utcToLocal } from '../common';
+import {
+  contentLeft,
+  contentWidth,
+  createPdf,
+  drawFacts,
+  drawHeaderBand,
+  drawParagraph,
+  drawSectionHeading,
+  drawTable,
+  drawText,
+  ensureSpace,
+  finishPdf,
+  FONT_BOLD,
+  FONT_REGULAR,
+  formatDayDate,
+  formatShortDate,
+  PDF_BRAND_NAME,
+  PDF_COLORS,
+} from '../pdf/pdf-design';
 import {
   FlightBookingLean,
   getFlightBookingSegments,
@@ -88,83 +106,132 @@ export class FlightETicketService {
   }
 
   async render(data: FlightETicketData): Promise<Buffer> {
-    const doc = new PDFDocument({ size: 'A4', margin: 50 });
-    const chunks: Buffer[] = [];
-    const finished = new Promise<Buffer>((resolve, reject) => {
-      doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-      doc.on('end', () => resolve(Buffer.concat(chunks)));
-      doc.on('error', reject);
-    });
-
+    const { doc, finished } = createPdf(`E-ticket ${data.bookingReference}`);
     try {
       this.write(doc, data);
-      doc.end();
+      finishPdf(doc, `${PDF_BRAND_NAME}  ·  E-ticket ${data.bookingReference}`);
     } catch (error) {
       doc.emit('error', error);
     }
     return finished;
   }
 
+  /** FLT-23 with the shared PDF design: header band, key facts, one card per flight, the passengers, the notice. */
   private write(doc: PDFKit.PDFDocument, data: FlightETicketData): void {
-    doc.fontSize(22).text('E-TICKET', { align: 'center' });
-    doc.moveDown(0.25);
-    doc
-      .fontSize(10)
-      .fillColor('#555555')
-      .text('Electronic flight ticket', { align: 'center' });
-    doc.fillColor('#000000');
+    const counts = data.passengerCounts;
+    const travellers = [
+      plural(counts.adults, 'adult'),
+      plural(counts.children, 'child', 'children'),
+      plural(counts.infants, 'infant'),
+    ].filter((part) => part !== '');
 
-    doc.moveDown(1.25);
-    doc.fontSize(12).text(`Booking reference: ${data.bookingReference}`);
-    doc.fontSize(11).text(`Booking ID: ${data.bookingId}`);
-    doc.fontSize(11).text(`Issued: ${data.issuedAt}`);
-
-    doc.moveDown();
-    doc.fontSize(14).text('Passengers');
-    if (data.passengers.length > 0) {
-      for (const passenger of data.passengers) {
-        doc
-          .fontSize(11)
-          .text(`${passenger.fullName} (${passenger.passengerType})`);
-      }
-    } else {
-      doc
-        .fontSize(11)
-        .text(
-          `Adults: ${data.passengerCounts.adults} | Children: ${data.passengerCounts.children} | Infants: ${data.passengerCounts.infants}`,
-        );
-    }
-
-    doc.moveDown();
-    doc.fontSize(14).text('Itinerary');
-    data.segments.forEach((segment, index) => {
-      const leg =
-        data.segments.length === 2
-          ? index === 0
-            ? ' - Outbound'
-            : ' - Return'
-          : '';
-      doc.moveDown(0.5);
-      doc
-        .fontSize(12)
-        .text(`Segment ${index + 1}${leg}: ${segment.flightNumber}`);
-      doc
-        .fontSize(11)
-        .text(`${segment.departureAirport} -> ${segment.arrivalAirport}`);
-      doc.fontSize(11).text(`Departs: ${segment.departureLocal}`);
-      doc.fontSize(11).text(`Arrives: ${segment.arrivalLocal}`);
-      doc
-        .fontSize(11)
-        .text(`Cabin: ${segment.cabinClass} | Seats: ${segment.seats}`);
+    drawHeaderBand(doc, {
+      kicker: 'E-TICKET',
+      title: `Booking ${data.bookingReference}`,
+      subtitles: [`Electronic flight ticket  ·  Issued ${formatIssued(data.issuedAt)}`],
     });
 
-    doc.moveDown(1.5);
-    doc
-      .fontSize(9)
-      .fillColor('#555555')
-      .text(
-        'Present this e-ticket with a valid identity document at check-in. ' +
-          'This ticket stores no identity-document number and no payment data.',
+    drawFacts(doc, [
+      { label: 'Booking reference', value: data.bookingReference },
+      { label: 'Trip', value: data.segments.length === 2 ? 'Round trip' : data.segments.length === 1 ? 'One way' : `${data.segments.length} flights` },
+      { label: 'Travellers', value: travellers.join(', ') || '–' },
+    ]);
+
+    drawSectionHeading(doc, 'Flights', 110);
+    data.segments.forEach((segment, index) => {
+      const leg = data.segments.length === 2 ? (index === 0 ? 'Outbound' : 'Return') : `Flight ${index + 1}`;
+      this.drawSegment(doc, segment, leg);
+    });
+
+    drawSectionHeading(doc, 'Passengers');
+    if (data.passengers.length > 0) {
+      drawTable(
+        doc,
+        [
+          { header: '#', weight: 0.5 },
+          { header: 'Name', weight: 5 },
+          { header: 'Type', weight: 1.6 },
+        ],
+        data.passengers.map((passenger, index) => ({
+          cells: [String(index + 1), passenger.fullName, titleCase(passenger.passengerType)],
+        })),
       );
+    } else {
+      drawParagraph(
+        doc,
+        `Adults: ${counts.adults}  ·  Children: ${counts.children}  ·  Infants: ${counts.infants}`,
+        { size: 10.5 },
+      );
+    }
+    drawParagraph(doc, `Booking ID: ${data.bookingId}`, { size: 8.5, color: PDF_COLORS.muted }, 14);
+
+    drawSectionHeading(doc, 'Before you fly', 30);
+    drawParagraph(
+      doc,
+      'Present this e-ticket with a valid identity document at check-in. ' +
+        'This ticket stores no identity-document number and no payment data.',
+      { size: 10, color: PDF_COLORS.muted },
+    );
   }
+
+  /** One flight as a shaded card: leg and flight number, the route in large letters, departure and arrival, cabin. */
+  private drawSegment(doc: PDFKit.PDFDocument, segment: FlightETicketSegment, leg: string): void {
+    const left = contentLeft();
+    const width = contentWidth(doc);
+    const pad = 14;
+    const inner = width - pad * 2;
+    const half = (inner - 16) / 2;
+    const labelStyle = { font: FONT_BOLD, size: 8, color: PDF_COLORS.muted };
+    const routeStyle = { font: FONT_BOLD, size: 20, color: PDF_COLORS.primary };
+    const timeLabel = { font: FONT_BOLD, size: 7.5, color: PDF_COLORS.muted };
+    const timeStyle = { font: FONT_REGULAR, size: 10.5, color: PDF_COLORS.text };
+    const cabinStyle = { font: FONT_REGULAR, size: 9.5, color: PDF_COLORS.muted };
+    const height = 114;
+
+    ensureSpace(doc, height + 12);
+    const top = doc.y;
+    doc.save().roundedRect(left, top, width, height, 6).fill(PDF_COLORS.shade).restore();
+    doc.save().rect(left, top, 4, height).fill(PDF_COLORS.primary).restore();
+
+    let y = top + pad;
+    drawText(doc, `${leg.toUpperCase()}  ·  ${segment.flightNumber}`, labelStyle, { x: left + pad, y, width: inner });
+    y += 16;
+    drawText(doc, `${segment.departureAirport}  →  ${segment.arrivalAirport}`, routeStyle, { x: left + pad, y, width: inner });
+    y += 34;
+    drawText(doc, 'DEPARTS (LOCAL TIME)', timeLabel, { x: left + pad, y, width: half });
+    drawText(doc, 'ARRIVES (LOCAL TIME)', timeLabel, { x: left + pad + half + 16, y, width: half });
+    y += 12;
+    drawText(doc, formatLocal(segment.departureLocal), timeStyle, { x: left + pad, y, width: half });
+    drawText(doc, formatLocal(segment.arrivalLocal), timeStyle, { x: left + pad + half + 16, y, width: half });
+    y += 22;
+    drawText(doc, `Cabin: ${titleCase(segment.cabinClass)}  ·  Seats: ${segment.seats}`, cabinStyle, {
+      x: left + pad,
+      y,
+      width: inner,
+    });
+    doc.x = left;
+    doc.y = top + height + 12;
+  }
+}
+
+function plural(count: number, one: string, many = `${one}s`): string {
+  return count === 0 ? '' : `${count} ${count === 1 ? one : many}`;
+}
+
+/** PREMIUM_ECONOMY as "Premium economy". */
+function titleCase(value: string): string {
+  const words = value.toLowerCase().split('_');
+  return [words[0].charAt(0).toUpperCase() + words[0].slice(1), ...words.slice(1)].join(' ');
+}
+
+/** "2026-12-14T10:30:00+02:00" (utcToLocal) as "Mon 14 Dec 2026, 10:30 (UTC+02:00)". */
+export function formatLocal(local: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}([+-]\d{2}:\d{2})$/.exec(local);
+  return match ? `${formatDayDate(match[1])}, ${match[2]} (UTC${match[3]})` : local;
+}
+
+/** An ISO instant as "14 Dec 2026, 09:05 UTC". */
+function formatIssued(iso: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(iso);
+  return match ? `${formatShortDate(match[1])}, ${match[2]} UTC` : iso;
 }
