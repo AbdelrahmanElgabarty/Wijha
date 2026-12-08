@@ -1,7 +1,9 @@
 import { Controller, Get, Param, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCookieAuth,
+  ApiForbiddenResponse,
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -26,6 +28,7 @@ export class BookingPoliciesController {
 
   @Get(':type/:id/policies')
   @Roles(Role.USER)
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Only travelers (role USER) can read or accept booking policies' })
   @ApiOperation({
     summary: "Show the booking's provider policies before payment - PAY-02",
     description:
@@ -52,11 +55,17 @@ export class BookingPoliciesController {
 
   @Post(':type/:id/accept-policies')
   @Roles(Role.USER)
+  @ApiForbiddenResponse({ type: ErrorResponseDto, description: 'Only travelers (role USER) can read or accept booking policies' })
   @ApiOperation({
     summary: "Record the booking owner's policy acceptance before payment - PAY-02",
     description:
       'Payment is blocked until this is called. Stores the acceptance with a timestamp; ' +
-      'calling it again for the same booking is idempotent.',
+      'calling it again for the same booking is idempotent. Only a booking that is still waiting for payment can ' +
+      'take an acceptance.',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'The booking is not waiting for payment any more (expired, cancelled or already paid)',
   })
   @ApiCreatedResponse({ type: PolicyAcceptanceResponseDto })
   @ApiBadRequestResponse({

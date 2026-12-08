@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
-import { BookingType, Role } from '../common';
+import { BookingStatus, BookingType, Role } from '../common';
 import { AuthenticatedUser } from '../common/interfaces/authenticated-user';
 import { BookingProviderRegistry } from './booking-provider.registry';
 import { FakeBookingProvider } from './fake-booking-provider';
@@ -83,6 +83,8 @@ describe('PolicyAcceptanceService', () => {
       },
     });
 
+    // The flight booking waits for payment, so its policies can be accepted (N8).
+    flights.add(FLIGHT_BOOKING_ID, BookingStatus.PENDING_PAYMENT, new Date(Date.now() + 10 * 60_000));
     const registry = new BookingProviderRegistry();
     registry.register(BookingType.FLIGHT, flights);
     if (registerHotelProvider) {
@@ -190,6 +192,18 @@ describe('PolicyAcceptanceService', () => {
       await expect(
         service.assertAccepted(BookingType.FLIGHT, FLIGHT_BOOKING_ID),
       ).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['expired', BookingStatus.EXPIRED, null],
+      ['cancelled', BookingStatus.CANCELLED, null],
+      ['already paid', BookingStatus.CONFIRMED, null],
+      ['pending with a hold that has run out', BookingStatus.PENDING_PAYMENT, new Date(Date.now() - 1000)],
+    ])('N8: answers 409 and records nothing for a booking that is %s', async (_label, status, holdExpiresAt) => {
+      const service = makeService(false);
+      flights.add(FLIGHT_BOOKING_ID, status, holdExpiresAt);
+      await expect(service.acceptPolicies(user(OWNER_ID), 'flight', FLIGHT_BOOKING_ID)).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.assertAccepted(BookingType.FLIGHT, FLIGHT_BOOKING_ID)).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('rejects an unknown :type with 400', async () => {

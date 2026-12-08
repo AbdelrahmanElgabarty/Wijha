@@ -54,6 +54,16 @@
               }
             }
           },
+          "403": {
+            "description": "Only travelers (role USER) can read or accept booking policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The booking is unknown, belongs to another traveler, or that booking type has no provider yet",
             "content": {
@@ -78,7 +88,7 @@
     },
     "/api/bookings/{type}/{id}/accept-policies": {
       "post": {
-        "description": "Payment is blocked until this is called. Stores the acceptance with a timestamp; calling it again for the same booking is idempotent.",
+        "description": "Payment is blocked until this is called. Stores the acceptance with a timestamp; calling it again for the same booking is idempotent. Only a booking that is still waiting for payment can take an acceptance.",
         "operationId": "BookingPoliciesController_acceptPolicies",
         "parameters": [
           {
@@ -129,8 +139,28 @@
               }
             }
           },
+          "403": {
+            "description": "Only travelers (role USER) can read or accept booking policies",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The booking is unknown, belongs to another traveler, or that booking type has no provider yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The booking is not waiting for payment any more (expired, cancelled or already paid)",
             "content": {
               "application/json": {
                 "schema": {
@@ -189,6 +219,16 @@
           },
           "401": {
             "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only travelers (role USER) can pay for bookings",
             "content": {
               "application/json": {
                 "schema": {
@@ -301,6 +341,16 @@
               }
             }
           },
+          "403": {
+            "description": "Only travelers (role USER) can pay for bookings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Payment not found or belongs to another traveler",
             "content": {
@@ -404,6 +454,16 @@
               }
             }
           },
+          "403": {
+            "description": "Only travelers (role USER) can pay for bookings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Payment not found or belongs to another traveler",
             "content": {
@@ -479,6 +539,16 @@
           },
           "401": {
             "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only travelers (role USER) can read their refunds",
             "content": {
               "application/json": {
                 "schema": {

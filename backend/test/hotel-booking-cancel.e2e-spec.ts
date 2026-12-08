@@ -284,6 +284,7 @@ describe('cancel a whole hotel reservation with a tier-based refund (HTL-21) ove
         await db.collection('notifications').countDocuments({
           userId: new Types.ObjectId(travelerId),
           type: 'REFUND_UPDATE',
+          link: `/bookings/hotels/${id.toHexString()}`, // N9: it opens the booking
         }),
       ).toBeGreaterThan(0);
 

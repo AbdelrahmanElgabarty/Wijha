@@ -147,8 +147,13 @@ export class RefundsService {
    * logged rather than propagated. (`NotificationsService.notify` is documented to never throw on
    * its own, but this doesn't lean on that promise for something this consequential to get wrong.)
    */
-  private async notify(refund: { userId: Types.ObjectId; amountCents: number; currency: string }, status: RefundStatus): Promise<void> {
+  private async notify(
+    refund: { userId: Types.ObjectId; bookingType: BookingType; bookingId: Types.ObjectId; amountCents: number; currency: string },
+    status: RefundStatus,
+  ): Promise<void> {
     const amount = formatMoney(refund.amountCents, refund.currency);
+    // N9: the notification opens the booking, whose page shows the refund (same links as the cancellation notices).
+    const link = `/bookings/${refund.bookingType === BookingType.HOTEL ? 'hotels' : 'flights'}/${refund.bookingId.toString()}`;
     try {
       await this.notifications.notify({
         userId: refund.userId.toString(),
@@ -160,6 +165,7 @@ export class RefundsService {
             : status === RefundStatus.FAILED
               ? `Your refund of ${amount} could not be completed. Please contact support.`
               : `Your refund of ${amount} is being processed.`,
+        link,
       });
     } catch (error) {
       this.logger.error(`Failed to notify user ${refund.userId.toString()} of a ${status} refund`, error instanceof Error ? error.stack : String(error));

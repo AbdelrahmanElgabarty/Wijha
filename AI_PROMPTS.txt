@@ -6576,6 +6576,14 @@ Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after
 
 ================================================
 Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: PAY (full develop test report, items N1, N8, N9)
+Prompt:
+Fix the payments items from the full test of develop: Swagger does not document the 403 for wrong roles on the policies, accept-policies, payments and refunds routes; accept-policies on an expired booking returns 201; the REFUND_UPDATE notification has no link. Re-check each on current develop first.
+How the output was used:
+Added the 403 response to the six USER-only routes and a 409 to accept-policies. accept-policies now reads the booking's status through the provider and answers 409 unless it is still waiting for payment with a hold that has not run out. Refund notifications link to /bookings/flights/<id> or /bookings/hotels/<id>, like the cancellation notices. Snapshot regenerated; it now equals a dump of the built backend.
+Verification: backend unit 1366/1366 and e2e 83/83 suites, 2150 tests (before the new N8 e2e test, which passes on its own); tsc and eslint clean. Frontend vitest 1569/1569, tsc and eslint clean.
 Student: Abdelrahman ElGabarty
 Tool: Claude Code (Sonnet 5.5)
 Related Requirement: GEN-10 (GitHub issue #305)

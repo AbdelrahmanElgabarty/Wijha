@@ -1534,6 +1534,34 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       await http().get(`${BOOKING}/${bookingId}`).expect(401);
     });
 
+    it('N8: accepts the policies of a held booking (201) but not once the hold has expired (409)', async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const hold = async () =>
+        (
+          await http()
+            .post(BOOKING)
+            .set('Cookie', traveler)
+            .send({
+              flightId,
+              cabinClass: 'ECONOMY',
+              passengers: [{ fullName: 'Adult Passenger', dateOfBirth: '2078-12-01', passportOrIdNumber: 'P1234567' }],
+            })
+            .expect(201)
+        ).body.id as string;
+      const accept = (id: string) => http().post(`/api/bookings/flight/${id}/accept-policies`).set('Cookie', traveler);
+
+      await accept(await hold()).expect(201);
+
+      const expired = await hold();
+      await expireNow(expired);
+      const refused = await accept(expired).expect(409);
+      expect(refused.body.message).toBe('Policies can only be accepted while the booking is waiting for payment');
+      expect(
+        await connection.collection('policyAcceptances').countDocuments({ bookingId: new Types.ObjectId(expired) }),
+      ).toBe(0);
+    });
+
     it('lazily expires an overdue hold before returning the summary', async () => {
       const flightId = await createFlight();
       await addCabin(flightId, 'ECONOMY', 10);
