@@ -21,6 +21,8 @@ interface SearchMatch {
   nightly: number;
   /** Average review rating, or null when the hotel has no visible review yet. */
   rating: number | null;
+  /** False when the hotel has fewer free rooms than requested; such hotels sort after the full matches. */
+  enoughRooms: boolean;
 }
 
 /**
@@ -32,6 +34,11 @@ interface SearchMatch {
  * A hotel is returned if it is ACTIVE and at least `rooms` of its rooms are free for every night
  * (HotelAvailabilityService) AND some choice of exactly `rooms` of those rooms has a combined maxOccupancy >= guests.
  * That is a feasibility check, not a booking: nothing is held or reserved, and the booking (HTL-16) re-checks.
+ *
+ * Fewer free rooms than asked (spec change agreed 2026-12-08): a hotel with at least one, but fewer than `rooms`, free
+ * rooms is listed too, with `enoughRooms: false` and the price of its cheapest single free room, so the traveller sees
+ * "only N rooms free" instead of no hotel. Such hotels come after every hotel that fits the whole request. A hotel with
+ * enough rooms that still cannot fit the guests stays hidden, as before.
  *
  * HTL-12: the matches can be narrowed by an inclusive price range per night (the cheapest qualifying room or
  * combination, the same figure the price sort uses) and by a minimum average review rating; a hotel without a rating
@@ -77,7 +84,10 @@ export class HotelSearchService {
     const matches: SearchMatch[] = [];
     for (const hotel of hotels) {
       const freeRooms = freeByHotel.get(hotel._id.toString()) ?? [];
-      const nightly = cheapestNightlyCombination(freeRooms, rooms, guests);
+      const enoughRooms = freeRooms.length >= rooms;
+      const nightly = enoughRooms
+        ? cheapestNightlyCombination(freeRooms, rooms, guests)
+        : cheapestNightlyCombination(freeRooms, 1, 0);
       if (nightly === null) continue;
       if (minPrice !== undefined && nightly < minPrice) continue;
       if (maxPrice !== undefined && nightly > maxPrice) continue;
@@ -86,6 +96,7 @@ export class HotelSearchService {
       matches.push({
         nightly,
         rating,
+        enoughRooms,
         item: {
           id: hotel._id.toString(),
           name: hotel.name,
@@ -95,6 +106,7 @@ export class HotelSearchService {
           countryName: place.countryName,
           starRating: hotel.starRating,
           freeRooms: freeRooms.length,
+          enoughRooms,
           nights,
           cheapestTotalCents: nightly * nights,
           currency: PLATFORM_CURRENCY,
@@ -109,11 +121,13 @@ export class HotelSearchService {
   /**
    * HTL-12: price is the nightly figure the range filters on; rating is the hotel's average review rating. Ties fall
    * back to name then id, so pages never repeat or skip a hotel. Unrated hotels are last for BOTH rating directions
-   * (a descending list must not start with "no rating").
+   * (a descending list must not start with "no rating"). Hotels with fewer free rooms than requested come after all
+   * hotels that fit the request, whatever the sort.
    */
   private sortMatches(matches: SearchMatch[], sort: HotelSortBy, order: HotelSortOrder): void {
     const direction = order === HotelSortOrder.DESC ? -1 : 1;
     matches.sort((a, b) => {
+      if (a.enoughRooms !== b.enoughRooms) return a.enoughRooms ? -1 : 1;
       if (sort === HotelSortBy.RATING) {
         if (a.rating !== b.rating) {
           if (a.rating === null) return 1;

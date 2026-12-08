@@ -175,6 +175,7 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
         countryName: 'Egypt',
         starRating: 4,
         freeRooms: 1, // beta-1 only: inactive room and the room with a gap do not count
+        enoughRooms: true,
         nights: 3,
         cheapestTotalCents: 24_000, // 3 nights x 8 000
         currency: 'USD',
@@ -208,11 +209,33 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
 
     it('rooms=2: needs two free rooms whose combined occupancy covers the guests', async () => {
       const ok = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2 }).expect(200);
-      expect(ok.body.items.map((h: { name: string }) => h.name)).toEqual(['Alpha']); // Beta has only 1 free room
-      expect(ok.body.items[0].cheapestTotalCents).toBe(66_000); // (10 000 + 12 000) x 3
+      expect(ok.body.items[0]).toMatchObject({ name: 'Alpha', enoughRooms: true, cheapestTotalCents: 66_000 }); // (10 000 + 12 000) x 3
 
       const tooMany = await search({ cityId: 'CAI', ...stay, guests: 5, rooms: 2 }).expect(200);
-      expect(tooMany.body.items).toEqual([]); // 2 + 2 = 4 < 5
+      // Alpha has two free rooms but 2 + 2 = 4 < 5, so it is hidden; Beta is listed only for its too few rooms.
+      expect(tooMany.body.items.map((h: { name: string; enoughRooms: boolean }) => [h.name, h.enoughRooms])).toEqual([['Beta', false]]);
+    });
+
+    it('lists a hotel with fewer free rooms than asked, after the full matches, priced by its cheapest single room', async () => {
+      const res = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2 }).expect(200);
+      expect(res.body.total).toBe(2);
+      expect(res.body.items.map((h: { name: string }) => h.name)).toEqual(['Alpha', 'Beta']);
+      expect(res.body.items[1]).toMatchObject({
+        name: 'Beta',
+        freeRooms: 1,
+        enoughRooms: false,
+        nights: 3,
+        cheapestTotalCents: 24_000, // 3 nights x beta-1 (8 000), the only free room
+      });
+
+      // Full matches stay first even when the partial hotel is cheaper and the sort is by price descending.
+      const desc = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2, sort: 'price', order: 'desc' }).expect(200);
+      expect(desc.body.items.map((h: { name: string }) => h.name)).toEqual(['Alpha', 'Beta']);
+    });
+
+    it('still hides a hotel with no free room at all', async () => {
+      const res = await search({ cityId: 'ALY', ...stay, guests: 2, rooms: 2 }).expect(200);
+      expect(res.body.items).toEqual([]); // Delta's only room is reserved
     });
 
     it('a hotel with enough rooms but too little combined occupancy is excluded', async () => {
@@ -298,8 +321,9 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
       expect(names(inRange.body)).toEqual(['Alpha']);
 
       // Alpha's cheapest single room is 10 000, so a filter that used it would still include the hotel here.
+      // Beta (one free room, fewer than asked) is filtered on its single-room price, 8 000.
       const tooLow = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2, maxPrice: 21_999 }).expect(200);
-      expect(tooLow.body.items).toEqual([]);
+      expect(names(tooLow.body)).toEqual(['Beta']);
     });
 
     it('keeps only hotels at or above minRating, decimals included', async () => {

@@ -37,3 +37,8 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+.short {
+  color: var(--warning-text);
+  font-weight: var(--font-weight-medium);
+}

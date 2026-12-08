@@ -233,9 +233,10 @@ describe('Hotels for a city group (ITN-25) with an isolated MongoDB', () => {
 
       // "Big" has two rooms for 2 guests each: 4 guests need both rooms
       expect(await names(id, { fromDayNumber: 1, guests: 4 })).toEqual([]);
+      // "Full" has one free room: it is listed after the full match, as a hotel with too few rooms
       expect(
         await names(id, { fromDayNumber: 1, guests: 4, rooms: 2 }),
-      ).toEqual(['Big']);
+      ).toEqual(['Big', 'Full']);
     });
 
     it('defaults to one room', async () => {

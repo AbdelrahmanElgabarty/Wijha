@@ -22,6 +22,7 @@ const hotel = (id: string, name: string, starRating: number) => ({
   countryName: 'Egypt',
   starRating,
   freeRooms: 3,
+  enoughRooms: true,
   nights: 3,
   cheapestTotalCents: 48000,
   currency: 'USD',
@@ -56,6 +57,25 @@ describe('HotelResults (HTL-11 / HTL-12)', () => {
     expect(screen.getAllByText('$160.00')).toHaveLength(2);
     expect(screen.getAllByText('$480.00')).toHaveLength(2);
     expect(screen.getAllByText('3 rooms free for these dates')).toHaveLength(2);
+  });
+
+  it('links each hotel to its page with the searched dates (name and a button)', async () => {
+    fetchMock.mockResolvedValue(resultPage([hotel('h1', 'Nile View Hotel', 4)]));
+    wrap(<HotelResults filters={filters} />);
+
+    const expected = `/hotels/h1?checkIn=${filters.checkIn}&checkOut=${filters.checkOut}`;
+    expect(await screen.findByRole('link', { name: 'Nile View Hotel' })).toHaveAttribute('href', expected);
+    expect(screen.getByRole('link', { name: 'View Nile View Hotel and its rooms' })).toHaveAttribute('href', expected);
+  });
+
+  it('says when a hotel has fewer free rooms than asked, with a one-room price', async () => {
+    const twoRooms = { ...filters, rooms: 2 };
+    fetchMock.mockResolvedValue(resultPage([{ ...hotel('h1', 'Nile View Hotel', 4), freeRooms: 1, enoughRooms: false }]));
+    wrap(<HotelResults filters={twoRooms} />);
+
+    expect(await screen.findByText('Only 1 room free for these dates (you asked for 2).')).toBeInTheDocument();
+    expect(screen.getByText('Per night, one room')).toBeInTheDocument();
+    expect(screen.getByText('Price of the cheapest free room. Book fewer rooms here, or try other dates.')).toBeInTheDocument();
   });
 
   it('asks for a different search when nothing matches', async () => {

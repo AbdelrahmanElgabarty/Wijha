@@ -83,7 +83,7 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
 
         <div className="field">
           <label className="field-label" htmlFor={ratingId}>
-            Minimum rating
+            Minimum guest rating
           </label>
           <select
             id={ratingId}
@@ -99,12 +99,12 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
             <option value="">Any rating</option>
             {RATING_OPTIONS.map((rating) => (
               <option key={rating} value={rating}>
-                {rating} {rating === '1' ? 'star' : 'stars'} or more
+                {rating} or more out of 5
               </option>
             ))}
           </select>
           <p id={ratingHintId} className="field-hint">
-            Hotels without reviews are hidden when you set a rating.
+            Average of guest reviews, not the hotel’s star class. Hotels without reviews are hidden when you set it.
           </p>
           {errors.minRating ? (
             <p id={ratingErrorId} className="field-error">

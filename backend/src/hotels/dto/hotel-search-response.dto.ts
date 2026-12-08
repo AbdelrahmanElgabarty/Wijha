@@ -26,13 +26,20 @@ export class HotelSearchItemDto {
   @ApiProperty({ example: 3, description: 'How many rooms of this hotel are free for the whole stay.' })
   freeRooms: number;
 
+  @ApiProperty({
+    example: true,
+    description:
+      'False when fewer rooms are free for the whole stay than the search asked for. The hotel is still listed (after all hotels that fit), so the page can say "only N rooms free"; cheapestTotalCents is then the cheapest single free room for the stay.',
+  })
+  enoughRooms: boolean;
+
   @ApiProperty({ example: 3 })
   nights: number;
 
   @ApiProperty({
     example: 48000,
     description:
-      'Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. A "from" price, not a booking.',
+      'Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A "from" price, not a booking.',
   })
   cheapestTotalCents: number;
 
