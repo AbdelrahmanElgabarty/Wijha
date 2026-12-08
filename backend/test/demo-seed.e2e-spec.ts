@@ -1,0 +1,130 @@
+import { INestApplication } from '@nestjs/common';
+import { getConnectionToken } from '@nestjs/mongoose';
+import { Test } from '@nestjs/testing';
+import { Connection } from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import request from 'supertest';
+import { DEMO_AIRLINES, DEMO_FLIGHT_DAYS, DEMO_FLIGHT_EVERY_DAYS, DEMO_HOTELS, DEMO_ROUTES, demoModeratorEmail } from '../src/demo-seed/demo-data';
+import { DemoSeedConfigurationError, runDemoSeed } from '../src/demo-seed/seed-demo';
+import { setupApp } from '../src/setup-app';
+import { TEST_ACCESS_SECRET, TEST_REFRESH_SECRET } from './helpers/auth-test-app';
+
+const PASSWORD = 'DemoPass123';
+const NOW = new Date('2097-03-10T09:00:00Z');
+const day = (offset: number) => new Date(NOW.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+
+describe('demo seed (live-test plan row 6), real AppModule', () => {
+  let app: INestApplication;
+  let mongo: MongoMemoryServer;
+  let db: Connection;
+
+  const legsPerRoute = 2 * Math.ceil(DEMO_FLIGHT_DAYS / DEMO_FLIGHT_EVERY_DAYS);
+  const expectedFlights = DEMO_ROUTES.length * legsPerRoute;
+  const expectedCabins = DEMO_ROUTES.reduce((sum, route) => sum + route.cabins.length * legsPerRoute, 0);
+  const expectedRooms = DEMO_HOTELS.reduce((sum, hotel) => sum + hotel.rooms.length, 0);
+
+  beforeAll(async () => {
+    mongo = await MongoMemoryServer.create();
+    // Set BEFORE AppModule is imported so nothing from backend/.env (e.g. the shared Atlas URI) can win.
+    process.env.MONGODB_URI = mongo.getUri();
+    process.env.JWT_ACCESS_SECRET = TEST_ACCESS_SECRET;
+    process.env.JWT_REFRESH_SECRET = TEST_REFRESH_SECRET;
+    expect(process.env.MONGODB_URI).toMatch(/^mongodb:\/\/127\.0\.0\.1:/);
+    const { AppModule } = await import('../src/app.module');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    setupApp(app);
+    await app.init();
+    db = app.get<Connection>(getConnectionToken());
+  }, 120_000);
+
+  afterAll(async () => {
+    await app?.close();
+    await mongo?.stop();
+  });
+
+  it('stops before writing anything when the reference data is missing', async () => {
+    await expect(runDemoSeed(app, PASSWORD, NOW)).rejects.toThrow(DemoSeedConfigurationError);
+    expect(await db.collection('airlines').countDocuments()).toBe(0);
+    expect(await db.collection('users').countDocuments()).toBe(0);
+  });
+
+  describe('with the seeded cities and airports', () => {
+    beforeAll(async () => {
+      await db.collection('countries').insertMany(
+        ['EG', 'AE', 'GB', 'US', 'FR', 'JP', 'SA', 'DE'].map((code) => ({ code, name: code, currency: 'USD' })),
+      );
+      await db.collection('cities').insertMany([
+        { city_id: 'cairo', name: 'Cairo', country_code: 'EG' },
+        { city_id: 'dubai', name: 'Dubai', country_code: 'AE' },
+        { city_id: 'london', name: 'London', country_code: 'GB' },
+        { city_id: 'new_york', name: 'New York', country_code: 'US' },
+        { city_id: 'paris', name: 'Paris', country_code: 'FR' },
+        { city_id: 'tokyo', name: 'Tokyo', country_code: 'JP' },
+        { city_id: 'riyadh', name: 'Riyadh', country_code: 'SA' },
+        { city_id: 'frankfurt', name: 'Frankfurt', country_code: 'DE' },
+      ]);
+      await db.collection('airports').insertMany([
+        { iata_code: 'CAI', name: 'Cairo', city_id: 'cairo', country_code: 'EG', time_zone: 'Africa/Cairo' },
+        { iata_code: 'DXB', name: 'Dubai', city_id: 'dubai', country_code: 'AE', time_zone: 'Asia/Dubai' },
+        { iata_code: 'LHR', name: 'Heathrow', city_id: 'london', country_code: 'GB', time_zone: 'Europe/London' },
+        { iata_code: 'JFK', name: 'JFK', city_id: 'new_york', country_code: 'US', time_zone: 'America/New_York' },
+        { iata_code: 'CDG', name: 'CDG', city_id: 'paris', country_code: 'FR', time_zone: 'Europe/Paris' },
+        { iata_code: 'HND', name: 'Haneda', city_id: 'tokyo', country_code: 'JP', time_zone: 'Asia/Tokyo' },
+        { iata_code: 'RUH', name: 'Riyadh', city_id: 'riyadh', country_code: 'SA', time_zone: 'Asia/Riyadh' },
+        { iata_code: 'FRA', name: 'Frankfurt', city_id: 'frankfurt', country_code: 'DE', time_zone: 'Europe/Berlin' },
+      ]);
+    });
+
+    it('creates the airlines, hotels, rooms, availability, flights, cabins and one moderator per provider', async () => {
+      const summary = await runDemoSeed(app, PASSWORD, NOW);
+      expect(summary).toMatchObject({
+        airlines: DEMO_AIRLINES.length,
+        hotels: DEMO_HOTELS.length,
+        rooms: expectedRooms,
+        availabilityRanges: expectedRooms,
+        flights: expectedFlights,
+        cabins: expectedCabins,
+        moderatorsExisting: [],
+      });
+      expect(summary.moderatorsCreated).toHaveLength(DEMO_AIRLINES.length + DEMO_HOTELS.length);
+      const moderator = await db.collection('users').findOne({ email: demoModeratorEmail('hotel', 0) });
+      expect(moderator).toMatchObject({ role: 'HOTEL_MODERATOR', status: 'ACTIVE', emailVerified: true, mustChangePassword: false });
+      expect(moderator?.passwordHash).not.toContain(PASSWORD);
+      expect(await db.collection('airlines').findOne({ code: 'NDA' })).toMatchObject({
+        baggagePolicy: { extraBagPriceCents: 4_000, maxExtraBags: 2 },
+      });
+    });
+
+    it('a second run creates nothing and leaves the moderators alone', async () => {
+      const before = await db.collection('users').findOne({ email: demoModeratorEmail('airline', 0) });
+      const summary = await runDemoSeed(app, 'AnotherPass456', NOW);
+      expect(summary).toMatchObject({ airlines: 0, hotels: 0, rooms: 0, availabilityRanges: 0, flights: 0, cabins: 0, moderatorsCreated: [] });
+      expect(summary.moderatorsExisting).toHaveLength(DEMO_AIRLINES.length + DEMO_HOTELS.length);
+      const after = await db.collection('users').findOne({ email: demoModeratorEmail('airline', 0) });
+      expect(after?.passwordHash).toBe(before?.passwordHash);
+      expect(await db.collection('flights').countDocuments()).toBe(expectedFlights);
+    });
+
+    it('the demo hotels show up in a real hotel search, and a moderator can log in', async () => {
+      const search = await request(app.getHttpServer())
+        .get('/api/hotels/search')
+        .query({ cityId: 'cairo', checkIn: day(5), checkOut: day(8), guests: 2 })
+        .expect(200);
+      expect(search.body.items.map((hotel: { name: string }) => hotel.name).sort()).toEqual([
+        'Cairo Central Inn (demo)',
+        'Cairo Grand Palace (demo)',
+      ]);
+      await request(app.getHttpServer())
+        .post('/api/auth/login')
+        .send({ email: demoModeratorEmail('hotel', 0), password: PASSWORD })
+        .expect(200);
+    });
+
+    it('refuses a moderator email that belongs to another kind of account, without changing it', async () => {
+      await db.collection('users').updateOne({ email: demoModeratorEmail('hotel', 1) }, { $set: { role: 'USER' } });
+      await expect(runDemoSeed(app, PASSWORD, NOW)).rejects.toThrow('already belongs to another account');
+      expect(await db.collection('users').findOne({ email: demoModeratorEmail('hotel', 1) })).toMatchObject({ role: 'USER' });
+    });
+  });
+});
