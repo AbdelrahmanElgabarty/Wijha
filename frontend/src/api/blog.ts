@@ -108,3 +108,11 @@ export function createPost(body: CreatePostBody): Promise<Post> {
 export function updatePost(id: string, body: UpdatePostBody): Promise<Post> {
   return api<Post>(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 }
+
+/** BLG-13 (bonus): the itinerary shown on a published post, while it is public. */
+export type PostItinerary = NonNullable<PostDetail['itinerary']>;
+
+/** BLG-13: attach one of my itineraries to my post, or remove it with null. */
+export function attachItinerary(postId: string, itineraryId: string | null): Promise<Post> {
+  return api<Post>(`/api/posts/${encodeURIComponent(postId)}/itinerary`, { method: 'PATCH', body: { itineraryId } });
+}

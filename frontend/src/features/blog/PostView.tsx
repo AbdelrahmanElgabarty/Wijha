@@ -5,6 +5,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { formatInZone } from '@/lib/formatInZone';
 import { PostEngagement } from './engagement/PostEngagement';
+import { ItineraryCard } from './itinerary/ItineraryCard';
 import styles from './blog.module.css';
 
 const day = (iso: string) => formatInZone(iso, 'UTC', { dateOnly: true });
@@ -49,6 +50,9 @@ export function PostView({ post }: { post: PostDetail }) {
           ))}
         </ul>
       ) : null}
+
+      {/* BLG-13 (bonus): the backend fills this only while the attached itinerary is public. */}
+      {post.itinerary ? <ItineraryCard itinerary={post.itinerary} /> : null}
 
       {/* BLG-05/06/07: like, comment and report run in the browser; the first page of comments still arrives in this HTML. */}
       <PostEngagement post={post} />

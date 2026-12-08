@@ -6567,3 +6567,17 @@ Fix the itinerary items from the full test of develop: a day can be in a city ou
 How the output was used:
 The day's city check sits in the existing atomic findOneAndUpdate filter (add and move a day); narrowing the countries is checked before the write. Clone keeps an in-memory set of user and itinerary pairs being copied and answers 409 to the second one. Null PATCH fields and same-city transport costs give field-level 400s. The start-date rule is in the new-itinerary form only, because backend fixtures use fixed dates that will pass. The currency query was already case-insensitive; only its Swagger text changed. The day form's city picker lists only the trip's countries. Snapshot patched with the 409 and the description.
 Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after fixing two clone tests that broke on the new rules; tsc and eslint clean. Frontend vitest 1557/1557, tsc and eslint clean. Not checked in a browser.
+
+================================================
+Date: 2026-12-08
+Student: Yusuf Eser
+Tool: Claude Code (Claude Opus 5.5)
+Related Requirement: BLG-13 (SCRUM-200, M2 bonus: attach an itinerary to a post)
+
+Prompt:
+Frontend (bonus, after my mandatory tickets were merged): in the post editor, pick one of my public itineraries to attach to the post, and show it on the post page. Acceptance: pick an itinerary; shown on the post. Uses the existing PATCH /api/posts/:id/itinerary and the post's itinerary field.
+
+How the output was used:
+Added attachItinerary and the PostItinerary type to api/blog.ts; features/blog/itinerary/AttachItinerary (in the editor once the post is saved: lists my itineraries with the shared load-all helper, offers only PUBLIC and not hidden ones, keeps an attached one that became private in the list with a "not public: readers do not see it" note, Attach / Change / Remove with PATCH, link to /itineraries when I have no public itinerary) and ItineraryCard (title, country names, start date and day count on the post; the backend sends the itinerary only while it is public). Reused the itinerary feature's useCountries and date/day formatters read-only. PostView renders the card; the editor tests now answer the itinerary list with an empty page. The picker first had the same React key as the image uploader next to it, which made React render the uploader twice; a test caught it and the picker got its own key.
+Verification: typecheck and lint clean; 8 new tests (only public itineraries offered, attach, remove with null, private attached one still listed, no public itinerary, failure keeps the choice, card content, card on the post page and absent without one); full suite 1575/1577, the 2 failures are the known src/lib/api.test.ts download tests in a file this branch does not change. No backend change. No browser check: display is checked in the Vercel preview.
+================================================
