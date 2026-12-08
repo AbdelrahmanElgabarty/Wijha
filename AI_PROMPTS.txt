@@ -6643,6 +6643,12 @@ Verification: frontend vitest 1573/1573 (new tests for the empty state, the intr
 Date: 2026-12-08
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN-14, ACC-01, ACC-02, HTL (live test fix plan rows 19, 20, 22, 23, 27, 28)
+Prompt:
+Fix the navigation and account items from Ahmed's live test: Explore, Favourites and My posts cannot be reached from the header or footer; after verifying the email a logged-out user has no clear next step; booking a hotel room while unverified shows a permission error; the password rules should stay as they are but show as a live checklist, and every password field needs a Show button.
+How the output was used:
+Header: Explore added to the traveller links, and Favourites, My posts and Account grouped in the account area. Footer: a labelled link list (Flights, Hotels, Explore itineraries, Blog, My bookings, Account). Verify email: a logged-out user sees "Log in to book flights and hotels" with a Log in button. The flight wizard's "verify your email" warning moved to a shared component, and the hotel room page now shows it (and disables Confirm) for an unverified user or when the server answers EMAIL_NOT_VERIFIED. New PasswordField with a Show/Hide button and an optional live rules list (8 characters, a letter, a digit, matching the backend), used on login, register, reset and change password. The change-password letter rule now accepts any letter, like the backend.
+Verification: frontend vitest 1628/1628 (new tests for the password field, the footer and header links, the verify-email login step and the unverified hotel booking), tsc and eslint clean. Checked in a browser on next dev without a backend, guest view only: header Explore link, footer links at 375 px, the register checklist ticking all three rules and the Show button. Not checked signed in.
 Related Requirement: GEN (live-test fix plan, row 6: no hotels or flights in the live database)
 Prompt:
 Write an idempotent seed script in the repo (npm run seed:demo) that creates demo airlines, hotels with rooms and availability, flights with cabins, and their moderators in the itinerary cities, using MONGODB_URI from backend/.env like the existing seeds. Ahmed runs it himself against Atlas. No real passwords in the repo: read them from env, or generate them and print them once.

@@ -273,14 +273,8 @@ export function buildBookingBody(
   return { flightId: selection.outboundId, cabinClass: selection.cabinClass, passengers: [...passengers] };
 }
 
-/** ACC-02: the backend's 403 that means "verify your email before booking". */
-export function isEmailNotVerified(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    error.statusCode === 403 &&
-    error.details.some((detail) => detail.field === 'emailVerified' && detail.message === 'EMAIL_NOT_VERIFIED')
-  );
-}
+/** ACC-02: the backend's 403 that means "verify your email before booking" (shared with hotel booking). */
+export { isEmailNotVerified } from '@/features/account/VerifyEmailWarning';
 
 /** Which step a set of backend field errors belongs to (1 details, 2 baggage, 3 summary). */
 export function stepForErrors(errors: WizardErrors): 1 | 2 | 3 | null {

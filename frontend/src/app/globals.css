@@ -413,6 +413,33 @@ a.btn {
   font-size: var(--font-size-sm);
   color: var(--danger-text);
 }
+/* Live-test rows 20 and 23: password input with a Show/Hide button, and the live list of password rules. */
+.password-field {
+  display: flex;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+.password-field .field-input {
+  flex: 1;
+  min-width: 0;
+}
+.password-toggle {
+  flex: none;
+  min-height: var(--touch-target);
+  min-width: 4.5rem;
+}
+.password-rules {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+.password-rule-met {
+  color: var(--success-text);
+}
 .field-input {
   width: 100%;
   min-height: var(--touch-target);
@@ -991,6 +1018,20 @@ a.btn {
 }
 .site-footer-inner p {
   margin: 0;
+}
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.site-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--foreground);
 }
 
 @media (min-width: 40rem) {

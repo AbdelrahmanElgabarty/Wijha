@@ -9,6 +9,7 @@ import { Alert } from '@/components/Alert';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { FormActions } from '@/components/FormActions';
 import { PageHeader } from '@/components/PageHeader';
+import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { ApiError, api } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
@@ -45,6 +46,7 @@ export function RegisterForm() {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { name: '', email: '', password: '', acceptTerms: false } });
 
@@ -96,11 +98,10 @@ export function RegisterForm() {
         ) : null}
         <TextField label="Full name" autoComplete="name" required error={errors.name?.message} {...register('name')} />
         <TextField label="Email" type="email" autoComplete="email" required error={errors.email?.message} {...register('email')} />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="new-password"
-          hint="At least 8 characters, with a letter and a digit."
+          rulesFor={watch('password') ?? ''}
           required
           error={errors.password?.message}
           {...register('password')}

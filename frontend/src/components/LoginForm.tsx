@@ -13,6 +13,7 @@ import { Breadcrumbs } from './Breadcrumbs';
 import { FormActions } from './FormActions';
 import { PageHeader } from './PageHeader';
 import { Spinner } from './Spinner';
+import { PasswordField } from './PasswordField';
 import { TextField } from './TextField';
 
 /** The generic 401/403 wording is about sessions; on the login form the same codes mean something else. */
@@ -120,10 +121,9 @@ export function LoginForm() {
           onChange={(event) => setEmail(event.target.value)}
           error={fieldErrors.email}
         />
-        <TextField
+        <PasswordField
           label="Password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           value={password}

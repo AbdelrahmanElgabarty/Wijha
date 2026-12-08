@@ -10,7 +10,7 @@ import { useAuth } from './AuthProvider';
 import { Breadcrumbs } from './Breadcrumbs';
 import { FormActions } from './FormActions';
 import { PageHeader } from './PageHeader';
-import { TextField } from './TextField';
+import { PasswordField } from './PasswordField';
 import { useToast } from './ToastProvider';
 
 const FIELDS = ['currentPassword', 'newPassword'];
@@ -19,7 +19,8 @@ const FIELDS = ['currentPassword', 'newPassword'];
 function checkNewPassword(value: string): string | undefined {
   if (!value) return 'Enter a new password.';
   if (value.length < 8) return 'Use at least 8 characters.';
-  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return 'Use at least one letter and one digit.';
+  // The same letter rule as the backend (any alphabet, \p{L}), so the form never refuses what the API accepts.
+  if (!/\p{L}/u.test(value) || !/\d/.test(value)) return 'Use at least one letter and one digit.';
   return undefined;
 }
 
@@ -112,31 +113,28 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
             {formError.message}
           </Alert>
         ) : null}
-        <TextField
+        <PasswordField
           label="Current password"
           name="currentPassword"
-          type="password"
           autoComplete="current-password"
           required
           value={currentPassword}
           onChange={(event) => setCurrentPassword(event.target.value)}
           error={fieldErrors.currentPassword}
         />
-        <TextField
+        <PasswordField
           label="New password"
           name="newPassword"
-          type="password"
           autoComplete="new-password"
-          hint="At least 8 characters, with a letter and a digit."
+          rulesFor={newPassword}
           required
           value={newPassword}
           onChange={(event) => setNewPassword(event.target.value)}
           error={fieldErrors.newPassword}
         />
-        <TextField
+        <PasswordField
           label="Confirm new password"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           required
           value={confirm}

@@ -90,12 +90,26 @@ export function VerifyEmail({ token }: { token: string }) {
   if (outcome.kind === 'verified') {
     return (
       <Alert variant="success" title={outcome.already ? 'Your email was already verified.' : 'Your email is verified.'}>
-        <p>You can now book flights and hotels.</p>
-        <p>
-          <Link className="btn btn-primary" href="/">
-            Continue
-          </Link>
-        </p>
+        {/* The link is often opened in another browser or on a phone, where nobody is signed in yet: send them to log in. */}
+        {!loading && !user ? (
+          <>
+            <p>Log in to book flights and hotels.</p>
+            <p>
+              <Link className="btn btn-primary" href="/login">
+                Log in
+              </Link>
+            </p>
+          </>
+        ) : (
+          <>
+            <p>You can now book flights and hotels.</p>
+            <p>
+              <Link className="btn btn-primary" href="/">
+                Continue
+              </Link>
+            </p>
+          </>
+        )}
       </Alert>
     );
   }

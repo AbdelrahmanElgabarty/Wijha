@@ -7,11 +7,13 @@ import { availableHotelRoomsKey, createHotelBooking, type AvailableHotelRoom } f
 import { usePaginated } from '@/api/usePaginated';
 import { withQuery, type Page } from '@/api/types';
 import { Alert } from '@/components/Alert';
+import { useAuth } from '@/components/AuthProvider';
 import { EmptyState } from '@/components/EmptyState';
 import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
 import { formatMoney } from '@/lib/formatMoney';
 import { toFriendlyError } from '@/lib/apiError';
+import { isEmailNotVerified, VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
 import styles from './hotel-details.module.css';
 
 interface RoomOccupants {
@@ -63,6 +65,10 @@ export function HotelRoomSelection({
   const [selected, setSelected] = useState<Record<string, SelectedRoom>>({});
   const [bookingError, setBookingError] = useState<ReturnType<typeof toFriendlyError>>();
   const [isBooking, setIsBooking] = useState(false);
+  const { user } = useAuth();
+  // ACC-02: say it before the form is filled in; the 403 below covers a session that is not up to date yet.
+  const [serverUnverified, setServerUnverified] = useState(false);
+  const unverified = mode === 'booking' && (user?.emailVerified === false || serverUnverified);
   const selectedRooms = Object.entries(selected);
   const selectedAdults = selectedRooms.reduce((total, [, occupants]) => total + occupants.adults, 0);
   const selectedChildren = selectedRooms.reduce((total, [, occupants]) => total + occupants.children, 0);
@@ -129,6 +135,10 @@ export function HotelRoomSelection({
       });
       router.push(`/checkout/hotel/${encodeURIComponent(booking.id)}`);
     } catch (error) {
+      if (isEmailNotVerified(error)) {
+        setServerUnverified(true);
+        return;
+      }
       const friendly = toFriendlyError(error);
       setBookingError(friendly);
       onFieldErrors?.(friendly.fieldErrors);
@@ -174,6 +184,7 @@ export function HotelRoomSelection({
 
   return (
     <div className={styles.roomSelection}>
+      {unverified ? <VerifyEmailWarning email={user?.email} reason="Rooms can only be held for a verified traveller." /> : null}
       {list.error ? (
         <Alert
           variant="error"
@@ -320,7 +331,7 @@ export function HotelRoomSelection({
               {bookingError.message}
             </Alert>
           ) : null}
-          <button type="button" className="btn btn-primary" disabled={!canBook || isBooking} onClick={() => void bookSelectedRooms()}>
+          <button type="button" className="btn btn-primary" disabled={!canBook || isBooking || unverified} onClick={() => void bookSelectedRooms()}>
             {isBooking ? 'Starting your 10-minute hold…' : 'Confirm rooms and continue'}
           </button>
         </section>
