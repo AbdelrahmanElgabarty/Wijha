@@ -97,6 +97,7 @@ import {
   PassengerCountsInput,
   seatsNeeded,
 } from './utils/booking-price';
+import { PdfTheme } from '../pdf/pdf-design';
 
 /** GEN-11: how many CONFIRMED bookings the completion sweep checks from one page at a time. */
 const FLIGHT_COMPLETION_BATCH_SIZE = 100;
@@ -1357,6 +1358,7 @@ export class FlightBookingsService {
   async getETicket(
     user: AuthenticatedUser,
     id: string,
+    theme: PdfTheme = 'light',
   ): Promise<FlightETicketFile> {
     if (!Types.ObjectId.isValid(id)) {
       throw new NotFoundException('Flight booking not found');
@@ -1393,7 +1395,7 @@ export class FlightBookingsService {
       segmentFlights as FlightLean[],
     );
     return {
-      buffer: await this.etickets.render(data),
+      buffer: await this.etickets.render(data, theme),
       filename: `e-ticket-${booking.bookingReference}.pdf`,
       bookingReference: booking.bookingReference,
     };

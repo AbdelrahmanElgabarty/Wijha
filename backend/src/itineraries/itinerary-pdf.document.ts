@@ -1,19 +1,32 @@
-import { dirname, join } from 'node:path';
-import PDFDocument from 'pdfkit';
 import { formatMoney } from '../payments/money/money.util';
+import {
+  contentLeft,
+  contentWidth,
+  createPdf,
+  drawFacts,
+  drawHeaderBand,
+  drawParagraph,
+  drawSectionHeading,
+  drawTable,
+  drawText,
+  ensureSpace,
+  finishPdf,
+  FONT_BOLD,
+  FONT_REGULAR,
+  formatDayDate,
+  formatShortDate,
+  measureText,
+  PDF_BRAND_NAME,
+  pdfColors,
+  PdfTheme,
+  TableRow,
+} from '../pdf/pdf-design';
 import {
   BudgetSummaryDto,
   INTERCITY_TRANSPORT,
 } from './dto/budget-summary.dto';
 import { ItineraryDayDto } from './dto/itinerary-day.dto';
 import { BudgetCategory } from './schemas/budget.schema';
-import {
-  hasRtl,
-  isRtlParagraph,
-  tokenize,
-  visualOrder,
-  wrapTokens,
-} from './itinerary-pdf.bidi';
 
 /** ITN-28: what the PDF of an itinerary shows, with the money already written as text. Built by `toPdfData`. */
 export interface PdfActivity {
@@ -29,6 +42,11 @@ export interface PdfDay {
   cityName: string;
   notes: string;
   activities: PdfActivity[];
+  /**
+   * What the day costs beyond its activities (budget entries, intercity transport, linked bookings), one entry per
+   * currency, so the day's rows add up to its cost. Empty when the activities are the whole cost.
+   */
+  otherCosts: string[];
   /** The day's cost, one entry per currency that has a cost on it (platform currency first). */
   costs: string[];
 }
@@ -48,15 +66,6 @@ export interface ItineraryPdfData {
   days: PdfDay[];
   budget: PdfBudgetBlock[];
   createdOn: string;
-}
-
-export interface PdfLine {
-  text: string;
-  style: 'title' | 'subtitle' | 'heading' | 'body' | 'muted' | 'gap';
-  /** Drawn a little to the right, under the line above it. */
-  indent?: boolean;
-  /** The app lays this line out itself (time, name, cost), so it is left to right even if the name is Arabic. */
-  ltr?: boolean;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -104,6 +113,15 @@ export function toPdfData(input: {
             ? null
             : formatMoney(activity.costCents, activity.currency),
       })),
+      otherCosts: summary.totals.flatMap((block) => {
+        const dayCents =
+          block.byDay.find((entry) => entry.dayId === day.id)?.totalCents ?? 0;
+        const activityCents = day.activities
+          .filter((activity) => activity.costCents !== null && activity.currency === block.currency)
+          .reduce((sum, activity) => sum + (activity.costCents ?? 0), 0);
+        const other = dayCents - activityCents;
+        return other > 0 ? [formatMoney(other, block.currency)] : [];
+      }),
       costs: summary.totals.flatMap((block) => {
         const cents =
           block.byDay.find((entry) => entry.dayId === day.id)?.totalCents ?? 0;
@@ -124,205 +142,140 @@ export function toPdfData(input: {
   };
 }
 
-/** Control characters cannot be drawn; everything else is kept (the PDF font covers Latin, Cyrillic, Greek, Arabic and symbols). */
-function printable(text: string): string {
-  return [...text]
-    .map((char) => {
-      const code = char.codePointAt(0) as number;
-      return code < 0x20 || (code >= 0x7f && code <= 0x9f) ? ' ' : char;
-    })
-    .join('');
-}
+/** The row label of a day's costs that are not activities. */
+export const OTHER_COSTS_LABEL = 'Other planned costs';
+const OTHER_COSTS_NOTE = 'Budget entries, transport and linked bookings for this day';
 
-/** U+200E: a left-to-right mark, put after a user's text so the number or cost that follows is not pulled into an Arabic run. */
-const LTR_MARK = '\u200e';
-
-/** The lines of the document, in order. A line break inside a text (day notes) becomes several lines. */
-export function pdfLines(data: ItineraryPdfData): PdfLine[] {
-  const lines: PdfLine[] = [];
-  const add = (
-    style: PdfLine['style'],
-    text: string,
-    options: { indent?: boolean; ltr?: boolean } = {},
-  ) => {
-    for (const part of text.split(/\r?\n/))
-      lines.push({
-        style,
-        text: printable(part),
-        ...(options.indent ? { indent: true } : {}),
-        ...(options.ltr ? { ltr: true } : {}),
-      });
-  };
-
-  add('title', data.title);
-  add('subtitle', `Countries: ${data.countries}`);
-  add(
-    'subtitle',
-    data.endDate === null
-      ? `Starts ${data.startDate}, no days yet`
-      : `Starts ${data.startDate}, ends ${data.endDate}, ${data.days.length} ${data.days.length === 1 ? 'day' : 'days'}`,
-  );
-  if (data.authorName !== null) add('subtitle', `By ${data.authorName}`);
-  add('gap', '');
-
-  if (data.days.length === 0) add('body', 'No days have been planned yet.');
-  for (const day of data.days) {
-    add('heading', `Day ${day.dayNumber} - ${day.cityName} - ${day.date}`);
-    if (day.notes.trim() !== '') add('body', day.notes);
-    for (const activity of day.activities) {
-      const mark = hasRtl(activity.name) ? LTR_MARK : '';
-      add(
-        'body',
-        `${activity.time ? `${activity.time}  ` : ''}${activity.name}${activity.cost ? `${mark} - ${activity.cost}` : ''}`,
-        { ltr: true },
-      );
-      if (activity.description.trim() !== '')
-        add('muted', activity.description, { indent: true });
-    }
-    if (day.costs.length > 0)
-      add('muted', `Cost of the day: ${day.costs.join(', ')}`);
-    add('gap', '');
-  }
-
-  add('heading', 'Budget');
-  if (data.budget.length === 0) add('body', 'No costs have been planned yet.');
-  for (const block of data.budget) {
-    add('body', `${block.currency}: ${block.total}`);
-    for (const line of block.lines)
-      add('muted', `${line.label}: ${line.amount}`, { indent: true });
-  }
-  add('gap', '');
-  add('muted', `Created on ${data.createdOn}`);
-  return lines;
-}
-
-/** DejaVu Sans (free to embed; Latin, Cyrillic, Greek, Arabic, symbols). pdfkit embeds only the glyphs a document uses. */
-const FONT_DIRECTORY = join(
-  dirname(require.resolve('dejavu-fonts-ttf/package.json')),
-  'ttf',
-);
-const REGULAR = 'Sans';
-const BOLD = 'Sans-Bold';
-
-const STYLES: Record<
-  Exclude<PdfLine['style'], 'gap'>,
-  { font: string; size: number; color: string }
-> = {
-  title: { font: BOLD, size: 22, color: '#000000' },
-  subtitle: { font: REGULAR, size: 11, color: '#444444' },
-  heading: { font: BOLD, size: 14, color: '#000000' },
-  body: { font: REGULAR, size: 11, color: '#000000' },
-  muted: { font: REGULAR, size: 9, color: '#555555' },
-};
-
-const INDENT = 16;
-/** Joiners and variation selectors only change how neighbouring characters look; the font cannot use them, so they are left out. */
-const INVISIBLE = /\u200b|\u200c|\u200d|\u2060|[\ufe00-\ufe0f]/g;
-const DIRECTION_MARKS = /[\u200e\u200f\u061c]/g;
-
-interface FontFile {
-  hasGlyphForCodePoint(codePoint: number): boolean;
-}
-
-/** Characters the current font has no glyph for (Chinese, Japanese, Korean, emoji) become "?" instead of an empty box. */
-function drawableText(
-  doc: PDFKit.PDFDocument,
-  text: string,
-  keepMarks: boolean,
-): string {
-  const font = (doc as unknown as { _font: { font: FontFile } })._font.font;
-  const withoutInvisible = text.replace(INVISIBLE, '');
+/**
+ * Rows of one day: each activity (time, name with its description under it, cost), then one row per currency for
+ * the rest of the day's cost, so the rows add up to the cost of the day.
+ */
+function dayRows(day: PdfDay): TableRow[] {
   return [
-    ...(keepMarks
-      ? withoutInvisible
-      : withoutInvisible.replace(DIRECTION_MARKS, '')),
-  ]
-    .map((char) =>
-      /\s/.test(char) ||
-      '‎‏؜'.includes(char) ||
-      font.hasGlyphForCodePoint(char.codePointAt(0) as number)
-        ? char
-        : '?',
-    )
-    .join('');
+    ...day.activities.map((activity) => ({
+      cells: [
+        { text: activity.time ?? '–', ltr: true },
+        { text: activity.name, sub: activity.description.trim() === '' ? undefined : activity.description },
+        { text: activity.cost ?? '–', ltr: true },
+      ],
+    })),
+    ...day.otherCosts.map((amount) => ({
+      cells: [
+        { text: '–', ltr: true },
+        { text: OTHER_COSTS_LABEL, sub: OTHER_COSTS_NOTE },
+        { text: amount, ltr: true },
+      ],
+    })),
+  ];
+}
+
+/** The day's label pill, city and date on one line. */
+function drawDayHeader(doc: PDFKit.PDFDocument, day: PdfDay): void {
+  const left = contentLeft();
+  const width = contentWidth(doc);
+  const pillStyle = { font: FONT_BOLD, size: 8.5, color: pdfColors(doc).onPrimary };
+  const cityStyle = { font: FONT_BOLD, size: 13, color: pdfColors(doc).text };
+  const dateStyle = { font: FONT_REGULAR, size: 10, color: pdfColors(doc).muted };
+  const label = `DAY ${day.dayNumber}`;
+  const date = formatDayDate(day.date);
+
+  doc.font(pillStyle.font).fontSize(pillStyle.size);
+  const pillWidth = doc.widthOfString(label) + 16;
+  doc.font(dateStyle.font).fontSize(dateStyle.size);
+  const dateWidth = doc.widthOfString(date);
+  const cityX = left + pillWidth + 10;
+  const cityWidth = width - pillWidth - 10 - dateWidth - 12;
+
+  // Keep the header with the start of what follows it.
+  ensureSpace(doc, 26 + 60);
+  const top = doc.y;
+  doc.save().roundedRect(left, top, pillWidth, 18, 9).fill(pdfColors(doc).primary).restore();
+  drawText(doc, label, pillStyle, { x: left, y: top + 4.5, width: pillWidth, align: 'center' });
+  const cityHeight = drawText(doc, day.cityName, cityStyle, { x: cityX, y: top + 0.5, width: cityWidth, align: 'left' });
+  drawText(doc, date, dateStyle, { x: left + width - dateWidth, y: top + 3, width: dateWidth, align: 'right' });
+  doc.y = top + Math.max(18, cityHeight) + 10;
 }
 
 /**
- * Draws a line that has right-to-left text. pdfkit shapes Arabic letters (joins them) but does not order mixed text,
- * so the line is wrapped by words, put in visual order (Unicode UAX #9) and drawn word by word, from the left edge, or
- * from the right edge when the paragraph itself is right to left.
+ * ITN-28: draws the itinerary as a designed A4 document (shared PDF design): a header band with the title, dates
+ * and author, a row of key facts, one section per day with its notes and an activities table, and the budget
+ * summary per currency. Every page has the platform footer with "Page X of Y". Built in memory only.
  */
-function drawBidiLine(
-  doc: PDFKit.PDFDocument,
-  text: string,
-  line: PdfLine,
-  style: { font: string; size: number; color: string },
-): void {
-  const left = doc.page.margins.left;
-  const fullWidth = doc.page.width - left - doc.page.margins.right;
-  const indent = line.indent ? INDENT : 0;
-  const rtl = !line.ltr && isRtlParagraph(text);
-  const widthOf = (value: string) => doc.widthOfString(value);
-
-  for (const tokens of wrapTokens(
-    tokenize(text, !rtl),
-    fullWidth - indent,
-    widthOf,
-  )) {
-    const visual = visualOrder(tokens);
-    const width = visual.reduce((sum, token) => sum + widthOf(token.text), 0);
-    const height = doc.currentLineHeight(true);
-    if (doc.y + height > doc.page.height - doc.page.margins.bottom) {
-      doc.addPage();
-      doc.font(style.font).fontSize(style.size).fillColor(style.color);
-    }
-    const top = doc.y;
-    let x = rtl ? left + fullWidth - indent - width : left + indent;
-    for (const token of visual) {
-      doc.text(token.text, x, top, { lineBreak: false });
-      x += widthOf(token.text);
-    }
-    doc.x = left;
-    doc.y = top + height;
-  }
-}
-
-/** Draws the lines on A4 pages in memory. Nothing is written to disk, and pdfkit starts a new page by itself. */
-export function renderPdf(lines: PdfLine[]): Promise<Buffer> {
-  const doc = new PDFDocument({
-    size: 'A4',
-    margin: 50,
-    info: {
-      Title: printable(lines[0]?.text ?? 'Itinerary').replace(
-        DIRECTION_MARKS,
-        '',
-      ),
-    },
-  });
-  doc.registerFont(REGULAR, join(FONT_DIRECTORY, 'DejaVuSans.ttf'));
-  doc.registerFont(BOLD, join(FONT_DIRECTORY, 'DejaVuSans-Bold.ttf'));
-  const chunks: Buffer[] = [];
-  const finished = new Promise<Buffer>((resolve, reject) => {
-    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
-    doc.on('end', () => resolve(Buffer.concat(chunks)));
-    doc.on('error', reject);
-  });
+export function renderPdf(data: ItineraryPdfData, theme: PdfTheme = 'light'): Promise<Buffer> {
+  const { doc, finished } = createPdf(data.title || 'Itinerary', theme);
   try {
-    for (const line of lines) {
-      if (line.style === 'gap') {
-        doc.moveDown(0.6);
-        continue;
-      }
-      const style = STYLES[line.style];
-      if (line.style === 'heading') doc.moveDown(0.3);
-      doc.font(style.font).fontSize(style.size).fillColor(style.color);
-      // Marks are kept only for the bidi layout, which uses them and drops them; the plain path never draws them.
-      const rtlLine = hasRtl(line.text);
-      const text = drawableText(doc, line.text, rtlLine);
-      if (rtlLine) drawBidiLine(doc, text, line, style);
-      else doc.text(text, { indent: line.indent ? INDENT : 0 });
+    const dayCount = data.days.length;
+    const dates =
+      data.endDate === null
+        ? `From ${formatShortDate(data.startDate)}`
+        : `${formatShortDate(data.startDate)} – ${formatShortDate(data.endDate)}`;
+
+    drawHeaderBand(doc, {
+      kicker: 'TRAVEL ITINERARY',
+      title: data.title,
+      subtitles: [
+        `${dates}  ·  ${dayCount} ${dayCount === 1 ? 'day' : 'days'}`,
+        ...(data.authorName === null ? [] : [`By ${data.authorName}`]),
+      ],
+    });
+
+    drawFacts(doc, [
+      { label: 'Countries', value: data.countries || '–' },
+      { label: 'Dates', value: dates },
+      { label: 'Days', value: String(dayCount) },
+      { label: 'Total budget', value: data.budget.length === 0 ? '–' : data.budget.map((block) => block.total).join('\n') },
+    ]);
+
+    drawSectionHeading(doc, 'Day by day');
+    if (dayCount === 0) {
+      drawParagraph(doc, 'No days have been planned yet.', { size: 10.5, color: pdfColors(doc).muted });
     }
-    doc.end();
+    for (const day of data.days) {
+      drawDayHeader(doc, day);
+      if (day.notes.trim() !== '') drawParagraph(doc, day.notes, { size: 10, color: pdfColors(doc).text }, 8);
+      if (day.activities.length === 0) {
+        drawParagraph(doc, 'No activities planned for this day.', { size: 9.5, color: pdfColors(doc).muted });
+      }
+      const rows = dayRows(day);
+      if (rows.length > 0) {
+        drawTable(
+          doc,
+          [
+            { header: 'Time', weight: 1.1 },
+            { header: 'Activity', weight: 5 },
+            { header: 'Cost', weight: 1.9, align: 'right' },
+          ],
+          rows,
+        );
+      }
+      if (day.costs.length > 0) {
+        const style = { font: FONT_BOLD, size: 9.5, color: pdfColors(doc).text };
+        const text = `Cost of the day: ${day.costs.join(', ')}`;
+        ensureSpace(doc, measureText(doc, text, style, contentWidth(doc)));
+        doc.y += drawText(doc, text, style, { x: contentLeft(), y: doc.y - 4, width: contentWidth(doc), align: 'right' });
+      }
+      doc.y += 16;
+    }
+
+    drawSectionHeading(doc, 'Budget summary');
+    if (data.budget.length === 0) {
+      drawParagraph(doc, 'No costs have been planned yet.', { size: 10.5, color: pdfColors(doc).muted });
+    }
+    for (const block of data.budget) {
+      drawTable(
+        doc,
+        [
+          { header: `Category (${block.currency})`, weight: 3 },
+          { header: 'Amount', weight: 1.4, align: 'right' },
+        ],
+        [
+          ...block.lines.map((line) => ({ cells: [line.label, { text: line.amount, ltr: true }] })),
+          { cells: [`Total (${block.currency})`, { text: block.total, ltr: true }], bold: true },
+        ],
+      );
+    }
+
+    finishPdf(doc, `${PDF_BRAND_NAME}  ·  Created on ${formatShortDate(data.createdOn)}`);
   } catch (error) {
     doc.emit('error', error);
   }

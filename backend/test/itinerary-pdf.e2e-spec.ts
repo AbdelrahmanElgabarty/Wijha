@@ -19,7 +19,7 @@ import {
 import { ItinerariesModule } from '../src/itineraries';
 import { setupApp, setupSwagger } from '../src/setup-app';
 import { UPLOAD_OPTIONS } from '../src/uploads/upload-options';
-import { pdfPageCount, pdfText } from './helpers/pdf-text';
+import { pdfPageCount, pdfPageFills, pdfText } from './helpers/pdf-text';
 import {
   TEST_ACCESS_SECRET,
   TEST_REFRESH_SECRET,
@@ -44,12 +44,12 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
       res.on('data', (chunk: Buffer) => chunks.push(chunk));
       res.on('end', () => done(null, Buffer.concat(chunks)));
     });
-  const ownerPdf = (cookie: string | null, id: string) => {
-    const req = http().get(`/api/itineraries/${id}/pdf`);
+  const ownerPdf = (cookie: string | null, id: string, query = '') => {
+    const req = http().get(`/api/itineraries/${id}/pdf${query}`);
     return binary(cookie ? req.set('Cookie', cookie) : req);
   };
-  const publicPdf = (id: string) =>
-    binary(http().get(`/api/itineraries/public/${id}/pdf`));
+  const publicPdf = (id: string, query = '') =>
+    binary(http().get(`/api/itineraries/public/${id}/pdf${query}`));
 
   async function loginAs(
     email: string,
@@ -226,20 +226,28 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
       expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
       expect(pdf.toString('latin1').trimEnd().endsWith('%%EOF')).toBe(true);
 
-      const text = pdfText(pdf);
-      expect(text).toContain('Two weeks in Egypt and the UAE');
-      expect(text).toContain('Countries: EG, AE');
-      expect(text).toContain('Day 1 - Cairo - 2026-12-20');
-      expect(text).toContain('Day 2 - Dubai - 2026-12-21');
-      expect(text).toContain('Arrive and rest');
-      expect(text).toContain('09:30  Pyramids visit - 60.00 USD');
-      expect(text).toContain('Budget');
-      expect(text).toContain('USD: 450.00 USD'); // accommodation 90 + flight 300 + activity 60
-      expect(text).toContain('Accommodation: 90.00 USD');
-      expect(text).toContain('Intercity transport: 300.00 USD');
-      expect(text).toContain('Activities: 60.00 USD');
-      expect(text).toContain('EGP: 25.00 EGP');
-      expect(text).toContain('By Alice Author');
+      // One line per piece of text the PDF draws (see helpers/pdf-text); a table row is its cells in order.
+      const lines = pdfText(pdf).split('\n');
+      const row = (...cells: string[]) =>
+        lines.some((_, i) => cells.every((cell, j) => lines[i + j] === cell));
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          'Two weeks in Egypt and the UAE',
+          'By Alice Author',
+          'COUNTRIES',
+          'EG, AE',
+          'Arrive and rest',
+          'Budget summary',
+        ]),
+      );
+      expect(row('DAY 1', 'Cairo', 'Sun, 20 Dec 2026')).toBe(true);
+      expect(row('DAY 2', 'Dubai', 'Mon, 21 Dec 2026')).toBe(true);
+      expect(row('09:30', 'Pyramids visit', 'Morning tour', '60.00 USD')).toBe(true);
+      expect(row('Total (USD)', '450.00 USD')).toBe(true); // accommodation 90 + flight 300 + activity 60
+      expect(row('Accommodation', '90.00 USD')).toBe(true);
+      expect(row('Intercity transport', '300.00 USD')).toBe(true);
+      expect(row('Activities', '60.00 USD')).toBe(true);
+      expect(row('Total (EGP)', '25.00 EGP')).toBe(true);
     });
 
     it('exports an itinerary with no days and no costs yet', async () => {
@@ -325,13 +333,11 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
       await setVisibility(id, 'PUBLIC');
 
       const asBob = await ownerPdf(bob, id).expect(200);
-      expect(pdfText(asBob.body as Buffer)).toContain(
-        'Day 1 - Cairo - 2026-12-20',
-      );
+      expect(pdfText(asBob.body as Buffer)).toContain('DAY 1\nCairo\nSun, 20 Dec 2026');
       const asGuest = await publicPdf(id).expect(200);
       expect(asGuest.headers['content-type']).toContain('application/pdf');
       expect(pdfText(asGuest.body as Buffer)).toContain('By Alice Author');
-      expect(pdfText(asGuest.body as Buffer)).toContain('USD: 450.00 USD');
+      expect(pdfText(asGuest.body as Buffer)).toContain('Total (USD)\n450.00 USD');
 
       await setVisibility(id, 'PRIVATE');
       await ownerPdf(bob, id).expect(404);
@@ -372,6 +378,25 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
         );
     });
 
+    it('follows ?theme: dark paints every page dark, light / missing / unknown stay white, on both routes', async () => {
+      const id = await plannedTrip();
+      await setVisibility(id, 'PUBLIC');
+      const fillsOf = (body: unknown) => pdfPageFills(body as Buffer);
+
+      for (const response of [
+        await ownerPdf(alice, id, '?theme=dark').expect(200),
+        await publicPdf(id, '?theme=dark').expect(200),
+      ]) {
+        const pdf = response.body as Buffer;
+        expect(fillsOf(pdf)).toEqual(Array.from({ length: pdfPageCount(pdf) }, () => '#171614'));
+        expect(pdfText(pdf)).toContain('DAY 1\nCairo\nSun, 20 Dec 2026');
+      }
+      for (const query of ['', '?theme=light', '?theme=purple', '?theme=DARK']) {
+        expect(fillsOf((await ownerPdf(alice, id, query).expect(200)).body)).toEqual([]);
+        expect(fillsOf((await publicPdf(id, query).expect(200)).body)).toEqual([]);
+      }
+    });
+
     it('answers 404 and 400 on the public route for an unknown and a malformed id', async () => {
       await publicPdf(new Types.ObjectId().toHexString()).expect(404);
       await publicPdf('not-an-id').expect(400);
@@ -384,6 +409,11 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
     const guest = response.body.paths['/api/itineraries/public/{id}/pdf'].get;
     for (const route of [owner, guest]) {
       expect(route.summary).toContain('ITN-28');
+      expect(route.parameters).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'theme', in: 'query', required: false, schema: expect.objectContaining({ enum: ['light', 'dark'] }) }),
+        ]),
+      );
       expect(route.responses['200'].content['application/pdf']).toBeDefined();
       expect(Object.keys(route.responses)).toEqual(
         expect.arrayContaining(['400', '404']),

@@ -14,9 +14,14 @@ function pdfObjects(pdf: Buffer): Map<number, string> {
 /** The inflated stream of an object, or null when it has none or it is not deflated (a font file, an image). */
 function streamOf(body: string | undefined): string | null {
   const stream = body?.match(/stream\r?\n([\s\S]*?)\r?\nendstream/);
-  if (!stream) return null;
+  if (!stream || body === undefined) return null;
+  // Take exactly /Length bytes: compressed data can end in a carriage return, which the pattern above would swallow
+  // as part of the line break before "endstream" (the inflate then fails and that font's text goes missing).
+  const length = Number(body.match(/\/Length (\d+)/)?.[1]);
+  const start = (stream.index ?? 0) + stream[0].indexOf('\n') + 1;
+  const data = Number.isInteger(length) ? body.slice(start, start + length) : stream[1];
   try {
-    return inflateSync(Buffer.from(stream[1], 'latin1')).toString('latin1');
+    return inflateSync(Buffer.from(data, 'latin1')).toString('latin1');
   } catch {
     return null;
   }
@@ -118,4 +123,25 @@ export function pdfText(pdf: Buffer): string {
 /** How many pages the PDF has. */
 export function pdfPageCount(pdf: Buffer): number {
   return (pdf.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length;
+}
+
+/**
+ * The colour (as #rrggbb) of every content stream that fills a whole A4 page (`0 0 595.28 841.89 re`). pdfkit writes
+ * the rectangle, then its colour (`/DeviceRGB cs` and `r g b scn`), then `f`. A dark PDF paints its background on
+ * every page; a light one paints none.
+ */
+export function pdfPageFills(pdf: Buffer): string[] {
+  const fills: string[] = [];
+  for (const body of pdfObjects(pdf).values()) {
+    const match = streamOf(body)?.match(/0 0 595\.28 841\.89 re\s+\/DeviceRGB cs\s+([\d.]+) ([\d.]+) ([\d.]+) scn/);
+    if (match) {
+      fills.push(
+        `#${match
+          .slice(1, 4)
+          .map((part) => Math.round(Number(part) * 255).toString(16).padStart(2, '0'))
+          .join('')}`,
+      );
+    }
+  }
+  return fills;
 }

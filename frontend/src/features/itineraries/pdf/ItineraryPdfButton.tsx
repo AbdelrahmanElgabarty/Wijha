@@ -3,48 +3,61 @@
 import { useState } from 'react';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/components/ToastProvider';
-import { apiFile } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
+import { downloadPdf, PRINTABLE_PDF_LABEL } from '@/lib/pdfDownload';
+import { shownTheme } from '@/lib/theme';
 import { itineraryPath } from '../api';
 
 /**
  * ITN-28: downloads the itinerary as a PDF. The file is made by the backend for each request; the browser
- * keeps the name the server gives it. A failure is told in a message and the button can be used again.
+ * keeps the name the server gives it. The main button asks for the theme the visitor sees (a dark site gives a
+ * dark PDF); the small link next to it always asks for the light, printable one. A failure is told in a message
+ * and the buttons can be used again.
  */
 export function ItineraryPdfButton({ id }: { id: string }) {
   const toast = useToast();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'shown' | 'light' | null>(null);
 
-  async function download() {
+  async function download(kind: 'shown' | 'light') {
     if (busy) return;
-    setBusy(true);
+    setBusy(kind);
     try {
-      const { blob, filename } = await apiFile(`${itineraryPath(id)}/pdf`);
-      const objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = objectUrl;
-      link.download = filename ?? 'itinerary.pdf';
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+      await downloadPdf(`${itineraryPath(id)}/pdf`, kind === 'light' ? 'light' : shownTheme(), 'itinerary.pdf');
     } catch (failure) {
       const { message, hint } = toFriendlyError(failure);
       toast.error(`We couldn’t download the PDF. ${message} ${hint}`);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   return (
-    <button type="button" className="btn" onClick={() => void download()} disabled={busy} aria-busy={busy || undefined}>
-      {busy ? (
-        <>
-          <Spinner size="sm" label="Preparing PDF" /> Preparing PDF…
-        </>
-      ) : (
-        'Download PDF'
-      )}
-    </button>
+    <span className="pdf-actions">
+      <button
+        type="button"
+        className="btn"
+        onClick={() => void download('shown')}
+        disabled={busy !== null}
+        aria-busy={busy === 'shown' || undefined}
+      >
+        {busy === 'shown' ? (
+          <>
+            <Spinner size="sm" label="Preparing PDF" /> Preparing PDF…
+          </>
+        ) : (
+          'Download PDF'
+        )}
+      </button>
+      <button
+        type="button"
+        className="btn btn-sm btn-link"
+        onClick={() => void download('light')}
+        disabled={busy !== null}
+        aria-busy={busy === 'light' || undefined}
+      >
+        {busy === 'light' ? <Spinner size="sm" label="Preparing printable PDF" /> : null}
+        {PRINTABLE_PDF_LABEL}
+      </button>
+    </span>
   );
 }

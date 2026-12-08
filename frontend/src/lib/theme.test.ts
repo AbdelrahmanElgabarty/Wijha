@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { nextTheme, readStoredTheme, setTheme, THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from './theme';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { nextTheme, readStoredTheme, setTheme, shownTheme, THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from './theme';
 
 afterEach(() => {
   window.localStorage.clear();
@@ -37,5 +37,29 @@ describe('theme choice', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, '"><script>');
     new Function(THEME_INIT_SCRIPT)();
     expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+});
+
+describe('shownTheme (the theme a PDF download asks for)', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.theme;
+    vi.unstubAllGlobals();
+  });
+
+  it('is the forced theme when there is one', () => {
+    document.documentElement.dataset.theme = 'dark';
+    expect(shownTheme()).toBe('dark');
+    document.documentElement.dataset.theme = 'light';
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(shownTheme()).toBe('light');
+  });
+
+  it('follows the computer setting on "system", and is light when it cannot tell', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-color-scheme: dark)' }));
+    expect(shownTheme()).toBe('dark');
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    expect(shownTheme()).toBe('light');
+    vi.stubGlobal('matchMedia', undefined);
+    expect(shownTheme()).toBe('light');
   });
 });

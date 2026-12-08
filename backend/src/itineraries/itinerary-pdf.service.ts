@@ -10,11 +10,11 @@ import { ItinerariesPublicService } from './itineraries-public.service';
 import { ItinerariesService } from './itineraries.service';
 import {
   pdfFilename,
-  pdfLines,
   renderPdf,
   toPdfData,
 } from './itinerary-pdf.document';
 import { Itinerary, ItineraryLean } from './schemas/itinerary.schema';
+import { PdfTheme } from '../pdf/pdf-design';
 
 /** ITN-28: the bytes and the attachment name of one exported itinerary. */
 export interface ItineraryPdfFile {
@@ -47,13 +47,14 @@ export class ItineraryPdfService {
   async exportForUser(
     user: AuthenticatedUser,
     id: string,
+    theme: PdfTheme = 'light',
     now: Date = new Date(),
   ): Promise<ItineraryPdfFile> {
     const own = await this.model
       .findOne({ _id: id, authorId: new Types.ObjectId(user.userId) })
       .lean<ItineraryLean>()
       .exec();
-    if (!own) return this.exportPublic(id, now);
+    if (!own) return this.exportPublic(id, theme, now);
 
     const [full, summary, author] = await Promise.all([
       this.itineraries.withActivities(own),
@@ -69,6 +70,7 @@ export class ItineraryPdfService {
         days: full.days,
         summary,
       },
+      theme,
       now,
     );
   }
@@ -76,6 +78,7 @@ export class ItineraryPdfService {
   /** Anyone, a guest too: a public itinerary only (404 for a private, hidden, unknown or inactive-author one). */
   async exportPublic(
     id: string,
+    theme: PdfTheme = 'light',
     now: Date = new Date(),
   ): Promise<ItineraryPdfFile> {
     const view = await this.publicItineraries.findPublic(id);
@@ -88,6 +91,7 @@ export class ItineraryPdfService {
         days: view.days,
         summary: view.budget,
       },
+      theme,
       now,
     );
   }
@@ -101,6 +105,7 @@ export class ItineraryPdfService {
       days: ItineraryDayDto[];
       summary: Parameters<typeof toPdfData>[0]['summary'];
     },
+    theme: PdfTheme,
     now: Date,
   ): Promise<ItineraryPdfFile> {
     const cityIds = [...new Set(source.days.map((day) => day.cityId))];
@@ -113,9 +118,7 @@ export class ItineraryPdfService {
       ),
     );
 
-    const buffer = await renderPdf(
-      pdfLines(toPdfData({ ...source, cityNames, now })),
-    );
+    const buffer = await renderPdf(toPdfData({ ...source, cityNames, now }), theme);
     return { buffer, filename: pdfFilename(source.title) };
   }
 }

@@ -1,10 +1,11 @@
-import { Controller, Get, Param, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res, StreamableFile } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiProduces } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { AuthenticatedUser, CurrentUser } from '../common';
 import { ItineraryIdParamDto } from './dto/itinerary-id-param.dto';
 import { ApiBadRequest, ApiNotFound, UserRoutes } from './itineraries.swagger';
 import { ItineraryPdfFile, ItineraryPdfService } from './itinerary-pdf.service';
+import { PdfThemeQueryDto } from '../pdf/pdf-theme-query.dto';
 
 /** Sends the PDF as a download. The filename is ASCII only (see `pdfFilename`), so it is safe in the header. */
 export function sendPdf(res: Response, file: ItineraryPdfFile): StreamableFile {
@@ -48,9 +49,10 @@ export class ItineraryPdfController {
   async export(
     @CurrentUser() user: AuthenticatedUser,
     @Param() params: ItineraryIdParamDto,
+    @Query() query: PdfThemeQueryDto,
     @Res({ passthrough: true }) res: Response,
   ): Promise<StreamableFile> {
-    return sendPdf(res, await this.pdf.exportForUser(user, params.id));
+    return sendPdf(res, await this.pdf.exportForUser(user, params.id, query.theme));
   }
 }
 
