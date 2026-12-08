@@ -10,6 +10,8 @@ import { HotelCancellationPreviewDto, HotelCancellationResultDto } from './dto/h
 import { checkInInstant, daysUntil } from './hotel-cancellation.rules';
 import { HotelsService } from './hotels.service';
 import { ReferenceDataService } from '../reference-data/reference-data.service';
+import { cancellationRefundDetail } from '../notifications';
+import { loadHotelBookingEmailDetails } from './hotel-email-details';
 import { Hotel } from './schemas/hotel.schema';
 import { HotelBooking, HotelBookingLean } from './schemas/hotel-booking.schema';
 
@@ -71,7 +73,7 @@ export class HotelBookingCancellationService {
 
     // 409 if another request changed the reservation since the write above.
     await this.bookingLifecycle.transition(BookingType.HOTEL, id, BookingStatus.CANCELLED);
-    await this.notifyCancelled(booking);
+    await this.notifyCancelled({ ...booking, cancellationRefundCents: plan.refundCents });
     return this.refund(id, plan.refundCents);
   }
 
@@ -90,6 +92,9 @@ export class HotelBookingCancellationService {
         ? `Your hotel reservation ${booking.bookingReference} has been cancelled.`
         : 'Your hotel reservation has been cancelled.',
       link: `/bookings/hotels/${booking._id.toString()}`,
+      details: await loadHotelBookingEmailDetails(this.hotels, this.referenceData, booking, 'Total paid', [
+        cancellationRefundDetail(booking.cancellationRefundCents, booking.currency),
+      ]),
     });
   }
 

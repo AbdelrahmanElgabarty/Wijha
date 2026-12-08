@@ -1,7 +1,8 @@
 import { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { getConnectionToken, MongooseModule } from '@nestjs/mongoose';
-import { Test } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
+import { NotificationsService } from '../src/notifications';
 import { hashSync } from 'bcryptjs';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { Connection, Types } from 'mongoose';
@@ -259,7 +260,18 @@ describe('cancel a whole hotel reservation with a tier-based refund (HTL-21) ove
   describe('cancel', () => {
     it('cancels the whole reservation and refunds the full total in the 100 % tier (PAY-03 refund created)', async () => {
       const id = await paidReservation(20);
+      const notify = jest.spyOn(app.get(NotificationsService), 'notify');
       const response = await http().post(`/api/hotel-bookings/${id}/cancel`).set('Cookie', travelerCookie).expect(200);
+      const cancelledEmail = notify.mock.calls.map(([input]) => input).find((input) => input.type === 'BOOKING_CANCELLED');
+      notify.mockRestore();
+      // The email shows the reservation and what the cancellation refunds.
+      expect(cancelledEmail?.details).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ label: 'Check-in' }),
+          expect.objectContaining({ label: 'Rooms' }),
+          { label: 'Refund', value: '300.00 USD (a separate email confirms when it is sent)' },
+        ]),
+      );
 
       expect(response.body.booking).toMatchObject({ id: id.toHexString(), status: BookingStatus.CANCELLED, totalCents: TOTAL_CENTS });
       expect(response.body.refund).toMatchObject({ status: RefundStatus.REFUNDED, amountCents: TOTAL_CENTS, currency: 'USD', bookingId: id.toHexString() });

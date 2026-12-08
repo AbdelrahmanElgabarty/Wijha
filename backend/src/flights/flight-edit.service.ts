@@ -16,7 +16,7 @@ import {
   Role,
   utcToLocal,
 } from '../common';
-import { NotificationsService } from '../notifications';
+import { formatAirportTime, NotificationsService } from '../notifications';
 import { ReferenceDataService } from '../reference-data/reference-data.service';
 import { FlightResponseDto, toFlightResponse } from './dto/flight-response.dto';
 import { UpdateFlightDto } from './dto/update-flight.dto';
@@ -271,7 +271,7 @@ export class FlightEditService {
       throw this.airportsLocked();
     }
 
-    if (timesChanged) await this.notifyPassengers(updated);
+    if (timesChanged) await this.notifyPassengers(flight, updated);
     return toFlightResponse(updated, now);
   }
 
@@ -298,27 +298,39 @@ export class FlightEditService {
   }
 
   /** One notification per passenger (not per booking). Never throws: NotificationsService logs its own failures. */
-  private async notifyPassengers(flight: FlightLean): Promise<void> {
+  private async notifyPassengers(before: FlightLean, flight: FlightLean): Promise<void> {
     const confirmed = await this.bookings
       .find({ ...onFlight(flight._id), status: BookingStatus.CONFIRMED })
-      .select('userId')
+      .select('userId bookingReference')
       .sort({ _id: 1 })
-      .lean<Pick<FlightBookingLean, '_id' | 'userId'>[]>()
+      .lean<Pick<FlightBookingLean, '_id' | 'userId' | 'bookingReference'>[]>()
       .exec();
-    const firstBookingOf = new Map<string, Types.ObjectId>();
+    const firstBookingOf = new Map<string, Pick<FlightBookingLean, '_id' | 'bookingReference'>>();
     for (const booking of confirmed) {
       const userId = booking.userId.toString();
-      if (!firstBookingOf.has(userId)) firstBookingOf.set(userId, booking._id);
+      if (!firstBookingOf.has(userId)) firstBookingOf.set(userId, booking);
     }
-    const departure = utcToLocal(flight.departureAt, flight.departureTimeZone);
-    const arrival = utcToLocal(flight.arrivalAt, flight.arrivalTimeZone);
-    for (const [userId, bookingId] of firstBookingOf) {
+    // Email only: what changed, old next to new, in each airport's local time.
+    const changes = [
+      { label: 'Flight', value: `${flight.flightNumber}, ${flight.departureAirport} → ${flight.arrivalAirport}` },
+      { label: 'Old departure', value: formatAirportTime(before.departureAt, before.departureTimeZone, before.departureAirport) },
+      { label: 'New departure', value: formatAirportTime(flight.departureAt, flight.departureTimeZone, flight.departureAirport) },
+      { label: 'Old arrival', value: formatAirportTime(before.arrivalAt, before.arrivalTimeZone, before.arrivalAirport) },
+      { label: 'New arrival', value: formatAirportTime(flight.arrivalAt, flight.arrivalTimeZone, flight.arrivalAirport) },
+    ];
+    const departure = formatAirportTime(flight.departureAt, flight.departureTimeZone, flight.departureAirport);
+    const arrival = formatAirportTime(flight.arrivalAt, flight.arrivalTimeZone, flight.arrivalAirport);
+    for (const [userId, booking] of firstBookingOf) {
       await this.notifications.notify({
         userId,
         type: NotificationType.FLIGHT_SCHEDULE_CHANGED,
         title: `Flight ${flight.flightNumber} schedule changed`,
-        message: `Flight ${flight.flightNumber} now departs ${departure} (local time at ${flight.departureAirport}) and arrives ${arrival} (local time at ${flight.arrivalAirport}).`,
-        link: `/bookings/flights/${bookingId.toString()}`,
+        message: `Flight ${flight.flightNumber} now departs ${departure} and arrives ${arrival}.`,
+        link: `/bookings/flights/${booking._id.toString()}`,
+        details: [
+          ...(booking.bookingReference ? [{ label: 'Booking reference', value: booking.bookingReference }] : []),
+          ...changes,
+        ],
       });
     }
   }

@@ -5,7 +5,8 @@ import {
   getModelToken,
   MongooseModule,
 } from '@nestjs/mongoose';
-import { Test } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
+import { NotificationsService } from '../src/notifications';
 import { hashSync } from 'bcryptjs';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Connection, Model, Types } from 'mongoose';
@@ -475,15 +476,23 @@ describe('edit flight (FLT-05) over HTTP (e2e)', () => {
       await seedBooking(id, confirmedOnce, 'CONFIRMED');
       await seedBooking(id, pending, 'PENDING_PAYMENT');
       await seedBooking(id, cancelled, 'CANCELLED');
+      const notify = jest.spyOn(app.get(NotificationsService), 'notify');
 
       await patch(id, { departureLocalTime: '2090-12-01T16:00' }).expect(200);
+
+      // The email shows what changed: the old and the new times, in the airport's local time.
+      const sent = notify.mock.calls.map(([input]) => input).find((input) => input.userId === confirmedTwice.toString());
+      notify.mockRestore();
+      const labels = (sent?.details ?? []).map((row) => row.label);
+      expect(labels).toEqual(expect.arrayContaining(['Flight', 'Old departure', 'New departure', 'Old arrival', 'New arrival']));
+      expect(sent?.details).toContainEqual({ label: 'New departure', value: 'Fri, 1 Dec 2090, 16:00 (CAI local time)' });
 
       const twice = await notificationsOf(confirmedTwice);
       expect(twice).toHaveLength(1);
       expect(twice[0]).toMatchObject({
         link: `/bookings/flights/${firstBooking.toString()}`,
       });
-      expect(twice[0].message).toContain('2090-12-01T16:00:00+02:00');
+      expect(twice[0].message).toContain('departs Fri, 1 Dec 2090, 16:00 (CAI local time)');
       expect(await notificationsOf(confirmedOnce)).toHaveLength(1);
       expect(await notificationsOf(pending)).toHaveLength(0);
       expect(await notificationsOf(cancelled)).toHaveLength(0);

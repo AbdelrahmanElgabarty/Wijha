@@ -179,6 +179,13 @@ describe('RefundsService', () => {
       expect(notifications.sent[0].type).toBe('REFUND_UPDATE');
       // N9: the notification opens the booking.
       expect(notifications.sent[0].link).toBe(`/bookings/flights/${BOOKING_ID.toString()}`);
+      // The email shows what the refund is for, how much and when.
+      expect(notifications.sent[0].details).toEqual([
+        { label: 'Booking', value: 'Flight booking' },
+        { label: 'Amount', value: '50.00 USD' },
+        { label: 'Paid back to', value: 'The card you paid with' },
+        { label: 'When', value: 'Sent. Your bank may take a few days to show it.' },
+      ]);
     });
 
     it('records PENDING when Stripe does not settle the refund immediately', async () => {
@@ -189,6 +196,7 @@ describe('RefundsService', () => {
 
       expect(result.status).toBe(RefundStatus.PENDING);
       expect(notifications.sent).toHaveLength(1);
+      expect(notifications.sent[0].details).toContainEqual({ label: 'When', value: 'Usually within 5 to 10 business days' });
     });
 
     it('reuses the same Stripe refund on retry after a transient DB failure, instead of refunding twice', async () => {

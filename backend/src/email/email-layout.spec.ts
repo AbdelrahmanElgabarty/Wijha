@@ -32,13 +32,38 @@ describe('renderEmail (shared email layout, row 21)', () => {
     expect(html).toContain('If the button does not work');
   });
 
-  it('is built for email clients: tables, inline styles, no <style> block, an Outlook width fix', () => {
+  it('is built for email clients: tables, inline styles, only the dark-mode style block, an Outlook width fix', () => {
     const { html } = renderEmail(base, 'https://app.example.com');
     expect(html).toContain('role="presentation"');
-    expect(html).not.toMatch(/<style/i);
+    // The light look is all inline; the one <style> block, in <head>, holds only the dark-mode overrides.
+    expect(html.match(/<style/gi)).toHaveLength(1);
+    expect(html.indexOf('<style>')).toBeLessThan(html.indexOf('</head>'));
+    expect(html).toContain('background-color:#f5f3ee');
     expect(html).not.toMatch(/<script/i);
     expect(html).toContain('<!--[if mso]>');
     expect(html).toContain('max-width:600px');
+  });
+
+  it('has a dark mode: prefers-color-scheme and Outlook.com selectors switch the em-* classes to dark colours', () => {
+    const { html } = renderEmail({ ...base, details: [{ label: 'Reference', value: 'TRV-1' }] }, 'https://app.example.com');
+    expect(html).toContain('<meta name="color-scheme" content="light dark">');
+    expect(html).toContain('@media (prefers-color-scheme: dark){');
+    expect(html).toContain('.em-page{background-color:#171614 !important;}');
+    expect(html).toContain('[data-ogsc] .em-text,[data-ogsb] .em-text{color:#ece8e0 !important;}');
+    // Each part of the email carries the class its dark colour hangs on.
+    for (const cls of ['em-page', 'em-card', 'em-soft', 'em-text', 'em-muted', 'em-link', 'em-band', 'em-band-text']) {
+      expect(html).toContain(`class="${cls}"`);
+    }
+  });
+
+  it('uses the site dark accent (--primary #88b9c3, --on-primary #0f2024) for the header band and the button in dark mode', () => {
+    const { html } = renderEmail(base, 'https://app.example.com');
+    expect(html).toContain('.em-band{background-color:#88b9c3 !important;}');
+    expect(html).toContain('.em-band-text{color:#0f2024 !important;}');
+    expect(html).toContain('[data-ogsc] .em-band-text,[data-ogsb] .em-band-text{color:#0f2024 !important;}');
+    // The header band and the button both carry the band classes.
+    expect(html).toMatch(/<td class="em-band em-band-text" bgcolor/);
+    expect(html).toMatch(/<td class="em-band" align="center"[^>]*>\s*<a href="[^"]*" class="em-band-text"/);
   });
 
   it('escapes every data value in the HTML', () => {

@@ -152,6 +152,7 @@ export class RefundsService {
     status: RefundStatus,
   ): Promise<void> {
     const amount = formatMoney(refund.amountCents, refund.currency);
+    const bookingReference = await this.bookingReferenceOf(refund.bookingType, refund.bookingId);
     // N9: the notification opens the booking, whose page shows the refund (same links as the cancellation notices).
     const link = `/bookings/${refund.bookingType === BookingType.HOTEL ? 'hotels' : 'flights'}/${refund.bookingId.toString()}`;
     try {
@@ -166,9 +167,42 @@ export class RefundsService {
               ? `Your refund of ${amount} could not be completed. Please contact support.`
               : `Your refund of ${amount} is being processed.`,
         link,
+        // Email only: what the refund is for, how much, and when to expect it.
+        details: [
+          ...(bookingReference ? [{ label: 'Booking reference', value: bookingReference }] : []),
+          { label: 'Booking', value: refund.bookingType === BookingType.HOTEL ? 'Hotel reservation' : 'Flight booking' },
+          { label: 'Amount', value: amount },
+          { label: 'Paid back to', value: 'The card you paid with' },
+          {
+            label: 'When',
+            value:
+              status === RefundStatus.REFUNDED
+                ? 'Sent. Your bank may take a few days to show it.'
+                : status === RefundStatus.FAILED
+                  ? 'Not sent. Please contact support.'
+                  : 'Usually within 5 to 10 business days',
+          },
+        ],
       });
     } catch (error) {
       this.logger.error(`Failed to notify user ${refund.userId.toString()} of a ${status} refund`, error instanceof Error ? error.stack : String(error));
+    }
+  }
+
+  /**
+   * The booking reference of the refunded booking, for the email. Read straight from the booking's collection (the
+   * Flights and Hotels modules depend on this one, not the other way round). Never throws: without it the email
+   * simply leaves the row out.
+   */
+  private async bookingReferenceOf(bookingType: BookingType, bookingId: Types.ObjectId): Promise<string | null> {
+    try {
+      const collection = bookingType === BookingType.HOTEL ? 'hotelBookings' : 'flightBookings';
+      const booking = await this.refunds.db
+        ?.collection(collection)
+        .findOne({ _id: bookingId }, { projection: { bookingReference: 1 } });
+      return typeof booking?.bookingReference === 'string' ? booking.bookingReference : null;
+    } catch {
+      return null;
     }
   }
 

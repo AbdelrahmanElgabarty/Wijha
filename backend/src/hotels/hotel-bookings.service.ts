@@ -30,6 +30,8 @@ import { NotificationsService } from '../notifications';
 import { BookingLifecycle, BookingProviderRegistry } from '../payments';
 import { BookingPolicies, BookingProvider, BookingStatusSnapshot } from '../payments/booking-provider.interface';
 import { RefundsService } from '../refunds';
+import { ReferenceDataService } from '../reference-data/reference-data.service';
+import { loadHotelBookingEmailDetails } from './hotel-email-details';
 import { UsersService } from '../users/users.service';
 import { UpcomingBookingsChecker, UpcomingBookingsRegistry } from '../users/upcoming-bookings';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
@@ -74,6 +76,7 @@ export class HotelBookingsService implements RoomReservations, BookingProvider, 
     private readonly bookingLifecycle: BookingLifecycle,
     private readonly refunds: RefundsService,
     private readonly users: UsersService,
+    private readonly referenceData: ReferenceDataService,
   ) {}
 
   onModuleInit(): void {
@@ -354,11 +357,19 @@ export class HotelBookingsService implements RoomReservations, BookingProvider, 
     });
 
     if (outcome.kind === 'CONFIRMED_NOW' && outcome.booking) {
+      // Read again for the email details: `outcome.booking` is the version before the update (no reference yet).
+      const confirmed = await this.bookings
+        .findById(id)
+        .lean<HotelBookingLean>()
+        .exec()
+        .catch(() => null);
       await this.notifications.notify({
         userId: outcome.booking.userId.toString(),
         type: NotificationType.BOOKING_CONFIRMED,
         title: 'Hotel reservation confirmed',
         message: 'Your payment was received and your hotel reservation is confirmed.',
+        link: `/bookings/hotels/${id}`,
+        details: confirmed ? await loadHotelBookingEmailDetails(this.hotels, this.referenceData, confirmed) : undefined,
       });
     }
     return outcome.kind !== 'REFUSED';
