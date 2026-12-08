@@ -8191,7 +8191,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Field-level errors: newPassword breaks the rules (token not consumed), or token is invalid, expired, already used or replaced (one message for all of them). */
+            /** @description Field-level errors: newPassword breaks the rules or is one of the last 5 passwords (token not consumed), or token is invalid, expired, already used or replaced (one message for all of them). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -8449,7 +8449,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Field-level errors: new password breaks the rules, or currentPassword is incorrect */
+            /** @description Field-level errors: new password breaks the rules or is one of the last 5 passwords, or currentPassword is incorrect */
             400: {
                 headers: {
                     [name: string]: unknown;

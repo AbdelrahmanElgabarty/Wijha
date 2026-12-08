@@ -261,6 +261,22 @@ describe('forgot-password / reset-password (e2e)', () => {
       await reset(token, NEW).expect(204); // the same token still works
     });
 
+    it('the current or an earlier password is a 400 on newPassword and does NOT consume the token (ACC-08)', async () => {
+      const email = await register();
+      await forgot(email);
+      const token = lastTokenFor(email);
+
+      const res = await reset(token, OLD).expect(400);
+      expect(res.body.details).toEqual([{ field: 'newPassword', message: 'new password must not be one of your last 5 passwords' }]);
+      await reset(token, NEW).expect(204); // the same token still works
+
+      // OLD is now in the history: a second reset cannot bring it back.
+      await endCooldown(email);
+      await forgot(email);
+      await reset(lastTokenFor(email), OLD).expect(400);
+      expect((await login(email, NEW)).status).toBe(200);
+    });
+
     it('validates the DTO before the token: a weak password with a bad token is a newPassword error', async () => {
       const res = await reset('does-not-exist', 'ab1').expect(400);
       expect(fieldsOf(res)).toEqual(['newPassword']);

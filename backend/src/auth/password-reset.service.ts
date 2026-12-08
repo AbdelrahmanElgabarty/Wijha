@@ -5,11 +5,12 @@ import { hash } from 'bcryptjs';
 import { Model, Types } from 'mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { AccountStatus } from '../common';
-import { EmailService } from '../email';
+import { appUrl, EmailService, renderEmail } from '../email';
 import { UsersService } from '../users/users.service';
 import { RESET_REQUEST_COOLDOWN_SECONDS, RESET_TOKEN_ERROR_MESSAGE, RESET_TOKEN_TTL_MINUTES } from './auth.constants';
 import { BCRYPT_SALT_ROUNDS } from './auth.service';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { matchesAnyPasswordHash, PASSWORD_REUSED_MESSAGE } from './password-history';
 import { PasswordResetToken, PasswordResetTokenDocument } from './schemas/password-reset-token.schema';
 
 const DUPLICATE_KEY = 11000;
@@ -115,6 +116,12 @@ export class PasswordResetService {
     const user = await this.users.findByIdWithPassword(row.userId.toString());
     if (!user || user.status !== AccountStatus.ACTIVE) throw this.invalidToken(); // nothing consumed
 
+    // ACC-08: a repeat of one of the last five passwords is a 400 on newPassword. Checked before the token is
+    // consumed, so the user can try another password with the same link.
+    if (await matchesAnyPasswordHash(dto.newPassword, [user.passwordHash, ...(user.passwordHistory ?? [])])) {
+      throw new BadRequestException({ message: 'Validation failed', details: [{ field: 'newPassword', message: PASSWORD_REUSED_MESSAGE }] });
+    }
+
     const newHash = await hash(dto.newPassword, BCRYPT_SALT_ROUNDS);
 
     // The single winner of parallel requests: usedAt is set only if it is still unset and the token is still in time.
@@ -123,22 +130,27 @@ export class PasswordResetService {
 
     // Compare-and-set on the old hash: if the password changed meanwhile nothing is overwritten. Bumps tokenVersion
     // (all sessions die), clears temporary-password state, resets the failed-login counter and any lock.
-    if (!(await this.users.completeEmailPasswordReset(user.id, user.passwordHash, newHash))) throw this.invalidToken();
+    const oldWasTemporary = user.mustChangePassword === true;
+    if (!(await this.users.completeEmailPasswordReset(user.id, user.passwordHash, newHash, oldWasTemporary))) throw this.invalidToken();
   }
 
   private buildEmail(to: string, token: string): { to: string; subject: string; text: string; html: string } {
-    const base = (this.config.get<string>('frontendUrl') ?? 'http://localhost:3000').replace(/\/+$/, '');
-    const link = `${base}/reset-password?token=${token}`;
+    const frontendUrl = this.config.get<string>('frontendUrl');
     return {
       to,
-      subject: 'Reset your password',
-      text:
-        `We received a request to reset your password.\n\nOpen this link to choose a new one (it works once and expires in ${RESET_TOKEN_TTL_MINUTES} minutes):\n${link}\n\n` +
-        'If you did not ask for this, you can ignore this email; your password stays the same.',
-      html:
-        '<p>We received a request to reset your password.</p>' +
-        `<p><a href="${link}">Choose a new password</a><br>The link works once and expires in ${RESET_TOKEN_TTL_MINUTES} minutes.</p>` +
-        '<p>If you did not ask for this, you can ignore this email; your password stays the same.</p>',
+      ...renderEmail(
+        {
+          subject: 'Reset your password',
+          heading: 'Reset your password',
+          paragraphs: ['We received a request to reset your password. Choose a new one with the button below.'],
+          action: { label: 'Choose a new password', url: appUrl(frontendUrl, `/reset-password?token=${token}`) },
+          notes: [
+            `The link works once and expires in ${RESET_TOKEN_TTL_MINUTES} minutes.`,
+            'If you did not ask for this, you can ignore this email; your password stays the same.',
+          ],
+        },
+        frontendUrl,
+      ),
     };
   }
 

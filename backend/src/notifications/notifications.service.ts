@@ -1,9 +1,11 @@
 import {
   Injectable,
   Logger,
+  Optional,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { FilterQuery, Model, Types } from 'mongoose';
 import {
@@ -12,7 +14,7 @@ import {
   paginate,
   PaginatedResponse,
 } from '../common';
-import { EmailService } from '../email';
+import { appUrl, EmailService, renderEmail } from '../email';
 import { UsersService } from '../users/users.service';
 import { ListNotificationsDto } from './dto/list-notifications.dto';
 import {
@@ -56,6 +58,8 @@ export class NotificationsService {
     @InjectModel(Notification.name) private readonly model: Model<Notification>,
     private readonly users: UsersService,
     private readonly email: EmailService,
+    // Optional so unit tests can build the service without config; the app's ConfigModule is global.
+    @Optional() private readonly config?: ConfigService,
   ) {}
 
   /**
@@ -103,7 +107,25 @@ export class NotificationsService {
   private async emailNotification(input: NotifyInput): Promise<void> {
     const recipient = await this.users.findById(input.userId);
     if (recipient?.email) {
-      await this.email.send({ to: recipient.email, subject: input.title, text: input.message });
+      const frontendUrl = this.config?.get<string>('frontendUrl');
+      // The same safe in-app path the notification stores; without one, the button opens the notification list.
+      const inApp = isAppPath(input.link);
+      await this.email.send({
+        to: recipient.email,
+        ...renderEmail(
+          {
+            subject: input.title,
+            heading: input.title,
+            paragraphs: [input.message],
+            action: {
+              label: inApp ? 'Open in the app' : 'See your notifications',
+              url: appUrl(frontendUrl, inApp ? input.link : '/notifications'),
+            },
+            notes: ['You get this email because of activity on your account.'],
+          },
+          frontendUrl,
+        ),
+      });
     }
   }
 
