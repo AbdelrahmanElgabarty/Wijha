@@ -7,7 +7,6 @@ import { Alert } from '@/components/Alert';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { Card } from '@/components/Card';
 import { useConfirm } from '@/components/ConfirmProvider';
-import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
@@ -40,6 +39,8 @@ import { ItineraryTabs } from './ItineraryTabs';
 import { VisibilityBadge } from './VisibilityBadge';
 
 export const MAX_DAYS = 60;
+/** The add-day section: the button near the top brings it into view. */
+const ADD_DAY_ID = 'add-day';
 
 function groupLabel(group: CityGroup, city: string): string {
   return group.fromDayNumber === group.toDayNumber
@@ -184,6 +185,25 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
   }
 
   const dayCount = data.days.length;
+  const addDayForm = (
+    <DayForm
+      countryCodes={data.countryCodes}
+      label="Add a day"
+      submitLabel="Add day"
+      onSave={async (body) => {
+        await addDay(id, body);
+        await mutate();
+        toast.success('Day added.');
+      }}
+    />
+  );
+
+  /** The "Add a day" button near the top: bring the form at the end into view and put the cursor in its city field. */
+  function goToAddDay() {
+    const section = document.getElementById(ADD_DAY_ID);
+    section?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    section?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+  }
 
   return (
     <>
@@ -211,7 +231,30 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
         </Alert>
       ) : null}
 
-      {dayCount === 0 ? <EmptyState title="No days yet" description="Add your first day: choose the city where you will be." /> : null}
+      <p className="field-hint itinerary-intro">
+        A trip is a list of days. Each day is one city, with notes and optional activities that can have a cost. Day 1
+        is the start date ({formatCalendarDate(data.startDate)}), day 2 the next day, and so on. The Budget tab adds up
+        the costs.
+      </p>
+
+      {dayCount === 0 ? (
+        <div className="add-day" id={ADD_DAY_ID}>
+          <Card title="Add your first day">
+            <p className="field-hint">
+              No days yet. Start with day 1, {formatCalendarDate(data.startDate)}: pick the city where you will be. You
+              can add notes now and activities after saving.
+            </p>
+            {addDayForm}
+          </Card>
+        </div>
+      ) : dayCount < MAX_DAYS ? (
+        <div className="itinerary-days-actions">
+          <button type="button" className="btn btn-primary" onClick={goToAddDay}>
+            Add a day
+          </button>
+          <span className="field-hint">New days go at the end of the trip; move them with Move up and Move down.</span>
+        </div>
+      ) : null}
 
       {data.cityGroups.map((group) => {
         const days = data.days.filter((day) => day.dayNumber >= group.fromDayNumber && day.dayNumber <= group.toDayNumber);
@@ -278,24 +321,15 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
         );
       })}
 
-      <div className="add-day">
-        {dayCount >= MAX_DAYS ? (
-          <Alert>This itinerary has {MAX_DAYS} days, which is the most it can have.</Alert>
-        ) : (
-          <Card title="Add a day">
-            <DayForm
-              countryCodes={data.countryCodes}
-              label="Add a day"
-              submitLabel="Add day"
-              onSave={async (body) => {
-                await addDay(id, body);
-                await mutate();
-                toast.success('Day added.');
-              }}
-            />
-          </Card>
-        )}
-      </div>
+      {dayCount > 0 ? (
+        <div className="add-day" id={ADD_DAY_ID}>
+          {dayCount >= MAX_DAYS ? (
+            <Alert>This itinerary has {MAX_DAYS} days, which is the most it can have.</Alert>
+          ) : (
+            <Card title={`Add day ${dayCount + 1}`}>{addDayForm}</Card>
+          )}
+        </div>
+      ) : null}
     </>
   );
 }

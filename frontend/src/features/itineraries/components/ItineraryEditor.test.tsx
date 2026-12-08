@@ -88,11 +88,43 @@ describe('ItineraryEditor (ITN-05, ITN-07, ITN-08, ITN-09)', () => {
     expect(screen.getAllByRole('region', { name: /Cairo, day/ })).toHaveLength(2);
   });
 
-  it('says there are no days yet and still offers to add one', async () => {
+  it('with no days, puts the "Add your first day" form at the top with a first-step message', async () => {
     days = [];
     mount();
-    expect(await screen.findByText('No days yet')).toBeInTheDocument();
+    const first = await screen.findByRole('heading', { name: 'Add your first day' });
+    expect(screen.getByText(/No days yet\. Start with day 1/)).toBeInTheDocument();
     expect(addForm()).toBeInTheDocument();
+    expect(screen.getAllByRole('form', { name: 'Add a day' })).toHaveLength(1);
+    // No separate "Add a day" button or second form: the form is the first thing after the explanation.
+    expect(screen.queryByRole('button', { name: 'Add a day' })).toBeNull();
+    expect(first.closest('#add-day')).not.toBeNull();
+  });
+
+  it('explains what a day is at the top of the Days tab', async () => {
+    mount();
+    expect(await screen.findByText(/A trip is a list of days\. Each day is one city/)).toBeInTheDocument();
+    expect(screen.getByText(/The Budget tab adds up/)).toBeInTheDocument();
+  });
+
+  it('with days, offers an "Add a day" button near the top that puts the cursor in the add form', async () => {
+    mount();
+    const button = await screen.findByRole('button', { name: 'Add a day' });
+    await group(/Cairo, days 1 to 2/);
+    // The button comes before the first day; the form is after the last one.
+    const firstDay = screen.getByRole('region', { name: /Cairo, days 1 to 2/ });
+    expect(button.compareDocumentPosition(firstDay) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(firstDay.compareDocumentPosition(addForm()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Add day 4' })).toBeInTheDocument();
+    await userEvent.click(button);
+    expect(within(addForm()).getByRole('combobox', { name: /City/ })).toHaveFocus();
+  });
+
+  it('labels the day buttons by what they do and shows Add activity on every day', async () => {
+    mount();
+    await group(/Cairo, days 1 to 2/);
+    expect(screen.getByRole('button', { name: 'Edit city and notes of day 1' })).toHaveTextContent('Edit city and notes');
+    expect(screen.getByRole('button', { name: 'Delete day 1' })).toHaveTextContent('Delete day');
+    expect(screen.getAllByRole('button', { name: /^Add activity to day/ })).toHaveLength(3);
   });
 
   it('needs a city before adding a day', async () => {
@@ -134,11 +166,11 @@ describe('ItineraryEditor (ITN-05, ITN-07, ITN-08, ITN-09)', () => {
 
   it("edits a day's notes in place, and Cancel sends nothing", async () => {
     mount();
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit day 1' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit city and notes of day 1' }));
     await userEvent.click(within(screen.getByRole('form', { name: 'Edit day 1' })).getByRole('button', { name: 'Cancel' }));
     expect(writes()).toHaveLength(0);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Edit day 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit city and notes of day 1' }));
     const form = screen.getByRole('form', { name: 'Edit day 1' });
     const notes = within(form).getByLabelText('Notes');
     expect(notes).toHaveValue('Pyramids');
@@ -153,7 +185,7 @@ describe('ItineraryEditor (ITN-05, ITN-07, ITN-08, ITN-09)', () => {
 
   it('keeps what was typed in an open day editor when its city group is rebuilt', async () => {
     mount();
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit day 2' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit city and notes of day 2' }));
     await userEvent.type(within(screen.getByRole('form', { name: 'Edit day 2' })).getByLabelText('Notes'), 'Half typed');
     await userEvent.click(screen.getByRole('button', { name: 'Delete day 1' }));
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete day' }));
@@ -163,22 +195,22 @@ describe('ItineraryEditor (ITN-05, ITN-07, ITN-08, ITN-09)', () => {
 
   it('forgets a cancelled draft', async () => {
     mount();
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit day 1' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit city and notes of day 1' }));
     await userEvent.type(within(screen.getByRole('form', { name: 'Edit day 1' })).getByLabelText('Notes'), ' and more');
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Edit day 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit city and notes of day 1' }));
     expect(within(screen.getByRole('form', { name: 'Edit day 1' })).getByLabelText('Notes')).toHaveValue('Pyramids');
   });
 
   it('moves keyboard focus into the day editor and back to its Edit button', async () => {
     mount();
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit day 1' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit city and notes of day 1' }));
     expect(within(screen.getByRole('form', { name: 'Edit day 1' })).getByLabelText('Notes')).toHaveFocus();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByRole('button', { name: 'Edit day 1' })).toHaveFocus();
-    await userEvent.click(screen.getByRole('button', { name: 'Edit day 1' }));
+    expect(screen.getByRole('button', { name: 'Edit city and notes of day 1' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit city and notes of day 1' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save day' }));
-    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Edit day 1' })).toHaveFocus());
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Edit city and notes of day 1' })).toHaveFocus());
   });
 
   it('does not take focus when the page first opens', async () => {
@@ -190,7 +222,7 @@ describe('ItineraryEditor (ITN-05, ITN-07, ITN-08, ITN-09)', () => {
   it('cannot be cancelled while a day is being saved', async () => {
     writeError = null;
     mount();
-    await userEvent.click(await screen.findByRole('button', { name: 'Edit day 1' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit city and notes of day 1' }));
     const answers = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation((url: string, init?: RequestInit) => (init?.method === 'PATCH' ? new Promise<Response>(() => undefined) : answers(url, init)));
     await userEvent.click(screen.getByRole('button', { name: 'Save day' }));

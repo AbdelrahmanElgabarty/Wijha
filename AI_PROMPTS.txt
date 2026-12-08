@@ -6573,3 +6573,14 @@ Fix the itinerary items from the full test of develop: a day can be in a city ou
 How the output was used:
 The day's city check sits in the existing atomic findOneAndUpdate filter (add and move a day); narrowing the countries is checked before the write. Clone keeps an in-memory set of user and itinerary pairs being copied and answers 409 to the second one. Null PATCH fields and same-city transport costs give field-level 400s. The start-date rule is in the new-itinerary form only, because backend fixtures use fixed dates that will pass. The currency query was already case-insensitive; only its Swagger text changed. The day form's city picker lists only the trip's countries. Snapshot patched with the 409 and the description.
 Verification: backend e2e 82/82 suites, 2146 tests; backend unit 1354/1354 after fixing two clone tests that broke on the new rules; tsc and eslint clean. Frontend vitest 1557/1557, tsc and eslint clean. Not checked in a browser.
+
+================================================
+Date: 2026-12-07
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ITN (itinerary Days tab usability; reported missing Budget tab)
+Prompt:
+Ahmed sees no Budget tab on an itinerary on the live site as a traveller: reproduce it on a production build at desktop and 375 px and find the root cause before fixing. Then make the Days tab self-explanatory: say what a day is, put the add form first when there are no days, add an obvious "Add a day" button near the top, make the section tabs look like real tabs, and give the day buttons clearer labels with a visible "Add activity".
+How the output was used:
+The Budget tab could not be reproduced: on a production build against a local backend, all five tabs showed on every tab page at both widths, and the code has no role or owner filter. That was reported with likely explanations (the public /explore view has no tabs; on a phone Budget wrapped onto its own row). The tabs are now one row of real tabs (underlined current tab, scrolling sideways if needed). The Days tab has a short explanation, an "Add your first day" form at the top when empty, an "Add a day" button near the top that focuses the add form, "Edit city and notes" and "Delete day" labels, and a primary "Add activity" button.
+Verification: frontend vitest 1573/1573 (new tests for the empty state, the intro, the top button, the button labels and the tabs on every section), tsc and eslint clean. Checked in a browser on next build + next start at 375 px: all five tabs fit on one row, the button focuses the city field.

@@ -34,11 +34,11 @@ export function DayCard({ day, isFirst, isLast, moving, onMove, onEdit, onDelete
         <button type="button" id={moveButtonId(day.id, 'down')} className="btn btn-sm" aria-label={`Move day ${n} down`} disabled={isLast || moving} onClick={() => onMove('down')}>
           Move down
         </button>
-        <button type="button" id={editButtonId(day.id)} className="btn btn-sm" aria-label={`Edit day ${n}`} onClick={onEdit}>
-          Edit
+        <button type="button" id={editButtonId(day.id)} className="btn btn-sm" aria-label={`Edit city and notes of day ${n}`} onClick={onEdit}>
+          Edit city and notes
         </button>
         <button type="button" className="btn btn-sm btn-quiet-danger" aria-label={`Delete day ${n}`} onClick={onDelete}>
-          Delete
+          Delete day
         </button>
       </div>
       {children}
