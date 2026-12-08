@@ -26,6 +26,15 @@ Create them once through the app or Swagger, in this order (details: README "Dem
 | Airline / hotel moderator | admin creates the provider, then `POST /api/admin/moderators` | temporary password; the first login forces a change |
 | Traveller | register on `/register` | verified automatically when `AUTO_VERIFY_EMAIL=true`; otherwise open the link printed in the backend log (`Email preview (test inbox):`) |
 
+### Demo data (`npm run seed:demo`)
+
+Adds 2 airlines with 60 days of flights (Cairo to and from every seeded airport, economy and business), and 2 hotels in every seeded city, each with 4 rooms bookable for the next 180 days. It also adds one moderator per airline and per hotel (`demo.airline1@example.com`, `demo.hotel1@example.com`, and so on). Every name ends in "(demo)" or contains "Demo".
+
+1. The reference data must be there first (`npm run seed`).
+2. Optional: set `DEMO_SEED_PASSWORD` in `.env` (at least 8 characters with a letter and a digit) to choose the moderators' password. Without it, the seed makes one up and prints it **once**.
+3. `npm run seed:demo` only prints which database it would write to. `npm run seed:demo -- --yes` writes.
+4. Running it again is safe: what already exists is skipped, room availability is only extended, and existing moderator accounts are never changed.
+
 ## 4. Payments (Stripe test mode)
 
 A booking becomes `CONFIRMED` only when Stripe calls the backend webhook. Keep this running during any payment demo:

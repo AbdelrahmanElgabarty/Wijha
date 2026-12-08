@@ -13,6 +13,8 @@
     "seed": "node --env-file=.env dist/reference-data/seed/seed.js",
     "preseed:admin": "npm run build",
     "seed:admin": "node --env-file=.env dist/admin/seed/seed-admin.js",
+    "preseed:demo": "npm run build",
+    "seed:demo": "node --env-file=.env dist/demo-seed/seed-demo.js",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main",
