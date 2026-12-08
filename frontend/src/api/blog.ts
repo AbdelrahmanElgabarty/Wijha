@@ -108,3 +108,8 @@ export function createPost(body: CreatePostBody): Promise<Post> {
 export function updatePost(id: string, body: UpdatePostBody): Promise<Post> {
   return api<Post>(`/api/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 }
+
+/** BLG-04: deletes my own post with its comments, likes and images. Someone else's post is a 404. */
+export function deletePost(id: string): Promise<void> {
+  return api<void>(`/api/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
