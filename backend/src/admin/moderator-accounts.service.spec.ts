@@ -131,10 +131,13 @@ describe('ModeratorAccountsService (ACC-13, collaborators are test doubles)', ()
   it('sends an invitation email with the temporary password, through EmailService, not notify()', async () => {
     await run();
     expect(email.send).toHaveBeenCalledTimes(1);
-    const sent = email.send.mock.calls[0][0] as { to: string; subject: string; text: string };
+    const sent = email.send.mock.calls[0][0] as { to: string; subject: string; text: string; html: string };
     expect(sent.to).toBe('hala@example.test');
-    expect(sent.text).toContain(temporaryPassword);
-    expect(sent.text).toContain('Log in here: https://travel.example/login');
+    expect(sent.text).toContain(`Temporary password: ${temporaryPassword}`);
+    expect(sent.text).toContain('Log in: https://travel.example/login');
+    // Row 21: the HTML part has a real button to the login page and shows the password.
+    expect(sent.html).toContain('<a href="https://travel.example/login"');
+    expect(sent.html).toContain(temporaryPassword);
   });
 
   it('still creates the account and does not throw when the invitation email fails', async () => {

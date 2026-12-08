@@ -16,7 +16,7 @@ import { AirlinesService } from '../airlines/airlines.service';
 import { AuditService } from '../audit/audit.service';
 import { BCRYPT_SALT_ROUNDS } from '../auth/auth.service';
 import { AccountStatus, AuthenticatedUser, Role } from '../common';
-import { EmailService } from '../email';
+import { appUrl, EmailService, renderEmail } from '../email';
 import { HotelsService } from '../hotels/hotels.service';
 import { User } from '../users/schemas/user.schema';
 import { toAccountResponse } from './dto/account-response.dto';
@@ -125,14 +125,23 @@ export class ModeratorAccountsService {
     try {
       await this.email.send({
         to: dto.email,
-        subject: 'Your moderator account was created',
-        text:
-          `Hi ${dto.name},\n\n` +
-          `An administrator created ${link.kind === 'airline' ? 'an airline' : 'a hotel'} moderator account for you.\n\n` +
-          `Email: ${dto.email}\n` +
-          `Temporary password: ${dto.temporaryPassword}\n\n` +
-          `Log in here: ${this.loginUrl()}\n\n` +
-          'Log in and set a new password within 24 hours; the temporary one expires after that.',
+        ...renderEmail(
+          {
+            subject: 'Your moderator account was created',
+            heading: 'Your moderator account is ready',
+            paragraphs: [
+              `Hi ${dto.name},`,
+              `An administrator created ${link.kind === 'airline' ? 'an airline' : 'a hotel'} moderator account for you.`,
+            ],
+            details: [
+              { label: 'Email', value: dto.email },
+              { label: 'Temporary password', value: dto.temporaryPassword },
+            ],
+            action: { label: 'Log in', url: this.loginUrl() },
+            notes: ['Log in and set a new password within 24 hours; the temporary one expires after that.'],
+          },
+          this.config.get<string>('frontendUrl'),
+        ),
       });
     } catch (error) {
       this.logger.error(
@@ -144,8 +153,7 @@ export class ModeratorAccountsService {
 
   /** The frontend login page, from the same FRONTEND_URL setting as the password reset link. */
   private loginUrl(): string {
-    const base = (this.config.get<string>('frontendUrl') ?? 'http://localhost:3000').replace(/\/+$/, '');
-    return `${base}/login`;
+    return appUrl(this.config.get<string>('frontendUrl'), '/login');
   }
 
   /** Exactly one provider id, of the kind that matches the role; otherwise a 400 naming each wrong field. */
