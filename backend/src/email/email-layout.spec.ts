@@ -51,9 +51,19 @@ describe('renderEmail (shared email layout, row 21)', () => {
     expect(html).toContain('.em-page{background-color:#171614 !important;}');
     expect(html).toContain('[data-ogsc] .em-text,[data-ogsb] .em-text{color:#ece8e0 !important;}');
     // Each part of the email carries the class its dark colour hangs on.
-    for (const cls of ['em-page', 'em-card', 'em-soft', 'em-text', 'em-muted', 'em-link']) {
+    for (const cls of ['em-page', 'em-card', 'em-soft', 'em-text', 'em-muted', 'em-link', 'em-band', 'em-band-text']) {
       expect(html).toContain(`class="${cls}"`);
     }
+  });
+
+  it('uses the site dark accent (--primary #88b9c3, --on-primary #0f2024) for the header band and the button in dark mode', () => {
+    const { html } = renderEmail(base, 'https://app.example.com');
+    expect(html).toContain('.em-band{background-color:#88b9c3 !important;}');
+    expect(html).toContain('.em-band-text{color:#0f2024 !important;}');
+    expect(html).toContain('[data-ogsc] .em-band-text,[data-ogsb] .em-band-text{color:#0f2024 !important;}');
+    // The header band and the button both carry the band classes.
+    expect(html).toMatch(/<td class="em-band em-band-text" bgcolor/);
+    expect(html).toMatch(/<td class="em-band" align="center"[^>]*>\s*<a href="[^"]*" class="em-band-text"/);
   });
 
   it('escapes every data value in the HTML', () => {

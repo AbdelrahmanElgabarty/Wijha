@@ -12,7 +12,8 @@
  * `prefers-color-scheme` (Apple Mail, iOS, Outlook for Mac, some webmails) switch to the DARK colours through
  * the `em-*` classes; Outlook.com's own dark mode is reached with its `[data-ogsc]` / `[data-ogsb]` selectors.
  * Clients that force their own dark mode (Gmail apps, Outlook for Windows) invert the light colours themselves;
- * the teal band and button with white text stay readable either way.
+ * the teal band and button with white text stay readable either way. In the dark look the band and the button
+ * use the site's dark accent (`--primary` #88b9c3 with `--on-primary` #0f2024), like the dark PDFs.
  */
 
 export const EMAIL_BRAND_NAME = 'Travel Planning and Booking Platform';
@@ -37,9 +38,13 @@ const DARK = {
   muted: '#a8a196',
   link: '#94c2cb',
   soft: '#282622',
+  primary: '#88b9c3',
+  onPrimary: '#0f2024',
 } as const;
 
 const DARK_RULES = [
+  ['em-band', `background-color:${DARK.primary} !important;`],
+  ['em-band-text', `color:${DARK.onPrimary} !important;`],
   ['em-page', `background-color:${DARK.page} !important;`],
   ['em-card', `background-color:${DARK.card} !important;border-color:${DARK.border} !important;`],
   ['em-soft', `background-color:${DARK.soft} !important;`],
@@ -136,8 +141,8 @@ function renderHtml(content: EmailContent, action: EmailAction | undefined, site
 
   const button = action
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px 0;"><tr>` +
-      `<td align="center" bgcolor="${COLORS.primary}" style="border-radius:6px;background-color:${COLORS.primary};">` +
-      `<a href="${escapeHtml(action.url)}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:bold;color:${COLORS.onPrimary};text-decoration:none;border-radius:6px;">${escapeHtml(action.label)}</a>` +
+      `<td class="em-band" align="center" bgcolor="${COLORS.primary}" style="border-radius:6px;background-color:${COLORS.primary};">` +
+      `<a href="${escapeHtml(action.url)}" class="em-band-text" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${FONT};font-size:16px;line-height:20px;font-weight:bold;color:${COLORS.onPrimary};text-decoration:none;border-radius:6px;">${escapeHtml(action.label)}</a>` +
       `</td></tr></table>` +
       p('If the button does not work, copy this link into your browser:', `font-size:13px;line-height:18px;color:${COLORS.muted};margin-bottom:4px;`, 'em-muted') +
       `<p style="margin:0 0 20px 0;font-size:13px;line-height:18px;word-break:break-all;"><a class="em-link" href="${escapeHtml(action.url)}" target="_blank" style="color:${COLORS.primary};">${escapeHtml(action.url)}</a></p>`
@@ -164,8 +169,8 @@ function renderHtml(content: EmailContent, action: EmailAction | undefined, site
     '<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->',
     `<table class="em-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:${COLORS.card};border:1px solid ${COLORS.border};border-radius:8px;">`,
     // Header band with the platform name.
-    `<tr><td bgcolor="${COLORS.primary}" style="background-color:${COLORS.primary};padding:20px 32px;border-radius:8px 8px 0 0;font-family:${FONT};font-size:18px;line-height:24px;font-weight:bold;color:${COLORS.onPrimary};">` +
-      `<a href="${escapeHtml(siteUrl)}" target="_blank" style="color:${COLORS.onPrimary};text-decoration:none;">&#9992;&nbsp; ${escapeHtml(EMAIL_BRAND_NAME)}</a></td></tr>`,
+    `<tr><td class="em-band em-band-text" bgcolor="${COLORS.primary}" style="background-color:${COLORS.primary};padding:20px 32px;border-radius:8px 8px 0 0;font-family:${FONT};font-size:18px;line-height:24px;font-weight:bold;color:${COLORS.onPrimary};">` +
+      `<a class="em-band-text" href="${escapeHtml(siteUrl)}" target="_blank" style="color:${COLORS.onPrimary};text-decoration:none;">&#9992;&nbsp; ${escapeHtml(EMAIL_BRAND_NAME)}</a></td></tr>`,
     // Body.
     `<tr><td class="em-text" style="padding:32px;font-family:${FONT};font-size:16px;line-height:24px;color:${COLORS.text};">`,
     `<h1 class="em-text" style="margin:0 0 16px 0;font-family:${FONT};font-size:22px;line-height:28px;font-weight:bold;color:${COLORS.text};">${escapeHtml(content.heading)}</h1>`,
