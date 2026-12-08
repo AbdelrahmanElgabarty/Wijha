@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { createHash, randomBytes } from 'node:crypto';
-import { EmailService } from '../email';
+import { EmailService, renderEmail } from '../email';
 import { UserDocument } from '../users/schemas/user.schema';
 import { UsersService } from '../users/users.service';
 import { EmailVerificationToken, EmailVerificationTokenDocument } from './schemas/email-verification-token.schema';
@@ -95,15 +95,19 @@ export class EmailVerificationService {
     return Math.min(EMAIL_VERIFICATION_COOLDOWN_SECONDS, Math.max(1, Math.ceil((requestedAt + EMAIL_VERIFICATION_COOLDOWN_SECONDS * 1000 - now) / 1000)));
   }
 
-  private buildEmail(user: UserDocument, token: string): { to: string; subject: string; text: string } {
+  private buildEmail(user: UserDocument, token: string): { to: string; subject: string; text: string; html: string } {
     return {
       to: user.email,
-      subject: 'Verify your email address',
-      text: `Hello ${user.name}! Confirm your email address to start booking:
-
-${this.linkFor(token)}
-
-The link is valid for 24 hours. If you did not ask for this, ignore this email.`,
+      ...renderEmail(
+        {
+          subject: 'Verify your email address',
+          heading: 'Verify your email address',
+          paragraphs: [`Hello ${user.name}!`, 'Confirm your email address to start booking flights and hotels.'],
+          action: { label: 'Verify my email', url: this.linkFor(token) },
+          notes: ['The link is valid for 24 hours. If you did not create an account, you can ignore this email.'],
+        },
+        this.config.get<string>('frontendUrl'),
+      ),
     };
   }
 

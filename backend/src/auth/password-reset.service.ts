@@ -5,7 +5,7 @@ import { hash } from 'bcryptjs';
 import { Model, Types } from 'mongoose';
 import { createHash, randomBytes } from 'node:crypto';
 import { AccountStatus } from '../common';
-import { EmailService } from '../email';
+import { appUrl, EmailService, renderEmail } from '../email';
 import { UsersService } from '../users/users.service';
 import { RESET_REQUEST_COOLDOWN_SECONDS, RESET_TOKEN_ERROR_MESSAGE, RESET_TOKEN_TTL_MINUTES } from './auth.constants';
 import { BCRYPT_SALT_ROUNDS } from './auth.service';
@@ -127,18 +127,22 @@ export class PasswordResetService {
   }
 
   private buildEmail(to: string, token: string): { to: string; subject: string; text: string; html: string } {
-    const base = (this.config.get<string>('frontendUrl') ?? 'http://localhost:3000').replace(/\/+$/, '');
-    const link = `${base}/reset-password?token=${token}`;
+    const frontendUrl = this.config.get<string>('frontendUrl');
     return {
       to,
-      subject: 'Reset your password',
-      text:
-        `We received a request to reset your password.\n\nOpen this link to choose a new one (it works once and expires in ${RESET_TOKEN_TTL_MINUTES} minutes):\n${link}\n\n` +
-        'If you did not ask for this, you can ignore this email; your password stays the same.',
-      html:
-        '<p>We received a request to reset your password.</p>' +
-        `<p><a href="${link}">Choose a new password</a><br>The link works once and expires in ${RESET_TOKEN_TTL_MINUTES} minutes.</p>` +
-        '<p>If you did not ask for this, you can ignore this email; your password stays the same.</p>',
+      ...renderEmail(
+        {
+          subject: 'Reset your password',
+          heading: 'Reset your password',
+          paragraphs: ['We received a request to reset your password. Choose a new one with the button below.'],
+          action: { label: 'Choose a new password', url: appUrl(frontendUrl, `/reset-password?token=${token}`) },
+          notes: [
+            `The link works once and expires in ${RESET_TOKEN_TTL_MINUTES} minutes.`,
+            'If you did not ask for this, you can ignore this email; your password stays the same.',
+          ],
+        },
+        frontendUrl,
+      ),
     };
   }
 

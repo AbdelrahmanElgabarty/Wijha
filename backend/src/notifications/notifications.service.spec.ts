@@ -177,9 +177,34 @@ describe('NotificationsService', () => {
       });
       await flushPromises();
 
-      expect(emailSender.sent).toEqual([
-        { to: 'traveler@example.com', subject: 'Refund issued', text: 'We refunded your booking.' },
-      ]);
+      expect(emailSender.sent).toHaveLength(1);
+      const [sent] = emailSender.sent as { to: string; subject: string; text: string; html: string }[];
+      expect(sent).toMatchObject({ to: 'traveler@example.com', subject: 'Refund issued' });
+      expect(sent.text).toContain('We refunded your booking.');
+      // No link: the button opens the notification list (FRONTEND_URL defaults to localhost:3000 here).
+      expect(sent.text).toContain('See your notifications: http://localhost:3000/notifications');
+      expect(sent.html).toContain('<a href="http://localhost:3000/notifications"');
+    });
+
+    it('the email button opens the notification\'s own in-app link, and data is HTML-escaped', async () => {
+      model.create.mockResolvedValue({});
+      usersService.findById.mockResolvedValue({ email: 'traveler@example.com' });
+
+      await service.notify({
+        userId: USER_ID,
+        type: NotificationType.REFUND_UPDATE,
+        title: 'Refund <b>issued</b>',
+        message: 'Tom & Jerry',
+        link: '/bookings/flights/abc',
+      });
+      await flushPromises();
+
+      const [sent] = emailSender.sent as { text: string; html: string }[];
+      expect(sent.text).toContain('Open in the app: http://localhost:3000/bookings/flights/abc');
+      expect(sent.html).toContain('<a href="http://localhost:3000/bookings/flights/abc"');
+      expect(sent.html).toContain('Refund &lt;b&gt;issued&lt;/b&gt;');
+      expect(sent.html).toContain('Tom &amp; Jerry');
+      expect(sent.html).not.toContain('<b>issued</b>');
     });
 
     it('skips the email silently when the user has no resolvable email', async () => {
