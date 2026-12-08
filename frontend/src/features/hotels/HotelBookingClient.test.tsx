@@ -7,9 +7,13 @@ import { swrDefaults } from '@/api/useApi';
 import type { HotelDetails } from '@/api/hotels';
 import { HotelBookingClient } from './HotelBookingClient';
 
-const mocks = vi.hoisted(() => ({ push: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  auth: { user: { email: 'ali@example.com', emailVerified: true } as { email: string; emailVerified: boolean } | null },
+}));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => mocks.auth }));
 
 const hotel: HotelDetails = {
   id: 'hotel-1',
@@ -90,6 +94,7 @@ function renderBooking() {
 }
 
 beforeEach(() => {
+  mocks.auth.user = { email: 'ali@example.com', emailVerified: true };
   mocks.push.mockReset();
   fetchMock.mockClear();
   bookingResponse = Response.json({ id: 'booking-1' }, { status: 201 });
@@ -154,6 +159,33 @@ describe('HotelBookingClient (HTL-16 / HTL-18)', () => {
         ],
       }),
     });
+  });
+
+  it('tells an unverified traveller to verify their email before anything is filled in, and does not book', async () => {
+    mocks.auth.user = { email: 'ali@example.com', emailVerified: false };
+    const user = userEvent.setup();
+    renderBooking();
+
+    expect(await screen.findByText('Verify your email before booking')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Verify your email' })).toHaveAttribute('href', '/verify-email');
+    await user.click(await screen.findByRole('checkbox', { name: 'Select room 101' }));
+    expect(screen.getByRole('button', { name: 'Confirm rooms and continue' })).toBeDisabled();
+  });
+
+  it('turns the backend 403 for an unverified email into the same warning, not a permission error', async () => {
+    const user = userEvent.setup();
+    bookingResponse = Response.json(
+      { statusCode: 403, message: 'Verify your email first', details: [{ field: 'emailVerified', message: 'EMAIL_NOT_VERIFIED' }] },
+      { status: 403 },
+    );
+    renderBooking();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select room 101' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm rooms and continue' }));
+    expect(await screen.findByText('Verify your email before booking')).toBeInTheDocument();
+    expect(screen.queryByText('You don’t have permission to do that.')).not.toBeInTheDocument();
+    expect(screen.queryByText('EMAIL_NOT_VERIFIED')).not.toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('shows backend field errors and maps date errors to their inputs', async () => {

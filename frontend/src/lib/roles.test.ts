@@ -24,11 +24,11 @@ describe('isRole', () => {
 
 describe('navLinksFor (ACC-04)', () => {
   it('a guest sees the public destinations', () => {
-    expect(labels(null)).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Blog']);
+    expect(labels(null)).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Explore', 'Blog']);
   });
 
   it('a USER also sees My bookings', () => {
-    expect(labels('USER')).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Blog', 'My bookings']);
+    expect(labels('USER')).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Explore', 'Blog', 'My bookings']);
     expect(navLinksFor('USER').find((l) => l.label === 'My bookings')?.href).toBe('/bookings');
   });
 

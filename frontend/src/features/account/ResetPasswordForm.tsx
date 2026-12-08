@@ -12,6 +12,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { FormActions } from '@/components/FormActions';
 import { PageHeader } from '@/components/PageHeader';
+import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError, api } from '@/lib/api';
@@ -70,6 +71,7 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { newPassword: '', confirm: '' } });
 
@@ -177,18 +179,16 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
             {formError.message}
           </Alert>
         ) : null}
-        <TextField
+        <PasswordField
           label="New password"
-          type="password"
           autoComplete="new-password"
-          hint="At least 8 characters, with a letter and a digit."
+          rulesFor={watch('newPassword') ?? ''}
           required
           error={errors.newPassword?.message}
           {...register('newPassword')}
         />
-        <TextField
+        <PasswordField
           label="Confirm new password"
-          type="password"
           autoComplete="new-password"
           required
           error={errors.confirm?.message}

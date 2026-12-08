@@ -35,6 +35,7 @@ const TRAVEL: NavLink[] = [
   { label: 'Flights', href: '/flights' },
   { label: 'Hotels', href: '/hotels' },
   { label: 'Itineraries', href: '/itineraries' },
+  { label: 'Explore', href: '/explore' },
 ];
 
 const ROLE_LINKS: Record<Role, NavLink[]> = {
@@ -48,6 +49,16 @@ const ROLE_LINKS: Record<Role, NavLink[]> = {
 export function navLinksFor(role: Role | null): NavLink[] {
   return role ? ROLE_LINKS[role] : [HOME, ...TRAVEL, BLOG];
 }
+
+/**
+ * Links next to Account for every signed-in role: favourites (BON-02) and one's own posts (BLG-03) have no role
+ * restriction on the backend, so admins and moderators get them too.
+ */
+export const ACCOUNT_LINKS: NavLink[] = [
+  { label: 'Favourites', href: '/favourites' },
+  { label: 'My posts', href: '/blog/mine' },
+  { label: 'Account', href: '/account' },
+];
 
 /** While the session is still loading nothing role-specific is shown, only what every visitor can use. */
 export const NEUTRAL_NAV_LINKS: NavLink[] = [HOME, BLOG];

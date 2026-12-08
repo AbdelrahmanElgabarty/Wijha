@@ -36,4 +36,18 @@ describe('AppShell / Footer (GEN-14)', () => {
     render(<Footer />);
     expect(screen.getByRole('contentinfo')).toHaveTextContent(String(new Date().getFullYear()));
   });
+
+  it('footer links to the main destinations', () => {
+    render(<Footer />);
+    const footer = screen.getByRole('navigation', { name: 'Footer' });
+    const links = Array.from(footer.querySelectorAll('a')).map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(links).toEqual([
+      ['Flights', '/flights'],
+      ['Hotels', '/hotels'],
+      ['Explore itineraries', '/explore'],
+      ['Blog', '/blog'],
+      ['My bookings', '/bookings'],
+      ['Account', '/account'],
+    ]);
+  });
 });

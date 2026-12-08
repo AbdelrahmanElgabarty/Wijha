@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { TextField } from '@/components/TextField';
 import { isNotFoundError } from '@/lib/api';
+import { VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
@@ -65,20 +66,6 @@ type Step = 1 | 2 | 3;
 
 function flightTitle(flight: FlightDetails): string {
   return `${flight.airline.name} ${flight.flightNumber}`;
-}
-
-function VerifyEmailWarning({ email }: { email?: string }) {
-  return (
-    <Alert
-      variant="warning"
-      title="Verify your email before booking"
-      hint={`Open the verification link we sent to ${email ?? 'your email'}, then come back to this page. You can send a new link from the banner at the top of the page.`}
-    >
-      <p>
-        Seats can only be held for a verified traveller. <Link href="/verify-email">Verify your email</Link>.
-      </p>
-    </Alert>
-  );
 }
 
 function StepList({ step }: { step: Step }) {
@@ -424,7 +411,7 @@ export function FlightBookingWizard({
         }`}
       />
       <StepList step={step} />
-      {unverified ? <VerifyEmailWarning email={user?.email} /> : null}
+      {unverified ? <VerifyEmailWarning email={user?.email} reason="Seats can only be held for a verified traveller." /> : null}
 
       {step === 1 ? (
         <form onSubmit={continueFromDetails} noValidate>

@@ -110,6 +110,8 @@ describe('Header (GEN-14)', () => {
       render(<Header />);
       expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/account');
       expect(screen.getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications');
+      expect(screen.getByRole('link', { name: 'Favourites' })).toHaveAttribute('href', '/favourites');
+      expect(screen.getByRole('link', { name: 'My posts' })).toHaveAttribute('href', '/blog/mine');
       expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Login' })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Register' })).toBeNull();

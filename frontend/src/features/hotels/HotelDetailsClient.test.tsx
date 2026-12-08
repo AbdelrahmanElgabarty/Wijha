@@ -10,6 +10,7 @@ import { HotelDetailsClient } from './HotelDetailsClient';
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('next/image', () => ({
   default: (props: { alt: string }) => <span role="img" aria-label={props.alt} />,
 }));

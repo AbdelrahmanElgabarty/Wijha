@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { toFriendlyError } from '@/lib/apiError';
-import { FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
+import { ACCOUNT_LINKS, FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
 import { useAuth } from './AuthProvider';
 import { useToast } from './ToastProvider';
 
@@ -106,7 +106,7 @@ export function Header() {
                   {renderLinks(
                     forced
                       ? [{ label: 'Change password', href: FORCED_PASSWORD_PATH }]
-                      : [{ label: 'Account', href: '/account' }],
+                      : ACCOUNT_LINKS,
                   )}
                   <li>
                     <button type="button" className="site-nav-link site-nav-button" onClick={() => void onLogout()}>

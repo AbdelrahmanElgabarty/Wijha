@@ -35,6 +35,22 @@ describe('VerifyEmail page (ACC-02)', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('after verifying, a signed-in user continues to the site', async () => {
+    auth.user = { email: 'ali@example.com', emailVerified: false };
+    fetchMock.mockResolvedValue(json(200, { message: 'Email verified' }));
+    render(<VerifyEmail token="abc" />);
+    expect(await screen.findByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
+  });
+
+  it('after verifying, someone who is not signed in (another browser or phone) is sent to log in', async () => {
+    fetchMock.mockResolvedValue(json(200, { message: 'Email verified' }));
+    render(<VerifyEmail token="abc" />);
+    expect(await screen.findByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText('Log in to book flights and hotels.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Continue' })).not.toBeInTheDocument();
+  });
+
   it('an already verified account gets a clear success too', async () => {
     fetchMock.mockResolvedValue(json(200, { message: 'Email already verified' }));
     render(<VerifyEmail token="abc" />);
