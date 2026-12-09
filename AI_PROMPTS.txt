@@ -6793,3 +6793,13 @@ Two follow-ups on the partly free PR from the review chat: (1) the demo seed mat
 How the output was used:
 Seed: new DEMO_FORMER_ROOM_NAMES table (new name -> the name it had); when a demo room is not found by its new name but one with its former name exists in the same hotel, the seed renames that room in place (name and nameKey), so its availability and any bookings stay and no second room appears; the run summary counts roomsRenamed. Rooms cannot be renamed through the API (HTL-05), so this is the one direct write, same as the seed's past stays. Wording: flight result cards, flight details, trip results and the change-flight panel say "per adult", and the totals say "for N passengers at the adult fare".
 Verification: unit test that every former name maps to a seeded name and is not itself a seeded name; e2e on a real in-memory MongoDB renames a room back to its old name, reruns the seed, and checks the same room id has the new name, the same availability, no extra room and no room under the old name; flight frontend tests updated. Full frontend suite (1700), tsc, eslint, backend tsc, backend demo-seed unit and e2e run on D:. Not run against the real Atlas database.
+================================================
+Date: 2026-12-09
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: test reliability (develop CI failure on itinerary-saved-items e2e, saved-hotels duplicate 409)
+Prompt:
+Develop CI failed once on test/itinerary-saved-items.e2e-spec.ts: the second identical POST to saved-hotels answered 201 instead of 409. The review chat suspected the test racing the background build of the unique index. Check that, and fix it test-only, centrally if possible, with the same init() wait for other specs that rely on a unique index.
+How the output was used:
+Confirmed by a guard spec: right after Test.createTestingModule().compile() the unique index of itinerarySavedItems does not exist yet (the spec failed 4 of 4 runs without the fix). New shared setup file test/helpers/await-model-indexes.ts wraps compile() so it also waits for init() of every model on every ready connection; it is registered for the unit run (package.json) and the e2e run (test/jest-e2e.json). That covers every spec built with a Nest test module, not only the saved-items one. New test/model-indexes.e2e-spec.ts keeps the guard. No product code changed. Specs that use raw mongoose.connect are not covered.
+Verification: guard spec passes with the helper and fails without it (4 of 4); full backend unit (1437) and e2e (2193) suites, tsc and eslint on the new files run on D:.
