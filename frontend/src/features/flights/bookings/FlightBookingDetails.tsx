@@ -237,8 +237,9 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
             ) : null}
 
             {status === 'EXPIRED' ? (
-              <Alert variant="warning" title="Payment window expired">
-                The booking was not paid before the hold expired. Its held seats have been released.
+              <Alert variant="warning" title="Not paid, no longer held">
+                This booking was not paid: the time to pay ran out, or you cancelled it at checkout. Its seats were released and
+                nothing was charged.
               </Alert>
             ) : null}
 
