@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { TextField } from '@/components/TextField';
 import { CABIN_CLASSES, CABIN_LABELS } from '@/features/flights/searchParams';
+import { TripTypeField } from '@/features/flights/TripTypeField';
 import { ApiError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
@@ -50,10 +51,7 @@ function FlightForm({ initial, serverErrors, onSearch }: { initial: FlightTabVal
   return (
     <form className={styles.form} aria-label="Find flights for this trip" noValidate onSubmit={submit}>
       <AirportPicker label="Flying from" required value={values.departureAirport} onChange={(departureAirport) => set({ departureAirport })} error={errors.departureAirport} />
-      <SelectField label="Trip type" value={values.tripType} onChange={(event) => set({ tripType: event.target.value as FlightTabValues['tripType'] })}>
-        <option value="ROUND_TRIP">Round trip</option>
-        <option value="ONE_WAY">One way</option>
-      </SelectField>
+      <TripTypeField value={values.tripType} onChange={(tripType) => set({ tripType })} />
       <div className={styles.pair}>
         <TextField label="Outbound date" type="date" required value={values.departureDate} error={errors.departureDate} onChange={(event) => set({ departureDate: event.target.value })} />
         {values.tripType === 'ROUND_TRIP' ? (

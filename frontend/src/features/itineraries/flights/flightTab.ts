@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CABIN_CLASSES, isRealDate, MAX_PASSENGERS } from '@/features/flights/searchParams';
+import { returnDateError } from '@/features/flights/tripType';
 
 export interface FlightTabValues {
   departureAirport: string;
@@ -46,10 +47,9 @@ export function validateFlightTab(values: FlightTabValues): FlightTabErrors {
   if (!result.success) {
     for (const issue of result.error.issues) errors[issue.path[0] as keyof FlightTabValues] ??= issue.message;
   }
-  if (values.tripType === 'ROUND_TRIP') {
-    if (!isRealDate(values.returnDate)) errors.returnDate = 'Choose a real date.';
-    else if (isRealDate(values.departureDate) && values.returnDate < values.departureDate) errors.returnDate = 'Must be on or after the outbound date.';
-  }
+  // The same return-date rule as the main flight search (row 10: one flow for both).
+  const returnProblem = returnDateError(values.tripType, values.departureDate, values.returnDate);
+  if (returnProblem) errors.returnDate = returnProblem;
   return errors;
 }
 
