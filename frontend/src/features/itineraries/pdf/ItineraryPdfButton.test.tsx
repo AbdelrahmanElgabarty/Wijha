@@ -57,6 +57,16 @@ describe('ItineraryPdfButton (ITN-28)', () => {
     expect(clicked[0].download).toBe('itinerary.pdf');
   });
 
+  it('uses the public address on a public itinerary (row 30), with the theme and the printable link', async () => {
+    apiFile.mockResolvedValue({ blob: new Blob(['%PDF']) });
+    document.documentElement.dataset.theme = 'dark';
+    render(<ItineraryPdfButton id="a1" publicView />);
+    await userEvent.click(button());
+    await waitFor(() => expect(apiFile).toHaveBeenLastCalledWith('/api/itineraries/public/a1/pdf?theme=dark'));
+    await userEvent.click(printable());
+    await waitFor(() => expect(apiFile).toHaveBeenLastCalledWith('/api/itineraries/public/a1/pdf?theme=light'));
+  });
+
   it('encodes the id in the address', async () => {
     apiFile.mockResolvedValue({ blob: new Blob(['%PDF']) });
     render(<ItineraryPdfButton id="a/1" />);

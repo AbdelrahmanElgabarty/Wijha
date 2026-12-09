@@ -24,6 +24,7 @@ import { FlightETicketDownload } from './FlightETicketDownload';
 import { FlightBookingItinerary } from './FlightBookingItinerary';
 import { FlightBookingSeatSelection } from './FlightBookingSeatSelection';
 import { FlightBookingCancellation as FlightBookingCancellationPanel } from './FlightBookingCancellation';
+import { FlightChangePanel } from './FlightChangePanel';
 import styles from './flight-bookings.module.css';
 
 type ClosedBookingLookup = { status: 'idle' | 'loading' | 'missing' } |
@@ -276,7 +277,17 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
           </section>
 
           {status === 'CONFIRMED' && summaryForSeatSelection ? (
+            <FlightChangePanel
+              id={id}
+              booking={summaryForSeatSelection}
+              onChanged={(updated) => void detail.mutate(updated, { revalidate: true })}
+            />
+          ) : null}
+
+          {status === 'CONFIRMED' && summaryForSeatSelection ? (
             <FlightBookingSeatSelection
+              // After a flight change (FLT-27) the seat map starts again for the new flight.
+              key={summaryForSeatSelection.segments.map((segment) => segment.flightId).join()}
               id={id}
               segments={summaryForSeatSelection.segments}
               passengers={summaryForSeatSelection.passengers}
