@@ -19,6 +19,7 @@ import { ApiError } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { EMPTY_POST, postFormSchema, postToForm, type PostFormValues } from './postForm';
+import { refreshPostPages } from './delete/refreshPostPages';
 import { AttachItinerary } from './itinerary/AttachItinerary';
 import { TagInput } from './TagInput';
 import styles from './blog.module.css';
@@ -68,6 +69,13 @@ export function PostEditor({ post: initial }: PostEditorProps) {
       const updated = await updatePost(post.id, body);
       setPost(updated);
       toast.success(status === 'PUBLISHED' ? (published ? 'Changes saved.' : 'Post published.') : (published ? 'Post moved to drafts.' : 'Draft saved.'));
+      // Row 33: after publishing or saving a published post, show it. A draft, or a post a moderator hid, has no public
+      // page, so the author stays in the editor. The cached post page is refreshed first so it shows the new text.
+      if (updated.status === 'PUBLISHED' && !updated.isHidden) {
+        await refreshPostPages(updated.id, updated.authorId).catch(() => undefined);
+        router.push(postHref(updated.id));
+        return; // keep the buttons disabled while the post page opens
+      }
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 400 && error.details.length > 0) {
         const rest = applyApiErrors(onFormFields(error), setError, FIELDS);

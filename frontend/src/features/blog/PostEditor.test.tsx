@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PostEditor } from './PostEditor';
@@ -6,14 +6,20 @@ import { apiError, draftPost, json, mountWithProviders, publishedPost } from './
 
 const toast = { success: vi.fn(), error: vi.fn() };
 const replace = vi.fn();
+const push = vi.fn();
+const refreshPostPages = vi.fn();
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => toast }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push }) }));
+vi.mock('./delete/refreshPostPages', () => ({ refreshPostPages: (postId: string, authorId: string) => refreshPostPages(postId, authorId) }));
 
 const fetchMock = vi.fn();
 let answer: () => Promise<Response>;
 
 beforeEach(() => {
   replace.mockReset();
+  push.mockReset();
+  refreshPostPages.mockReset();
+  refreshPostPages.mockResolvedValue(undefined);
   toast.success.mockReset();
   answer = () => Promise.resolve(json({ ...draftPost, id: 'new1' }, 201));
   fetchMock.mockReset();
@@ -111,21 +117,58 @@ describe('PostEditor: tags (BLG-08)', () => {
     await addTag('cairo');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('row 34: a tag typed without Enter or a comma is still saved with the post', async () => {
+    mountWithProviders(<PostEditor />);
+    await fill();
+    await userEvent.type(tagBox(), 'Cairo');
+    await userEvent.click(screen.getByRole('button', { name: 'Publish post' }));
+    await waitFor(() => expect(sent('POST')).toHaveLength(1));
+    expect(bodyOf(sent('POST')[0])).toMatchObject({ tags: ['cairo'], status: 'PUBLISHED' });
+  });
+
+  it('row 34: a leading "#" is not part of the tag, the way tags are shown', async () => {
+    mountWithProviders(<PostEditor />);
+    await addTag('#Cairo');
+    await addTag('cairo');
+    expect(screen.getByText('#cairo is already added.')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Added tags' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['#cairo ×']);
+  });
 });
 
 describe('PostEditor: editing (BLG-04, BLG-10)', () => {
-  it('a draft is published with PATCH and stays in the editor', async () => {
+  it('row 33: a draft is published with PATCH, then the fresh post page opens', async () => {
     answer = () => Promise.resolve(json({ ...draftPost, status: 'PUBLISHED', publishedAt: '2026-11-29T10:00:00.000Z' }));
     mountWithProviders(<PostEditor post={draftPost} />);
     expect(screen.getByLabelText(/Title/)).toHaveValue('Three days in Cairo');
     expect(screen.getByText('#cairo')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Publish post' }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Post published.'));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/blog/p1'));
+    expect(toast.success).toHaveBeenCalledWith('Post published.');
     expect(sent('PATCH')[0][0]).toBe('/api/posts/p1');
     expect(bodyOf(sent('PATCH')[0])).toMatchObject({ status: 'PUBLISHED', tags: ['cairo'] });
+    // The cached post page is refreshed BEFORE it opens, so it shows the new text.
+    expect(refreshPostPages).toHaveBeenCalledWith('p1', 'u1');
+    expect(refreshPostPages.mock.invocationCallOrder[0]).toBeLessThan(push.mock.invocationCallOrder[0]);
     expect(replace).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'View post' })).toHaveAttribute('href', '/blog/p1');
+    // Buttons stay disabled while the post page opens, so nothing is sent twice.
+    expect(screen.getByRole('button', { name: /Save changes|Publish post/ })).toBeDisabled();
+  });
+
+  it('row 33: saving a published post also opens it; a post a moderator hid stays in the editor', async () => {
+    answer = () => Promise.resolve(json({ ...publishedPost }));
+    const { unmount } = mountWithProviders(<PostEditor post={publishedPost} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/blog/p1'));
+    unmount();
+
+    push.mockReset();
+    answer = () => Promise.resolve(json({ ...publishedPost, isHidden: true }));
+    mountWithProviders(<PostEditor post={{ ...publishedPost, isHidden: true }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Changes saved.'));
+    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled();
   });
 
   it('a published post offers "Save changes" and "Move to drafts", and shows its images', async () => {

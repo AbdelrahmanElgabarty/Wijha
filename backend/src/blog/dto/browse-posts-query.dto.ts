@@ -3,16 +3,17 @@ import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { PaginationDto, TAG_MAX_LENGTH } from '../../common';
 import { POST_SEARCH_MAX_LENGTH } from '../blog.constants';
+import { normalizeTag } from './create-post.dto';
 
 /** BLG-02 / BLG-09 query: GET /api/posts?tag=cairo&q=food&page=1&limit=10 */
 export class BrowsePostsQueryDto extends PaginationDto {
   @ApiPropertyOptional({
     example: 'cairo',
-    description: 'Only posts with this tag (case-insensitive).',
+    description: 'Only posts with this tag (case-insensitive; a leading # is ignored).',
   })
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim().toLowerCase() : value,
+    typeof value === 'string' ? normalizeTag(value) : value,
   )
   @IsString()
   @IsNotEmpty()

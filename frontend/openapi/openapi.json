@@ -1413,7 +1413,7 @@
             "name": "tag",
             "required": false,
             "in": "query",
-            "description": "Only posts with this tag (case-insensitive).",
+            "description": "Only posts with this tag (case-insensitive; a leading # is ignored).",
             "schema": {
               "maxLength": 30,
               "example": "cairo",
@@ -2160,7 +2160,7 @@
             "name": "tag",
             "required": true,
             "in": "path",
-            "description": "Tag to list posts for (case-insensitive).",
+            "description": "Tag to list posts for (case-insensitive; a leading # is ignored).",
             "schema": {
               "maxLength": 30,
               "example": "cairo",
@@ -15246,7 +15246,7 @@
           },
           "tags": {
             "maxItems": 5,
-            "description": "Trimmed, lower-cased and de-duplicated. Max 5 tags of 30 characters.",
+            "description": "Trimmed, lower-cased, without a leading #, and de-duplicated. Max 5 tags of 30 characters.",
             "example": [
               "cairo",
               "budget"
@@ -15697,7 +15697,7 @@
           },
           "tags": {
             "maxItems": 5,
-            "description": "Trimmed, lower-cased and de-duplicated. Max 5 tags of 30 characters.",
+            "description": "Trimmed, lower-cased, without a leading #, and de-duplicated. Max 5 tags of 30 characters.",
             "example": [
               "cairo",
               "budget"
