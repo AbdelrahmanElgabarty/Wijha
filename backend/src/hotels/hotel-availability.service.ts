@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { coversStay, rangeOverlaps } from './hotel-availability.rules';
+import { coversStay, DateRange, freeRangesInStay, rangeOverlaps } from './hotel-availability.rules';
 import { RoomReservations } from './room-reservations';
 import { Room } from './schemas/room.schema';
 
@@ -14,6 +14,11 @@ export interface FreeRoom {
   beds: number;
   maxOccupancy: number;
   pricePerNightCents: number;
+}
+
+/** Q4: a room that is free for some nights of the stay but not all, with those nights as [startDate, endDate) ranges. */
+export interface PartlyFreeRoom extends FreeRoom {
+  freeRanges: DateRange[];
 }
 
 /**
@@ -85,5 +90,51 @@ export class HotelAvailabilityService {
           a.name.localeCompare(b.name) ||
           a.roomId.localeCompare(b.roomId),
       );
+  }
+
+  /**
+   * Q4 (live-test plan, option A): the active rooms of ONE hotel that are free for SOME nights of [checkIn, checkOut)
+   * but not all, each with its free nights. Shown to the traveller, never bookable for the searched dates: booking
+   * still needs findFreeRooms (every night free). A night is free by the same three rules as above (an availability
+   * range, no blocked range, no reservation or live hold). Two queries, like findFreeRooms. Order: price, name, id.
+   */
+  async findPartlyFreeRooms(hotelId: string, checkIn: string, checkOut: string): Promise<PartlyFreeRoom[]> {
+    if (!Types.ObjectId.isValid(hotelId)) return [];
+    const candidates = await this.rooms
+      .find({
+        hotelId: new Types.ObjectId(hotelId),
+        isActive: true,
+        availability: { $elemMatch: rangeOverlaps(checkIn, checkOut) },
+      })
+      .select('hotelId name type beds maxOccupancy pricePerNightCents availability blockedRanges')
+      .lean()
+      .exec();
+    if (candidates.length === 0) return [];
+
+    const reserved = await this.reservations.findReservedRanges(
+      candidates.map((room) => room._id.toString()),
+      checkIn,
+      checkOut,
+    );
+    const partly: PartlyFreeRoom[] = [];
+    for (const room of candidates) {
+      const unavailable = [...(room.blockedRanges ?? []), ...(reserved.get(room._id.toString()) ?? [])];
+      const freeRanges = freeRangesInStay(room.availability ?? [], unavailable, checkIn, checkOut);
+      const wholeStay = freeRanges.length === 1 && freeRanges[0].startDate === checkIn && freeRanges[0].endDate === checkOut;
+      if (freeRanges.length === 0 || wholeStay) continue; // not free at all, or bookable (findFreeRooms lists it)
+      partly.push({
+        roomId: room._id.toString(),
+        hotelId: room.hotelId.toString(),
+        name: room.name,
+        type: room.type,
+        beds: room.beds,
+        maxOccupancy: room.maxOccupancy,
+        pricePerNightCents: room.pricePerNightCents,
+        freeRanges: freeRanges.map(({ startDate, endDate }) => ({ startDate, endDate })),
+      });
+    }
+    return partly.sort(
+      (a, b) => a.pricePerNightCents - b.pricePerNightCents || a.name.localeCompare(b.name) || a.roomId.localeCompare(b.roomId),
+    );
   }
 }

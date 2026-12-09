@@ -24,6 +24,14 @@ export function stayDateError(checkIn: string, checkOut: string, today = todayUt
   return undefined;
 }
 
+const stayDay = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** Q4: "Free 8 Dec – 10 Dec only" for a free part [startDate, endDate) of a stay; endDate is its check-out day. */
+export function freeRangeLabel(range: { startDate: string; endDate: string }): string {
+  const day = (date: string) => stayDay.format(new Date(`${date}T00:00:00Z`));
+  return `Free ${day(range.startDate)} – ${day(range.endDate)} only`;
+}
+
 export function hotelStars(rating: number): string {
   const filled = Math.max(0, Math.min(5, Math.round(rating)));
   return '★'.repeat(filled) + '☆'.repeat(5 - filled);

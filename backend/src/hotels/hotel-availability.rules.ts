@@ -33,6 +33,39 @@ export function coversStay(ranges: DateRange[], checkIn: string, checkOut: strin
   return coveredUntil >= checkOut;
 }
 
+/** The day after a YYYY-MM-DD date. */
+function nextDay(date: string): string {
+  return new Date(toUtcDay(date) + DAY_MS).toISOString().slice(0, 10);
+}
+
+const nightIn = (night: string, range: DateRange) => range.startDate <= night && night < range.endDate;
+
+/**
+ * Q4 (live-test plan, option A): the nights of the stay [checkIn, checkOut) on which a room is free, as half-open
+ * ranges [startDate, endDate) inside the stay (endDate is the check-out day of that free part). A night is free when
+ * an availability range covers it and no blocked or reserved range does. Same half-open rule as coversStay and
+ * rangeOverlaps. Returns [] when no night is free; one range equal to the stay when every night is.
+ */
+export function freeRangesInStay(
+  availability: DateRange[],
+  unavailable: DateRange[],
+  checkIn: string,
+  checkOut: string,
+): DateRange[] {
+  const ranges: DateRange[] = [];
+  let openSince: string | null = null;
+  for (let night = checkIn; night < checkOut; night = nextDay(night)) {
+    const free = availability.some((range) => nightIn(night, range)) && !unavailable.some((range) => nightIn(night, range));
+    if (free && openSince === null) openSince = night;
+    if (!free && openSince !== null) {
+      ranges.push({ startDate: openSince, endDate: night });
+      openSince = null;
+    }
+  }
+  if (openSince !== null) ranges.push({ startDate: openSince, endDate: checkOut });
+  return ranges;
+}
+
 export interface RoomChoice {
   maxOccupancy: number;
   pricePerNightCents: number;

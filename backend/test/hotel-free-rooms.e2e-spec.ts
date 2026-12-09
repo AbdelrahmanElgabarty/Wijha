@@ -22,7 +22,27 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
 
   // Test double for Hessain's reservations (HTL-16/18): ids in this set count as reserved or held.
   const reserved = new Set<string>();
-  const findReservedRoomIds = jest.fn(async (ids: string[]) => new Set(ids.filter((id) => reserved.has(id))));
+  // Q4: `reservedNights` holds partly taken rooms; both methods apply the same overlap rule, like the real service.
+  const reservedNights = new Map<string, Array<{ startDate: string; endDate: string }>>();
+  const findReservedRoomIds = jest.fn(
+    async (ids: string[], startDate: string, endDate: string) =>
+      new Set(
+        ids.filter(
+          (id) =>
+            reserved.has(id) ||
+            (reservedNights.get(id) ?? []).some((range) => range.startDate < endDate && range.endDate > startDate),
+        ),
+      ),
+  );
+  // A room in `reserved` is taken for the whole stay asked about.
+  const findReservedRanges = jest.fn(async (ids: string[], startDate: string, endDate: string) => {
+    const taken = new Map<string, Array<{ startDate: string; endDate: string }>>();
+    for (const id of ids) {
+      if (reserved.has(id)) taken.set(id, [{ startDate, endDate }]);
+      else if (reservedNights.has(id)) taken.set(id, reservedNights.get(id)!);
+    }
+    return taken;
+  });
 
   const http = () => request(app.getHttpServer());
   const free = (hotelId: Types.ObjectId | string, params: Record<string, string | number>) => {
@@ -31,10 +51,12 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
       .join('&');
     return http().get(`/api/hotels/${String(hotelId)}/rooms/available?${qs}`);
   };
+  const partly = (hotelId: Types.ObjectId | string, params: Record<string, string | number>) =>
+    http().get(`/api/hotels/${String(hotelId)}/rooms/partly-available`).query(params);
   /** Stay of 3 nights d2, d3, d4 (check-out d5). */
   const stay = { checkIn: day(2), checkOut: day(5) };
 
-  const ids = { alpha: new Types.ObjectId(), beta: new Types.ObjectId(), off: new Types.ObjectId() };
+  const ids = { alpha: new Types.ObjectId(), beta: new Types.ObjectId(), off: new Types.ObjectId(), gamma: new Types.ObjectId() };
   const rooms: Record<string, Types.ObjectId> = {};
   const names = (body: { items: Array<{ name: string }> }) => body.items.map((r) => r.name);
 
@@ -59,7 +81,7 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
     hotelId: Types.ObjectId,
     pricePerNightCents: number,
     ranges: Array<[number, number]>,
-    extra: { isActive?: boolean; type?: string; beds?: number; maxOccupancy?: number } = {},
+    extra: { isActive?: boolean; type?: string; beds?: number; maxOccupancy?: number; blocked?: Array<[number, number]> } = {},
   ) => {
     rooms[key] = new Types.ObjectId();
     return {
@@ -73,6 +95,7 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
       pricePerNightCents,
       isActive: extra.isActive ?? true,
       availability: ranges.map(([from, to]) => ({ _id: new Types.ObjectId(), startDate: day(from), endDate: day(to) })),
+      blockedRanges: (extra.blocked ?? []).map(([from, to]) => ({ _id: new Types.ObjectId(), startDate: day(from), endDate: day(to) })),
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -92,14 +115,19 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
       ],
     })
       .overrideProvider(RoomReservations)
-      .useValue({ hasConfirmedReservation: async () => false, findReservedRoomIds })
+      .useValue({ hasConfirmedReservation: async () => false, findReservedRoomIds, findReservedRanges })
       .compile();
     app = moduleRef.createNestApplication();
     setupApp(app);
     await app.init();
     db = app.get<Connection>(getConnectionToken());
 
-    await db.collection('hotels').insertMany([hotel(ids.alpha, 'Alpha'), hotel(ids.beta, 'Beta'), hotel(ids.off, 'Off', false)]);
+    await db.collection('hotels').insertMany([
+      hotel(ids.alpha, 'Alpha'),
+      hotel(ids.beta, 'Beta'),
+      hotel(ids.off, 'Off', false),
+      hotel(ids.gamma, 'Gamma'),
+    ]);
     await db.collection('rooms').insertMany([
       // Alpha
       room('c-suite', ids.alpha, 20_001, [[1, 10]], { type: 'Suite', beds: 3, maxOccupancy: 6 }),
@@ -115,13 +143,22 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
       room('beta-1', ids.beta, 1_000, [[1, 10]]),
       // Off: deactivated hotel
       room('off-1', ids.off, 1_000, [[1, 10]]),
+      // Gamma (Q4 partly free rooms), stay d2-d5: nights d2, d3, d4
+      room('late-start', ids.gamma, 4_000, [[3, 10]]), // free from d3: Ahmed's "check-in 7/12, free from 8/12"
+      room('half-held', ids.gamma, 3_000, [[1, 10]]), // night d3 reserved (reservedNights)
+      room('blocked-first', ids.gamma, 3_500, [[1, 10]], { blocked: [[2, 3]] }), // night d2 blocked
+      room('whole', ids.gamma, 9_000, [[1, 10]]), // free for the whole stay: rooms/available, not here
+      room('later', ids.gamma, 1_000, [[6, 10]]), // no night of the stay is free
     ]);
   }, 120_000);
 
   beforeEach(() => {
     reserved.clear();
     reserved.add(rooms['reserved'].toHexString());
+    reservedNights.clear();
+    reservedNights.set(rooms['half-held'].toHexString(), [{ startDate: day(3), endDate: day(4) }]);
     findReservedRoomIds.mockClear();
+    findReservedRanges.mockClear();
   });
 
   afterAll(async () => {
@@ -276,6 +313,64 @@ describe('HTL-15 free rooms of a hotel (e2e, real MongoDB)', () => {
       // GET /hotels/search is a fixed route; rooms/available must not be read as a hotel id either.
       const res = await free(ids.alpha, stay).expect(200);
       expect(Array.isArray(res.body.items)).toBe(true);
+    });
+  });
+
+  describe('Q4: rooms free for only part of the stay (rooms/partly-available)', () => {
+    it('lists each partly free room with its free dates, cheapest first; whole-stay and not-free rooms are left out', async () => {
+      const res = await partly(ids.gamma, stay).expect(200);
+      expect(res.body).toEqual({
+        checkIn: stay.checkIn,
+        checkOut: stay.checkOut,
+        items: [
+          expect.objectContaining({
+            name: 'half-held',
+            pricePerNightCents: 3_000,
+            currency: 'USD',
+            freeRanges: [
+              { startDate: day(2), endDate: day(3) },
+              { startDate: day(4), endDate: day(5) },
+            ],
+          }),
+          expect.objectContaining({ name: 'blocked-first', freeRanges: [{ startDate: day(3), endDate: day(5) }] }),
+          expect.objectContaining({
+            name: 'late-start',
+            roomId: rooms['late-start'].toHexString(),
+            type: 'Double',
+            beds: 1,
+            maxOccupancy: 2,
+            freeRanges: [{ startDate: day(3), endDate: day(5) }],
+          }),
+        ],
+      });
+      expect(findReservedRanges).toHaveBeenCalledTimes(1);
+    });
+
+    it('a partly free room is still NOT in the bookable list for those dates (HTL-11 is unchanged)', async () => {
+      const bookable = await free(ids.gamma, stay).expect(200);
+      expect(names(bookable.body)).toEqual(['whole']);
+      // Searching the free dates it shows makes it bookable.
+      const later = await free(ids.gamma, { checkIn: day(3), checkOut: day(5) }).expect(200);
+      expect(names(later.body)).toContain('late-start');
+    });
+
+    it('in Alpha: a room missing the last night and one with a one-night gap; inactive and fully reserved rooms are not listed', async () => {
+      const res = await partly(ids.alpha, stay).expect(200);
+      expect(res.body.items.map((item: { name: string; freeRanges: unknown }) => [item.name, item.freeRanges])).toEqual([
+        ['gap', [{ startDate: day(2), endDate: day(4) }]],
+        ['partial', [{ startDate: day(2), endDate: day(4) }]],
+      ]);
+    });
+
+    it('uses the same date and hotel rules as rooms/available', async () => {
+      await partly(ids.gamma, { checkIn: day(5), checkOut: day(5) }).expect(400);
+      await partly(ids.gamma, { checkIn: day(-1), checkOut: day(2) }).expect(400);
+      await partly(ids.gamma, { checkIn: stay.checkIn }).expect(400);
+      await partly(ids.off, stay).expect(404);
+      await partly(new Types.ObjectId(), stay).expect(404);
+      await partly('not-an-id', stay).expect(400);
+      // No paging on this list.
+      await partly(ids.gamma, { ...stay, page: 1 }).expect(400);
     });
   });
 });

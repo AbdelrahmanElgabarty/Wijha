@@ -3990,6 +3990,80 @@
         ]
       }
     },
+    "/api/hotels/{id}/rooms/partly-available": {
+      "get": {
+        "description": "Same checkIn and checkOut rules as rooms/available. Returns the active rooms that are free for SOME nights of the stay but not all, cheapest first, each with freeRanges: the parts of the stay on which it is free ([startDate, endDate), endDate being the check-out day of that part). A night is free when an availability range covers it and it is neither blocked nor reserved or held. These rooms cannot be booked for the searched dates (HTL-11 needs every night free); search their free dates instead. Rooms free for the whole stay are in rooms/available, not here.",
+        "operationId": "HotelFreeRoomsController_listPartly",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Hotel id",
+            "schema": {
+              "example": "6730a1f2c3d4e5f607182930",
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkIn",
+            "required": true,
+            "in": "query",
+            "description": "First night, YYYY-MM-DD. Today or later (UTC).",
+            "schema": {
+              "example": "2027-03-10",
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkOut",
+            "required": true,
+            "in": "query",
+            "description": "Check-out day, YYYY-MM-DD, after checkIn. It is not a night of the stay.",
+            "schema": {
+              "example": "2027-03-14",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartlyFreeRoomsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query: missing or impossible date, checkOut not after checkIn, checkIn in the past (field-level details)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The hotel does not exist or is not active",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the rooms of a hotel that are free for only part of the searched dates (public) - Q4",
+        "tags": [
+          "hotels"
+        ]
+      }
+    },
     "/api/hotels/{id}/availability": {
       "get": {
         "description": "Send from and to (YYYY-MM-DD, both included, to not before from, at most 62 days). Each room returns one entry per date with exactly one status: AVAILABLE (room active, offered for that date, not blocked, not reserved), BOOKED (a confirmed reservation or an unexpired payment hold covers the night; the entry carries the reservation id, reference, status and stay dates; the reference is null while the reservation is only held for payment) or BLOCKED (not sellable and not booked, with blockedReason: ROOM_DEACTIVATED, BLOCKED_RANGE or NOT_OFFERED). A date stands for the night that starts on it. Rooms are paged (page, limit) and ordered by name.",
@@ -16299,6 +16373,101 @@
           "limit",
           "total",
           "totalPages"
+        ]
+      },
+      "FreeDateRangeDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "example": "2027-03-11",
+            "description": "First free night, YYYY-MM-DD."
+          },
+          "endDate": {
+            "type": "string",
+            "example": "2027-03-13",
+            "description": "Check-out day of the free part, YYYY-MM-DD (not itself a free night)."
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate"
+        ]
+      },
+      "PartlyFreeRoomItemDto": {
+        "type": "object",
+        "properties": {
+          "roomId": {
+            "type": "string",
+            "example": "6730a1f2c3d4e5f607182940"
+          },
+          "name": {
+            "type": "string",
+            "example": "101"
+          },
+          "type": {
+            "type": "string",
+            "example": "Double"
+          },
+          "beds": {
+            "type": "number",
+            "example": 2
+          },
+          "maxOccupancy": {
+            "type": "number",
+            "example": 3
+          },
+          "pricePerNightCents": {
+            "type": "number",
+            "example": 8500,
+            "description": "Integer cents of the platform currency."
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
+          },
+          "freeRanges": {
+            "description": "The parts of the searched stay on which this room is free, in date order. Never the whole stay.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreeDateRangeDto"
+            }
+          }
+        },
+        "required": [
+          "roomId",
+          "name",
+          "type",
+          "beds",
+          "maxOccupancy",
+          "pricePerNightCents",
+          "currency",
+          "freeRanges"
+        ]
+      },
+      "PartlyFreeRoomsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Cheapest first. Empty when no room is partly free.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartlyFreeRoomItemDto"
+            }
+          },
+          "checkIn": {
+            "type": "string",
+            "example": "2027-03-10"
+          },
+          "checkOut": {
+            "type": "string",
+            "example": "2027-03-14"
+          }
+        },
+        "required": [
+          "items",
+          "checkIn",
+          "checkOut"
         ]
       },
       "HotelDetailsResponseDto": {

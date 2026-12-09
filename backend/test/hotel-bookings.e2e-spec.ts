@@ -319,6 +319,52 @@ describe('hotel bookings (HTL-16) over HTTP', () => {
     );
   });
 
+  it('Q4: a live hold or a confirmed stay on some nights makes the room partly free; expired and cancelled ones do not', async () => {
+    // A real one-night hold on the standard room, night d3 of the stay d2-d5.
+    await http()
+      .post('/api/hotel-bookings')
+      .set('Cookie', travelerCookie)
+      .send({ checkIn: day(3), checkOut: day(4), rooms: [{ roomId: roomIds.standard.toHexString(), adults: 1, children: 0 }] })
+      .expect(201);
+    const stayOn = (roomId: Types.ObjectId, checkIn: string, checkOut: string, extra: Record<string, unknown>) => ({
+      userId: new Types.ObjectId(otherTravelerId),
+      hotelId,
+      checkIn,
+      checkOut,
+      rooms: [{ roomId, adults: 1, children: 0, name: 'Family', type: 'Family', maxOccupancy: 4, pricePerNightCents: 12_000, totalCents: 12_000 }],
+      nights: 1,
+      totalCents: 12_000,
+      currency: 'USD',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ...extra,
+    });
+    await db.collection('hotelBookings').insertMany([
+      stayOn(roomIds.family, day(2), day(3), { status: BookingStatus.CONFIRMED }), // takes night d2
+      stayOn(roomIds.family, day(3), day(4), { status: BookingStatus.PENDING_PAYMENT, holdExpiresAt: new Date(Date.now() - 60_000) }),
+      stayOn(roomIds.family, day(4), day(5), { status: BookingStatus.CANCELLED }),
+    ]);
+
+    const partly = await http()
+      .get(`/api/hotels/${hotelId.toHexString()}/rooms/partly-available`)
+      .query({ checkIn: day(2), checkOut: day(5) })
+      .expect(200);
+    // Compared by room, not in list order: an earlier test in this file changes the standard room's price.
+    const freeByRoom = Object.fromEntries(
+      partly.body.items.map((item: { roomId: string; freeRanges: unknown }) => [item.roomId, item.freeRanges]),
+    );
+    expect(freeByRoom).toEqual({
+      [roomIds.standard.toHexString()]: [{ startDate: day(2), endDate: day(3) }, { startDate: day(4), endDate: day(5) }],
+      [roomIds.family.toHexString()]: [{ startDate: day(3), endDate: day(5) }],
+    });
+    // Neither room can be booked for the whole stay.
+    const available = await http()
+      .get(`/api/hotels/${hotelId.toHexString()}/rooms/available`)
+      .query({ checkIn: day(2), checkOut: day(5) })
+      .expect(200);
+    expect(available.body.items).toEqual([]);
+  });
+
   it('rejects a reservation with no adult', async () => {
     const response = await http()
       .post('/api/hotel-bookings')
@@ -558,6 +604,11 @@ describe('hotel bookings (HTL-16) over HTTP', () => {
     expect(otherConfirmed?.bookingReference).not.toBe(confirmed?.bookingReference);
     expect(confirmed?.holdExpiresAt).toBeUndefined();
     expect(await db.collection('notifications').countDocuments({ userId: new Types.ObjectId(travelerId) })).toBe(2);
+    // "Hotel reservation confirmed" opens the reservation it is about (in the app and as the email button).
+    const notice = await db
+      .collection('notifications')
+      .findOne({ userId: new Types.ObjectId(travelerId), title: 'Hotel reservation confirmed', link: `/bookings/hotels/${response.body.id}` });
+    expect(notice).not.toBeNull();
   });
 
   it('does not confirm a late payment for a room another traveler has taken since the hold ran out', async () => {
