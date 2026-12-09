@@ -26,6 +26,8 @@ const hotel = (id: string, name: string, starRating: number) => ({
   nights: 3,
   cheapestTotalCents: 48000,
   currency: 'USD',
+  partlyFree: false,
+  freeRanges: [],
 });
 
 const resultPage = (items: unknown[], overrides: Record<string, unknown> = {}) =>
@@ -66,6 +68,39 @@ describe('HotelResults (HTL-11 / HTL-12)', () => {
     const expected = `/hotels/h1?checkIn=${filters.checkIn}&checkOut=${filters.checkOut}`;
     expect(await screen.findByRole('link', { name: 'Nile View Hotel' })).toHaveAttribute('href', expected);
     expect(screen.getByRole('link', { name: 'View Nile View Hotel and its rooms' })).toHaveAttribute('href', expected);
+  });
+
+  it('asks the backend for partly free hotels too (Q4)', async () => {
+    fetchMock.mockResolvedValue(resultPage([hotel('h1', 'Nile View Hotel', 4)]));
+    wrap(<HotelResults filters={filters} />);
+    await screen.findByRole('heading', { name: 'Nile View Hotel' });
+    expect(String(fetchMock.mock.calls[0][0])).toContain('includePartlyFree=true');
+  });
+
+  it('shows a partly free hotel with its free dates, no price, and a link to its page with the searched dates (Q4)', async () => {
+    const partly = {
+      ...hotel('h2', 'Desert Inn', 3),
+      freeRooms: 0,
+      enoughRooms: false,
+      cheapestTotalCents: null,
+      partlyFree: true,
+      freeRanges: [
+        { startDate: '2027-12-08', endDate: '2027-12-10' },
+        { startDate: '2027-12-11', endDate: '2027-12-12' },
+      ],
+    };
+    fetchMock.mockResolvedValue(resultPage([hotel('h1', 'Nile View Hotel', 4), partly]));
+    wrap(<HotelResults filters={filters} />);
+
+    expect(await screen.findByText('Partly free: 8 Dec – 10 Dec, 11 Dec – 12 Dec')).toBeInTheDocument();
+    expect(screen.getByText(/No room is free for all your dates/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See the free dates at Desert Inn' })).toHaveAttribute(
+      'href',
+      `/hotels/h2?checkIn=${filters.checkIn}&checkOut=${filters.checkOut}`,
+    );
+    // Only the bookable hotel shows prices.
+    expect(screen.getAllByText('$480.00')).toHaveLength(1);
+    expect(screen.queryByText(/free for these dates/)).toHaveTextContent('3 rooms free for these dates');
   });
 
   it('says when a hotel has fewer free rooms than asked, with a one-room price', async () => {

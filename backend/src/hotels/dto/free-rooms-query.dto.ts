@@ -16,3 +16,16 @@ export class FreeRoomsQueryDto extends PaginationDto {
   @IsCalendarDate()
   checkOut: string;
 }
+
+/** Query of GET /api/hotels/:id/rooms/partly-available (Q4): the same two dates, no paging. */
+export class PartlyFreeRoomsQueryDto {
+  @ApiProperty({ example: '2027-03-10', description: 'First night, YYYY-MM-DD. Today or later (UTC).' })
+  @Transform(trim)
+  @IsCalendarDate()
+  checkIn: string;
+
+  @ApiProperty({ example: '2027-03-14', description: 'Check-out day, YYYY-MM-DD, after checkIn. It is not a night of the stay.' })
+  @Transform(trim)
+  @IsCalendarDate()
+  checkOut: string;
+}

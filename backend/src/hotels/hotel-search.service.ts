@@ -5,8 +5,8 @@ import { PLATFORM_CURRENCY, toPaginated } from '../common';
 import { ReferenceDataService } from '../reference-data/reference-data.service';
 import { HotelSearchQueryDto, HotelSortBy, HotelSortOrder } from './dto/hotel-search-query.dto';
 import { HotelSearchItemDto, HotelSearchPageDto } from './dto/hotel-search-response.dto';
-import { FreeRoom, HotelAvailabilityService } from './hotel-availability.service';
-import { cheapestNightlyCombination, nightsBetween, todayUtc } from './hotel-availability.rules';
+import { FreeRoom, HotelAvailabilityService, PartlyFreeRoom } from './hotel-availability.service';
+import { cheapestNightlyCombination, mergeRanges, nightsBetween, todayUtc } from './hotel-availability.rules';
 import { Hotel } from './schemas/hotel.schema';
 
 interface FieldError {
@@ -23,6 +23,8 @@ interface SearchMatch {
   rating: number | null;
   /** False when the hotel has fewer free rooms than requested; such hotels sort after the full matches. */
   enoughRooms: boolean;
+  /** Q4: no room free for the whole stay, only for part of it. Sorted after every bookable hotel. */
+  partlyFree: boolean;
 }
 
 /**
@@ -46,8 +48,14 @@ interface SearchMatch {
  * hotels come last in both rating directions. Without new parameters the old HTL-11 order (cheapest first, then name,
  * then id) is unchanged, because the price sort is the default.
  *
+ * Partly free hotels (Q4, spec change agreed 2026-12-08, only with `includePartlyFree=true`): a hotel with no room free
+ * for the whole stay but at least one room free for some nights is listed after every bookable hotel, with
+ * `partlyFree: true`, the merged nights some room is free (`freeRanges`) and no stay price (`cheapestTotalCents: null`).
+ * The price filters use its cheapest partly free room per night; the rating filter applies as usual; the guest count is
+ * not checked (nothing can be booked for these dates anyway, the hotel page explains the free dates).
+ *
  * Bounded queries (independent of the number of hotels / rooms): hotels (1), city/country names (2), rooms (1),
- * reservations (1). Paging is done in memory on the matches, like flight search, because the match needs the
+ * reservations (1), and with includePartlyFree, only when some hotel has no free room: rooms (1) and reservations (1). Paging is done in memory on the matches, like flight search, because the match needs the
  * availability result.
  */
 @Injectable()
@@ -97,21 +105,56 @@ export class HotelSearchService {
         nightly,
         rating,
         enoughRooms,
+        partlyFree: false,
         item: {
-          id: hotel._id.toString(),
-          name: hotel.name,
-          cityId: hotel.cityId,
-          cityName: place.cityNames.get(hotel.cityId) ?? hotel.cityId,
-          countryCode: hotel.countryCode,
-          countryName: place.countryName,
-          starRating: hotel.starRating,
+          ...this.baseItem(hotel, place),
           freeRooms: freeRooms.length,
           enoughRooms,
           nights,
           cheapestTotalCents: nightly * nights,
           currency: PLATFORM_CURRENCY,
+          partlyFree: false,
+          freeRanges: [],
         },
       });
+    }
+    if (query.includePartlyFree) {
+      // Only hotels with no room free for the whole stay: one with free rooms is bookable (or hidden by a filter).
+      const unlisted = hotels.filter((hotel) => !freeByHotel.has(hotel._id.toString()));
+      const partly = unlisted.length
+        ? await this.availability.findPartlyFreeRoomsOfHotels(
+            unlisted.map((hotel) => hotel._id.toString()),
+            checkIn,
+            checkOut,
+          )
+        : [];
+      const partlyByHotel = new Map<string, PartlyFreeRoom[]>();
+      for (const room of partly) partlyByHotel.set(room.hotelId, [...(partlyByHotel.get(room.hotelId) ?? []), room]);
+      for (const hotel of unlisted) {
+        const rooms = partlyByHotel.get(hotel._id.toString());
+        if (!rooms?.length) continue;
+        const nightly = Math.min(...rooms.map((room) => room.pricePerNightCents));
+        if (minPrice !== undefined && nightly < minPrice) continue;
+        if (maxPrice !== undefined && nightly > maxPrice) continue;
+        const rating = hotel.averageRating ?? null;
+        if (minRating !== undefined && (rating === null || rating < minRating)) continue;
+        matches.push({
+          nightly,
+          rating,
+          enoughRooms: false,
+          partlyFree: true,
+          item: {
+            ...this.baseItem(hotel, place),
+            freeRooms: 0,
+            enoughRooms: false,
+            nights,
+            cheapestTotalCents: null,
+            currency: PLATFORM_CURRENCY,
+            partlyFree: true,
+            freeRanges: mergeRanges(rooms.flatMap((room) => room.freeRanges)),
+          },
+        });
+      }
     }
     this.sortMatches(matches, sort, order);
 
@@ -127,6 +170,7 @@ export class HotelSearchService {
   private sortMatches(matches: SearchMatch[], sort: HotelSortBy, order: HotelSortOrder): void {
     const direction = order === HotelSortOrder.DESC ? -1 : 1;
     matches.sort((a, b) => {
+      if (a.partlyFree !== b.partlyFree) return a.partlyFree ? 1 : -1;
       if (a.enoughRooms !== b.enoughRooms) return a.enoughRooms ? -1 : 1;
       if (sort === HotelSortBy.RATING) {
         if (a.rating !== b.rating) {
@@ -139,6 +183,21 @@ export class HotelSearchService {
       }
       return a.item.name.localeCompare(b.item.name) || a.item.id.localeCompare(b.item.id);
     });
+  }
+
+  private baseItem(
+    hotel: { _id: { toString(): string }; name: string; cityId: string; countryCode: string; starRating: number },
+    place: { cityNames: Map<string, string>; countryName: string },
+  ) {
+    return {
+      id: hotel._id.toString(),
+      name: hotel.name,
+      cityId: hotel.cityId,
+      cityName: place.cityNames.get(hotel.cityId) ?? hotel.cityId,
+      countryCode: hotel.countryCode,
+      countryName: place.countryName,
+      starRating: hotel.starRating,
+    };
   }
 
   /** Business rules of the query (field-level 400s). Dates are YYYY-MM-DD so string comparison is date comparison. */

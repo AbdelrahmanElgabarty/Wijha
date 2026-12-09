@@ -6709,6 +6709,22 @@ Verification: new unit tests (lenient theme, dark palette equals the CSS, dark b
 Date: 2026-12-09
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: HTL-11, HTL-15, live-test fix plan Q4 (Ahmed chose option A: a room free for only part of the searched stay is shown, clearly marked with its free dates, for example "Free 8/12-10/12 only", and is not bookable for the searched dates)
+Prompt:
+Build the Q4 hotels follow-up: show rooms that are free for only part of the searched stay, marked with their free dates and not bookable for those dates, on the hotel page and the room booking page. Check that "Hotel reservation confirmed" links to the reservation and add only what is missing.
+How the output was used:
+Backend: a pure rule freeRangesInStay (free nights = availability minus blocked and reserved nights, as half-open ranges); HotelAvailabilityService.findPartlyFreeRooms (two queries, like findFreeRooms); a new RoomReservations method findReservedRanges, implemented in HotelBookingsService with the same confirmed-or-live-hold rule as findReservedRoomIds; and a public endpoint GET /api/hotels/:id/rooms/partly-available with the same date and hotel checks as rooms/available. The bookable list, the search and the booking rule are unchanged. The OpenAPI snapshot got only the new path and three schemas; schema.d.ts was regenerated. Frontend: a PartlyFreeRooms section inside HotelRoomSelection (hotel page and /book) with a "Not bookable for these dates" badge, no checkbox, "Free 8 Dec - 10 Dec only" labels and a "Search these dates" link per free part. The confirmation link was already on develop from #335; a test now asserts it.
+Verification: rule unit tests; e2e on the endpoint (free dates, order, exclusions, still not bookable, date and hotel errors) and on the real reservation query (live hold and confirmed stay split the free nights, expired and cancelled ones do not), plus the confirmation link; frontend tests for both pages and the label; full runs green (backend unit 1416, e2e 2175, frontend 1651), frontend lint (only 4 old warnings in other files) and build. Not checked in a running browser.
+================================================
+Date: 2026-12-09
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: HTL-11, HTL-12; Q4 (spec change agreed with Ahmed: partly free rooms, "yes show them in search too")
+Prompt:
+Add to the Q4 change: the hotel search results must also include hotels that have no room free for the whole stay but do have a room free for part of it, sorted after the bookable ones, with a "Partly free: <dates>" label, no stay-price claim, and a link to the hotel page with the searched dates. Keep it to one reservation query per search page (reuse findReservedRanges).
+How the output was used:
+GET /api/hotels/search takes an optional includePartlyFree=true (off by default, so the itinerary hotel tab and other callers are unchanged). With it, hotels with no fully free room are checked with HotelAvailabilityService.findPartlyFreeRoomsOfHotels (one rooms query and one findReservedRanges call for all of them) and listed after every bookable hotel with partlyFree: true, the merged free nights (new mergeRanges rule) and cheapestTotalCents: null. Every item now carries partlyFree and freeRanges. The main hotel search page asks for them and shows a "Partly free: 8 Dec – 10 Dec" card without prices that links to the hotel page, where the partly free room list explains the dates. OpenAPI snapshot and generated types updated.
+Verification: unit tests for mergeRanges; e2e on a real in-memory MongoDB (off by default, exact item shape with merged ranges and null price, always after bookable hotels for three sorts, a reserved room drops its nights, price and rating filters, one findReservedRanges call only for hotels without a free room, 400 for a bad flag); frontend tests (the flag is sent, the partly free card has no price and links with the dates). Full backend unit and e2e and frontend suites run on D:. Not checked in a browser.
 Related Requirement: BLG-04, BLG-08, BLG-12, BLG-13 (live-test fix plan PR-6: rows 32, 33, 34, 35, plus the #325 follow-up that the itinerary card on a post links to /explore/<id>)
 Prompt:
 Blog fixes: an Edit button on your own post (row 32); go to the post after saving (row 33); the tag filter (row 34, reproduce first, drafts are not listed); the author name links to the author page (row 35); and the itinerary card on a post links to /explore/<itinerary id>.

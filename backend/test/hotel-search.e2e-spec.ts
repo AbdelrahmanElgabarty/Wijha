@@ -23,6 +23,11 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
   // Test double for Hessain's reservations (HTL-16/18): ids in this set count as reserved or held.
   const reserved = new Set<string>();
   const findReservedRoomIds = jest.fn(async (ids: string[]) => new Set(ids.filter((id) => reserved.has(id))));
+  // Q4: a reserved room is reserved for the whole asked range, like the set above.
+  const findReservedRanges = jest.fn(
+    async (ids: string[], startDate: string, endDate: string) =>
+      new Map(ids.filter((id) => reserved.has(id)).map((id) => [id, [{ startDate, endDate }]])),
+  );
 
   const http = () => request(app.getHttpServer());
   const search = (params: Record<string, string | number>) => {
@@ -40,6 +45,7 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
     gamma: new Types.ObjectId(),
     delta: new Types.ObjectId(),
     epsilon: new Types.ObjectId(),
+    zeta: new Types.ObjectId(),
   };
   const rooms: Record<string, Types.ObjectId> = {};
 
@@ -107,7 +113,7 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
       ],
     })
       .overrideProvider(RoomReservations)
-      .useValue({ hasConfirmedReservation: async () => false, findReservedRoomIds })
+      .useValue({ hasConfirmedReservation: async () => false, findReservedRoomIds, findReservedRanges })
       .compile();
     app = moduleRef.createNestApplication();
     setupApp(app);
@@ -131,6 +137,7 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
         hotel(ids.gamma, 'Gamma', 'CAI', 'EG', false), // deactivated by an admin
         hotel(ids.delta, 'Delta', 'ALY', 'EG'), // deliberately unrated (HTL-12)
         hotel(ids.epsilon, 'Epsilon', 'LON', 'GB', true, 4),
+        hotel(ids.zeta, 'Zeta', 'ALY', 'EG', true, 4.2), // Q4: no room free for the whole stay
       ]);
     await db.collection('rooms').insertMany([
       // Alpha: two free rooms (2 guests each) + one big room that is free only for part of the stay
@@ -147,6 +154,9 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
       room('delta-1', ids.delta, 2, 7_000, [[1, 10]]),
       // Epsilon (London)
       room('epsilon-1', ids.epsilon, 3, 20_000, [[1, 10]]),
+      // Zeta (Alexandria): free only from d3 and from d4, so neither covers the stay d2..d4
+      room('zeta-1', ids.zeta, 2, 9_000, [[3, 10]]),
+      room('zeta-2', ids.zeta, 2, 6_000, [[4, 10]]),
     ]);
   }, 120_000);
 
@@ -154,6 +164,7 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
     reserved.clear();
     reserved.add(rooms['delta-1'].toHexString());
     findReservedRoomIds.mockClear();
+    findReservedRanges.mockClear();
   });
 
   afterAll(async () => {
@@ -179,6 +190,8 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
         nights: 3,
         cheapestTotalCents: 24_000, // 3 nights x 8 000
         currency: 'USD',
+        partlyFree: false,
+        freeRanges: [],
       });
       // Alpha: the two full rooms are free; alpha-big is not free for the whole stay
       expect(res.body.items[1]).toMatchObject({ name: 'Alpha', freeRooms: 2, cheapestTotalCents: 30_000 });
@@ -282,6 +295,88 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
     it('does not return hotels of other countries', async () => {
       const res = await search({ countryCode: 'GB', ...stay, guests: 1 }).expect(200);
       expect(res.body.items.map((h: { name: string }) => h.name)).toEqual(['Epsilon']);
+    });
+  });
+
+  describe('partly free hotels (Q4, includePartlyFree=true)', () => {
+    const summary = (body: { items: Array<{ name: string; partlyFree: boolean }> }) =>
+      body.items.map((h) => `${h.name}${h.partlyFree ? ' (partly)' : ''}`);
+
+    it('is off by default: a hotel with no room free for the whole stay stays hidden, and items say partlyFree: false', async () => {
+      reserved.clear();
+      const res = await search({ cityId: 'ALY', ...stay, guests: 2 }).expect(200);
+      expect(res.body.items).toHaveLength(1);
+      expect(res.body.items[0]).toMatchObject({ name: 'Delta', partlyFree: false, freeRanges: [] });
+      expect(findReservedRanges).not.toHaveBeenCalled();
+      const off = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'false' }).expect(200);
+      expect(off.body).toEqual(res.body);
+    });
+
+    it('lists the hotel with its merged free nights, no stay price and no free rooms', async () => {
+      const res = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true' }).expect(200);
+      // Delta's only room is reserved for the whole stay, so it is neither bookable nor partly free.
+      expect(res.body.total).toBe(1);
+      expect(res.body.items[0]).toEqual({
+        id: ids.zeta.toHexString(),
+        name: 'Zeta',
+        cityId: 'ALY',
+        cityName: 'Alexandria',
+        countryCode: 'EG',
+        countryName: 'Egypt',
+        starRating: 4,
+        freeRooms: 0,
+        enoughRooms: false,
+        nights: 3,
+        cheapestTotalCents: null,
+        currency: expect.any(String),
+        partlyFree: true,
+        freeRanges: [{ startDate: day(3), endDate: day(5) }], // zeta-1 from d3 and zeta-2 from d4, merged
+      });
+    });
+
+    it('comes after every bookable hotel, whatever the sort', async () => {
+      reserved.clear();
+      for (const [sort, order] of [
+        ['price', 'asc'],
+        ['price', 'desc'],
+        ['rating', 'desc'],
+      ]) {
+        const res = await search({ countryCode: 'EG', ...stay, guests: 2, includePartlyFree: 'true', sort, order }).expect(200);
+        expect(summary(res.body).at(-1)).toBe('Zeta (partly)');
+        expect(summary(res.body)).toHaveLength(4);
+      }
+    });
+
+    it('a reserved room no longer counts towards the free nights', async () => {
+      reserved.add(rooms['zeta-1'].toHexString());
+      const res = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true' }).expect(200);
+      expect(res.body.items.map((h: { name: string; freeRanges: unknown }) => [h.name, h.freeRanges])).toEqual([
+        ['Zeta', [{ startDate: day(4), endDate: day(5) }]],
+      ]);
+    });
+
+    it('filters by the cheapest partly free room per night and by rating', async () => {
+      const cheap = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true', maxPrice: 5_999 }).expect(200);
+      expect(cheap.body.items).toEqual([]);
+      const fits = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true', minPrice: 6_000, maxPrice: 6_000 }).expect(200);
+      expect(summary(fits.body)).toEqual(['Zeta (partly)']);
+      const rated = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true', minRating: 4.5 }).expect(200);
+      expect(rated.body.items).toEqual([]);
+    });
+
+    it('asks for the reserved ranges once per search, and only for hotels with no free room', async () => {
+      reserved.clear();
+      await search({ countryCode: 'EG', ...stay, guests: 2, includePartlyFree: 'true' }).expect(200);
+      expect(findReservedRanges).toHaveBeenCalledTimes(1);
+      expect(findReservedRoomIds).toHaveBeenCalledTimes(1);
+      expect(findReservedRanges.mock.calls[0][0].sort()).toEqual([rooms['zeta-1'].toHexString(), rooms['zeta-2'].toHexString()].sort());
+    });
+
+    it('rejects a value that is not true or false', async () => {
+      const res = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'maybe' }).expect(400);
+      expect(res.body.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'includePartlyFree', message: 'includePartlyFree must be true or false' })]),
+      );
     });
   });
 

@@ -67,9 +67,13 @@ const rooms = [
 ];
 
 let bookingResponse: Response;
+let partlyFreeItems: unknown[] = [];
 
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const path = String(input);
+  if (path.startsWith('/api/hotels/hotel-1/rooms/partly-available')) {
+    return Response.json({ items: partlyFreeItems, checkIn: '2027-03-10', checkOut: '2027-03-13' });
+  }
   if (path.startsWith('/api/hotels/hotel-1/rooms/available')) {
     return Response.json({ items: rooms, page: 1, limit: 10, total: rooms.length, totalPages: 1 });
   }
@@ -98,12 +102,43 @@ beforeEach(() => {
   mocks.push.mockReset();
   fetchMock.mockClear();
   bookingResponse = Response.json({ id: 'booking-1' }, { status: 201 });
+  partlyFreeItems = [];
   vi.stubGlobal('fetch', fetchMock);
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('HotelBookingClient (HTL-16 / HTL-18)', () => {
+  it('Q4: lists a partly free room under the bookable ones, without a checkbox, linking to its free dates on this page', async () => {
+    partlyFreeItems = [
+      {
+        roomId: 'room-9',
+        name: '301',
+        type: 'Family',
+        beds: 3,
+        maxOccupancy: 4,
+        pricePerNightCents: 15000,
+        currency: 'USD',
+        freeRanges: [
+          { startDate: '2027-03-10', endDate: '2027-03-11' },
+          { startDate: '2027-03-12', endDate: '2027-03-13' },
+        ],
+      },
+    ];
+    renderBooking();
+
+    expect(await screen.findByRole('checkbox', { name: 'Select room 101' })).toBeInTheDocument();
+    const card = await screen.findByRole('article', { name: 'Family room 301, partly free' });
+    expect(within(card).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(card).getByText('Free 10 Mar – 11 Mar only')).toBeInTheDocument();
+    expect(within(card).getByText('Free 12 Mar – 13 Mar only')).toBeInTheDocument();
+    expect(within(card).getAllByRole('link', { name: 'Search these dates' }).map((link) => link.getAttribute('href'))).toEqual([
+      '/hotels/hotel-1/book?checkIn=2027-03-10&checkOut=2027-03-11',
+      '/hotels/hotel-1/book?checkIn=2027-03-12&checkOut=2027-03-13',
+    ]);
+    expect(screen.queryByText('We couldn’t check rooms that are free for part of your stay')).not.toBeInTheDocument();
+  });
+
   it('updates the selected stay total and identifies the child age range', async () => {
     const user = userEvent.setup();
     renderBooking();

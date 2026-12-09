@@ -35,6 +35,10 @@ export type ReplyToHotelReviewRequest = BodyOf<'/api/reviews/{id}/reply', 'post'
 export type AvailableHotelRoom = Schema<'FreeRoomItemDto'>;
 export type AvailableHotelRoomsQuery = QueryOf<'/api/hotels/{id}/rooms/available'>;
 export type AvailableHotelRooms = ResponseOf<'/api/hotels/{id}/rooms/available'>;
+/** Q4: rooms free for only part of the searched stay, with their free dates. Never bookable for those dates. */
+export type PartlyFreeHotelRoom = Schema<'PartlyFreeRoomItemDto'>;
+export type PartlyFreeHotelRoomsQuery = QueryOf<'/api/hotels/{id}/rooms/partly-available'>;
+export type PartlyFreeHotelRooms = ResponseOf<'/api/hotels/{id}/rooms/partly-available'>;
 export type HotelReservationsQuery = QueryOf<'/api/hotels/{id}/reservations'>;
 export type HotelReservation = Schema<'HotelReservationRowDto'>;
 export type HotelReservationsPage = ResponseOf<'/api/hotels/{id}/reservations'>;
@@ -59,6 +63,9 @@ export const hotelReviewsKey = (id: string, query?: HotelReviewsQuery) =>
 
 export const availableHotelRoomsKey = (id: string, query?: AvailableHotelRoomsQuery) =>
   withQuery(`${hotelPath(id)}/rooms/available`, query);
+
+export const partlyFreeHotelRoomsKey = (id: string, query: PartlyFreeHotelRoomsQuery) =>
+  withQuery(`${hotelPath(id)}/rooms/partly-available`, query);
 
 export const hotelReservationsEndpoint = (id: string) => `${hotelPath(id)}/reservations`;
 
@@ -97,6 +104,14 @@ export function listAvailableHotelRooms(
   signal?: AbortSignal,
 ): Promise<AvailableHotelRooms> {
   return api<AvailableHotelRooms>(availableHotelRoomsKey(id, query), { signal });
+}
+
+export function listPartlyFreeHotelRooms(
+  id: string,
+  query: PartlyFreeHotelRoomsQuery,
+  signal?: AbortSignal,
+): Promise<PartlyFreeHotelRooms> {
+  return api<PartlyFreeHotelRooms>(partlyFreeHotelRoomsKey(id, query), { signal });
 }
 
 export function createHotelBooking(body: CreateHotelBookingRequest): Promise<HotelBooking> {

@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { formatMoney } from '@/lib/formatMoney';
 import { toFriendlyError } from '@/lib/apiError';
 import { isEmailNotVerified, VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
+import { PartlyFreeRooms } from './PartlyFreeRooms';
 import styles from './hotel-details.module.css';
 
 interface RoomOccupants {
@@ -173,12 +174,17 @@ export function HotelRoomSelection({
 
   if (!list.data) return null;
 
+  const partlyFree = <PartlyFreeRooms hotelId={hotelId} checkIn={checkIn} checkOut={checkOut} mode={mode} />;
+
   if (list.data.total === 0) {
     return (
-      <EmptyState
-        title="No rooms are free for these dates"
-        description="Try different dates or check back later."
-      />
+      <div className={styles.roomSelection}>
+        <EmptyState
+          title="No rooms are free for these dates"
+          description="Try different dates or check back later."
+        />
+        {partlyFree}
+      </div>
     );
   }
 
@@ -287,6 +293,8 @@ export function HotelRoomSelection({
       </div>
 
       {list.data.totalPages > 1 ? <Pagination {...list.data} onPageChange={list.setPage} /> : null}
+
+      {partlyFree}
 
       {mode === 'preview' ? (
         <section className={`card ${styles.bookingPanel}`}>

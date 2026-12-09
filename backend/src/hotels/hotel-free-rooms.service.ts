@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { PLATFORM_CURRENCY, toPaginated } from '../common';
 import { FreeRoomsQueryDto } from './dto/free-rooms-query.dto';
-import { FreeRoomItemDto, FreeRoomsPageDto } from './dto/free-rooms-response.dto';
+import { FreeRoomItemDto, FreeRoomsPageDto, PartlyFreeRoomsDto } from './dto/free-rooms-response.dto';
 import { HotelAvailabilityService } from './hotel-availability.service';
 import { nightsBetween, stayTotalCents, todayUtc } from './hotel-availability.rules';
 import { Hotel } from './schemas/hotel.schema';
@@ -32,9 +32,7 @@ export class HotelFreeRoomsService {
     const { checkIn, checkOut, page, limit } = query;
     this.assertDates(checkIn, checkOut, now);
 
-    // Unknown, malformed or deactivated hotels are all the same 404 (a deactivated hotel is not bookable).
-    const exists = /^[0-9a-f]{24}$/i.test(hotelId) && (await this.hotels.exists({ _id: hotelId, isActive: true }));
-    if (!exists) throw new NotFoundException('Hotel not found');
+    await this.assertActiveHotel(hotelId);
 
     const free = await this.availability.findFreeRooms([hotelId], checkIn, checkOut);
     const nights = nightsBetween(checkIn, checkOut);
@@ -52,6 +50,41 @@ export class HotelFreeRoomsService {
       currency: PLATFORM_CURRENCY,
     }));
     return toPaginated(items.slice((page - 1) * limit, page * limit), items.length, page, limit);
+  }
+
+  /**
+   * Q4 (option A): the rooms free for only PART of the stay, with their free dates. Same checks as listFreeRooms (dates,
+   * active hotel). Not paged: a hotel has few rooms. Nothing here is bookable for [checkIn, checkOut).
+   */
+  async listPartlyFreeRooms(
+    hotelId: string,
+    query: Pick<FreeRoomsQueryDto, 'checkIn' | 'checkOut'>,
+    now: Date = new Date(),
+  ): Promise<PartlyFreeRoomsDto> {
+    const { checkIn, checkOut } = query;
+    this.assertDates(checkIn, checkOut, now);
+    await this.assertActiveHotel(hotelId);
+    const rooms = await this.availability.findPartlyFreeRooms(hotelId, checkIn, checkOut);
+    return {
+      items: rooms.map((room) => ({
+        roomId: room.roomId,
+        name: room.name,
+        type: room.type,
+        beds: room.beds,
+        maxOccupancy: room.maxOccupancy,
+        pricePerNightCents: room.pricePerNightCents,
+        currency: PLATFORM_CURRENCY,
+        freeRanges: room.freeRanges,
+      })),
+      checkIn,
+      checkOut,
+    };
+  }
+
+  /** Unknown, malformed or deactivated hotels are all the same 404 (a deactivated hotel is not bookable). */
+  private async assertActiveHotel(hotelId: string): Promise<void> {
+    const exists = /^[0-9a-f]{24}$/i.test(hotelId) && (await this.hotels.exists({ _id: hotelId, isActive: true }));
+    if (!exists) throw new NotFoundException('Hotel not found');
   }
 
   /** Same date rules as the hotel search. Dates are YYYY-MM-DD, so string comparison is date comparison. */

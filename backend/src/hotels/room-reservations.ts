@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ClientSession } from 'mongoose';
+import type { DateRange } from './hotel-availability.rules';
 
 /**
  * What Hotels A (rooms, availability, search) needs to ask Hotels B's hotel bookings (HTL-16, Hessain). Published by
@@ -23,11 +24,16 @@ import type { ClientSession } from 'mongoose';
  *    already updates the room document inside its own transaction, so the two transactions conflict and one retries);
  *  - `hasAnyReservation(roomId, session?)`: true if ANY reservation record (every status, also EXPIRED/CANCELLED/
  *    COMPLETED) references the room. "Never reserved" is the condition for deleting a room (HTL-06).
+ *
+ * `findReservedRanges(roomIds, startDate, endDate)` (Q4, partly free rooms): the SAME rule as findReservedRoomIds, but
+ * it says WHICH nights are taken: per room id, the [checkIn, checkOut) of each overlapping confirmed stay or live
+ * hold. Rooms with no overlap are not in the map. One query for all rooms.
  */
 export abstract class RoomReservations {
   abstract hasConfirmedReservation(roomId: string, startDate: string, endDate: string): Promise<boolean>;
   abstract findReservedRoomIds(roomIds: string[], startDate: string, endDate: string, session?: ClientSession): Promise<Set<string>>;
   abstract hasAnyReservation(roomId: string, session?: ClientSession): Promise<boolean>;
+  abstract findReservedRanges(roomIds: string[], startDate: string, endDate: string): Promise<Map<string, DateRange[]>>;
 }
 
 /** Stub until hotel bookings exist (HTL-16): nothing is ever reserved, so no edit is blocked and no room is hidden. */
@@ -43,5 +49,9 @@ export class NoRoomReservations extends RoomReservations {
 
   async hasAnyReservation(): Promise<boolean> {
     return false;
+  }
+
+  async findReservedRanges(): Promise<Map<string, DateRange[]>> {
+    return new Map();
   }
 }

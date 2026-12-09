@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -73,7 +73,18 @@ const room = {
 
 type Handler = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined;
 
-let handlers: { reviews?: Handler; rooms?: Handler; booking?: Handler } = {};
+let handlers: { reviews?: Handler; rooms?: Handler; booking?: Handler; partly?: Handler } = {};
+
+const partlyFreeRoom = {
+  roomId: 'room-9',
+  name: '201',
+  type: 'Suite',
+  beds: 2,
+  maxOccupancy: 3,
+  pricePerNightCents: 20000,
+  currency: 'USD',
+  freeRanges: [{ startDate: '2027-03-11', endDate: '2027-03-13' }],
+};
 
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const path = String(input);
@@ -81,6 +92,11 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => 
     const handled = handlers.reviews?.(path, init);
     if (handled) return handled;
     return Response.json(reviewResponse);
+  }
+  if (path.startsWith('/api/hotels/hotel-1/rooms/partly-available')) {
+    const handled = handlers.partly?.(path, init);
+    if (handled) return handled;
+    return Response.json({ items: [], checkIn: '2027-03-10', checkOut: '2027-03-13' });
   }
   if (path.startsWith('/api/hotels/hotel-1/rooms/available')) {
     const handled = handlers.rooms?.(path, init);
@@ -244,6 +260,30 @@ describe('HotelDetailsClient (HTL-02 / HTL-15 / HTL-24)', () => {
     renderHotel();
 
     expect(await screen.findByText('No rooms are free for these dates')).toBeInTheDocument();
+  });
+
+  it('Q4: shows a room free for only part of the stay with its free dates, not bookable, even when no room is fully free', async () => {
+    handlers.rooms = () => Response.json({ items: [], page: 1, limit: 10, total: 0, totalPages: 0 });
+    handlers.partly = () => Response.json({ items: [partlyFreeRoom], checkIn: '2027-03-10', checkOut: '2027-03-13' });
+    renderHotel();
+
+    expect(await screen.findByText('No rooms are free for these dates')).toBeInTheDocument();
+    const card = await screen.findByRole('article', { name: 'Suite room 201, partly free' });
+    expect(within(card).getByText('Free 11 Mar – 13 Mar only')).toBeInTheDocument();
+    expect(within(card).getByText('Not bookable for these dates')).toBeInTheDocument();
+    expect(within(card).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Search these dates' })).toHaveAttribute(
+      'href',
+      '/hotels/hotel-1?checkIn=2027-03-11&checkOut=2027-03-13',
+    );
+    expect(fetchMock.mock.calls.some(([input]) => String(input) === '/api/hotels/hotel-1/rooms/partly-available?checkIn=2027-03-10&checkOut=2027-03-13')).toBe(true);
+  });
+
+  it('Q4: shows no partly free section when every room is either free or not', async () => {
+    renderHotel();
+    expect(await screen.findByRole('link', { name: 'Choose rooms and guests' })).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/rooms/partly-available'))).toBe(true));
+    expect(screen.queryByText('Partly free for your dates')).not.toBeInTheDocument();
   });
 
   it('offers Retry when the free-room request fails, then shows the rooms', async () => {
