@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { pageTitle } from '@/i18n/metadata';
 import { Suspense } from 'react';
 import { LoginForm } from '@/components/LoginForm';
 import { Spinner } from '@/components/Spinner';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('common');
-  return { title: t('pageTitle', { page: (await getTranslations('login'))('metaTitle') }) };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { title: await pageTitle(params, 'login') };
 }
 
 export default function LoginPage() {

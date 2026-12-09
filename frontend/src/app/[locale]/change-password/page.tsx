@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { pageTitle } from '@/i18n/metadata';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { RequireAuth } from '@/components/RequireAuth';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('common');
-  return { title: t('pageTitle', { page: (await getTranslations('changePassword'))('metaTitle') }) };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { title: await pageTitle(params, 'changePassword') };
 }
 
 export default function ChangePasswordPage() {

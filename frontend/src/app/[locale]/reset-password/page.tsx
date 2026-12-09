@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { pageTitle } from '@/i18n/metadata';
 import { ResetPasswordForm } from '@/features/account/ResetPasswordForm';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('common');
-  return { title: t('pageTitle', { page: (await getTranslations('resetPassword'))('metaTitle') }), robots: { index: false } };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { title: await pageTitle(params, 'resetPassword'), robots: { index: false } };
 }
 
 /** ACC-07: opened from the password reset email, /reset-password?token=... */

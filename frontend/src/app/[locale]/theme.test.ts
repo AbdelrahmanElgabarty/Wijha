@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(join(__dirname, 'globals.css'), 'utf8');
+const css = readFileSync(join(__dirname, '..', 'globals.css'), 'utf8');
 
 const LIGHT = /:root,\s*\[data-theme='light'\]\s*\{[^}]*\}/;
 const DARK_MEDIA = /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme='light'\]\)\s*\{[^}]*\}\s*\}/;

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AuthProvider } from '@/components/AuthProvider';
 import { AppShell } from '@/components/AppShell';
@@ -7,26 +8,31 @@ import { ConfirmProvider } from '@/components/ConfirmProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import { SWRProvider } from '@/api/SWRProvider';
 import { IntlProvider } from '@/i18n/IntlProvider';
-import { directionOf, toLocale } from '@/i18n/locales';
+import { directionOf, isLocale, LOCALES } from '@/i18n/locales';
 import { messagesFor } from '@/i18n/messages';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
-import './globals.css';
+import '../globals.css';
 
 /**
- * The language comes from the route: `src/proxy.ts` turns the NEXT_LOCALE cookie into a hidden `[locale]` segment,
- * so each language has its own cached pages and the address never changes. Until the pages sit under
- * `app/[locale]` there is no segment, and the site is English.
+ * The language comes from the route: `src/proxy.ts` turns the NEXT_LOCALE cookie into this hidden `[locale]`
+ * segment, so each language has its own prerendered and cached pages and the address never changes.
  */
-type LayoutProps = { children: ReactNode; params: Promise<{ locale?: string }> };
+type LayoutProps = { children: ReactNode; params: Promise<{ locale: string }> };
+
+export function generateStaticParams() {
+  return LOCALES.map((locale) => ({ locale }));
+}
 
 export async function generateMetadata({ params }: Pick<LayoutProps, 'params'>): Promise<Metadata> {
-  const locale = toLocale((await params).locale);
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
   const t = await getTranslations({ locale, namespace: 'common' });
   return { title: t('siteName'), description: t('siteDescription') };
 }
 
 export default async function RootLayout({ children, params }: LayoutProps) {
-  const locale = toLocale((await params).locale);
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
   return (
     // suppressHydrationWarning: the inline script may set data-theme on <html> before React hydrates.
