@@ -363,3 +363,23 @@
     grid-column: auto;
   }
 }
+
+/* Q4: rooms free for only part of the searched stay. */
+.partlyFree {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.partlyFree > h3,
+.partlyFree > p {
+  margin: 0;
+}
+
+.freeRanges {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -772,6 +772,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hotels/{id}/rooms/partly-available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the rooms of a hotel that are free for only part of the searched dates (public) - Q4
+         * @description Same checkIn and checkOut rules as rooms/available. Returns the active rooms that are free for SOME nights of the stay but not all, cheapest first, each with freeRanges: the parts of the stay on which it is free ([startDate, endDate), endDate being the check-out day of that part). A night is free when an availability range covers it and it is neither blocked nor reserved or held. These rooms cannot be booked for the searched dates (HTL-11 needs every night free); search their free dates instead. Rooms free for the whole stay are in rooms/available, not here.
+         */
+        get: operations["HotelFreeRoomsController_listPartly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hotels/{id}/availability": {
         parameters: {
             query?: never;
@@ -3096,12 +3116,19 @@ export interface components {
             /** @example 3 */
             nights: number;
             /**
-             * @description Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A "from" price, not a booking.
+             * @description Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A "from" price, not a booking. Null only when partlyFree is true: no room can be booked for the whole stay, so there is no stay price.
              * @example 48000
              */
-            cheapestTotalCents: number;
+            cheapestTotalCents: number | null;
             /** @example USD */
             currency: string;
+            /**
+             * @description Q4, only with includePartlyFree=true: no room is free for the whole stay, but some are free for part of it. Listed after every bookable hotel; freeRooms is 0, enoughRooms false, cheapestTotalCents null.
+             * @example false
+             */
+            partlyFree: boolean;
+            /** @description When partlyFree is true: the nights at least one room of the hotel is free inside the searched stay, as merged [startDate, endDate) ranges in date order. Empty otherwise. */
+            freeRanges: components["schemas"]["FreeDateRangeDto"][];
         };
         HotelSearchPageDto: {
             items: components["schemas"]["HotelSearchItemDto"][];
@@ -3243,6 +3270,47 @@ export interface components {
             total: number;
             /** @example 1 */
             totalPages: number;
+        };
+        FreeDateRangeDto: {
+            /**
+             * @description First free night, YYYY-MM-DD.
+             * @example 2027-03-11
+             */
+            startDate: string;
+            /**
+             * @description Check-out day of the free part, YYYY-MM-DD (not itself a free night).
+             * @example 2027-03-13
+             */
+            endDate: string;
+        };
+        PartlyFreeRoomItemDto: {
+            /** @example 6730a1f2c3d4e5f607182940 */
+            roomId: string;
+            /** @example 101 */
+            name: string;
+            /** @example Double */
+            type: string;
+            /** @example 2 */
+            beds: number;
+            /** @example 3 */
+            maxOccupancy: number;
+            /**
+             * @description Integer cents of the platform currency.
+             * @example 8500
+             */
+            pricePerNightCents: number;
+            /** @example USD */
+            currency: string;
+            /** @description The parts of the searched stay on which this room is free, in date order. Never the whole stay. */
+            freeRanges: components["schemas"]["FreeDateRangeDto"][];
+        };
+        PartlyFreeRoomsDto: {
+            /** @description Cheapest first. Empty when no room is partly free. */
+            items: components["schemas"]["PartlyFreeRoomItemDto"][];
+            /** @example 2027-03-10 */
+            checkIn: string;
+            /** @example 2027-03-14 */
+            checkOut: string;
         };
         HotelDetailsResponseDto: {
             /** @example 6730a1f2c3d4e5f607182930 */
@@ -8588,6 +8656,8 @@ export interface operations {
                 sort?: "price" | "rating";
                 /** @description Sort direction. */
                 order?: "asc" | "desc";
+                /** @description Q4: also list hotels with no room free for the whole stay but at least one room free for part of it (partlyFree: true, with their free dates and no stay price). They come after every bookable hotel. Off by default, so other callers are unchanged. */
+                includePartlyFree?: boolean;
             };
             header?: never;
             path?: never;
@@ -8802,6 +8872,51 @@ export interface operations {
                 };
             };
             /** @description Invalid query: missing or impossible date, checkOut not after checkIn, checkIn in the past, bad page/limit (field-level details) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The hotel does not exist or is not active */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    HotelFreeRoomsController_listPartly: {
+        parameters: {
+            query: {
+                /** @description First night, YYYY-MM-DD. Today or later (UTC). */
+                checkIn: string;
+                /** @description Check-out day, YYYY-MM-DD, after checkIn. It is not a night of the stay. */
+                checkOut: string;
+            };
+            header?: never;
+            path: {
+                /** @description Hotel id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartlyFreeRoomsDto"];
+                };
+            };
+            /** @description Invalid query: missing or impossible date, checkOut not after checkIn, checkIn in the past (field-level details) */
             400: {
                 headers: {
                     [name: string]: unknown;

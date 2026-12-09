@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { FreeDateRangeDto } from './free-rooms-response.dto';
 
 /** One hotel of a search result (HTL-11). */
 export class HotelSearchItemDto {
@@ -38,10 +39,26 @@ export class HotelSearchItemDto {
 
   @ApiProperty({
     example: 48000,
+    nullable: true,
+    type: Number,
     description:
-      'Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A "from" price, not a booking.',
+      'Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A "from" price, not a booking. Null only when partlyFree is true: no room can be booked for the whole stay, so there is no stay price.',
   })
-  cheapestTotalCents: number;
+  cheapestTotalCents: number | null;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'Q4, only with includePartlyFree=true: no room is free for the whole stay, but some are free for part of it. Listed after every bookable hotel; freeRooms is 0, enoughRooms false, cheapestTotalCents null.',
+  })
+  partlyFree: boolean;
+
+  @ApiProperty({
+    type: [FreeDateRangeDto],
+    description:
+      'When partlyFree is true: the nights at least one room of the hotel is free inside the searched stay, as merged [startDate, endDate) ranges in date order. Empty otherwise.',
+  })
+  freeRanges: FreeDateRangeDto[];
 
   @ApiProperty({ example: 'USD' })
   currency: string;

@@ -41,7 +41,7 @@ import { HotelBookingSummaryDto, HotelOfBooking } from './dto/hotel-booking-summ
 import { MyHotelBookingsQueryDto } from './dto/my-hotel-bookings-query.dto';
 import { HotelReservationsPageDto } from './dto/hotel-reservation-list.dto';
 import { HotelReservationsQueryDto } from './dto/hotel-reservations-query.dto';
-import { coversStay, nightsBetween, rangeOverlaps, stayTotalCents, todayUtc } from './hotel-availability.rules';
+import { coversStay, DateRange, nightsBetween, rangeOverlaps, stayTotalCents, todayUtc } from './hotel-availability.rules';
 import { groupFilter, groupSort } from './hotel-booking-groups';
 import { HotelsService } from './hotels.service';
 import { RoomReservations } from './room-reservations';
@@ -222,6 +222,38 @@ export class HotelBookingsService implements RoomReservations, BookingProvider, 
     const ids = roomIds.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id));
     if (ids.length === 0) return Promise.resolve(new Set());
     return this.reservedRoomIds(ids, startDate, endDate, new Date(), session);
+  }
+
+  /**
+   * RoomReservations (Q4, partly free rooms): which nights of [startDate, endDate) are taken, per room. Same rule and
+   * one query like findReservedRoomIds: a CONFIRMED stay or an unexpired PENDING_PAYMENT hold that overlaps.
+   */
+  async findReservedRanges(roomIds: string[], startDate: string, endDate: string): Promise<Map<string, DateRange[]>> {
+    const ids = roomIds.filter((id) => Types.ObjectId.isValid(id)).map((id) => new Types.ObjectId(id));
+    const taken = new Map<string, DateRange[]>();
+    if (ids.length === 0) return taken;
+    const wanted = new Set(ids.map((id) => id.toString()));
+    const rows = await this.bookings
+      .find({
+        'rooms.roomId': { $in: ids },
+        checkIn: { $lt: endDate },
+        checkOut: { $gt: startDate },
+        $or: [
+          { status: BookingStatus.CONFIRMED },
+          { status: BookingStatus.PENDING_PAYMENT, holdExpiresAt: { $gt: new Date() } },
+        ],
+      })
+      .select('checkIn checkOut rooms.roomId')
+      .lean<Pick<HotelBookingLean, 'checkIn' | 'checkOut' | 'rooms'>[]>()
+      .exec();
+    for (const booking of rows) {
+      for (const room of booking.rooms) {
+        const id = room.roomId.toString();
+        if (!wanted.has(id)) continue;
+        taken.set(id, [...(taken.get(id) ?? []), { startDate: booking.checkIn, endDate: booking.checkOut }]);
+      }
+    }
+    return taken;
   }
 
   /** HTL-06 (deleting a room): any reservation record that mentions the room, whatever its status. */

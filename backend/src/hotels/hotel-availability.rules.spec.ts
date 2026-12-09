@@ -1,4 +1,13 @@
-import { cheapestNightlyCombination, coversStay, nightsBetween, rangeOverlaps, stayTotalCents, todayUtc } from './hotel-availability.rules';
+import {
+  cheapestNightlyCombination,
+  coversStay,
+  freeRangesInStay,
+  mergeRanges,
+  nightsBetween,
+  rangeOverlaps,
+  stayTotalCents,
+  todayUtc,
+} from './hotel-availability.rules';
 
 describe('hotel search rules (HTL-11)', () => {
   describe('nightsBetween', () => {
@@ -71,6 +80,67 @@ describe('hotel search rules (HTL-11)', () => {
       // One room of 10 would already fit 4 guests, but 2 rooms were asked for.
       expect(cheapestNightlyCombination([room(10, 100), room(1, 50)], 2, 4)).toBe(150);
     });
+  });
+});
+
+describe('freeRangesInStay (Q4, partly free rooms)', () => {
+  const r = (startDate: string, endDate: string) => ({ startDate, endDate });
+  // Stay 7-11 Dec: nights 7, 8, 9, 10.
+  const [checkIn, checkOut] = ['2027-12-07', '2027-12-11'];
+
+  it("Ahmed's example: check-in 7/12, room free from 8/12: free 8/12 to the end of the stay", () => {
+    expect(freeRangesInStay([r('2027-12-08', '2027-12-30')], [], checkIn, checkOut)).toEqual([r('2027-12-08', '2027-12-11')]);
+  });
+
+  it('the whole stay when every night is free, nothing when no night is', () => {
+    expect(freeRangesInStay([r('2027-12-01', '2027-12-31')], [], checkIn, checkOut)).toEqual([r(checkIn, checkOut)]);
+    expect(freeRangesInStay([r('2027-12-11', '2027-12-31')], [], checkIn, checkOut)).toEqual([]);
+    expect(freeRangesInStay([], [], checkIn, checkOut)).toEqual([]);
+  });
+
+  it('a blocked or reserved night splits the free part; adjacent availability ranges join', () => {
+    expect(
+      freeRangesInStay([r('2027-12-01', '2027-12-09'), r('2027-12-09', '2027-12-20')], [r('2027-12-08', '2027-12-09')], checkIn, checkOut),
+    ).toEqual([r('2027-12-07', '2027-12-08'), r('2027-12-09', '2027-12-11')]);
+  });
+
+  it('an availability gap and a range ending inside the stay; half-open: the end day is not a night', () => {
+    expect(freeRangesInStay([r('2027-12-05', '2027-12-08'), r('2027-12-09', '2027-12-10')], [], checkIn, checkOut)).toEqual([
+      r('2027-12-07', '2027-12-08'),
+      r('2027-12-09', '2027-12-10'),
+    ]);
+    // A reservation ending on check-in day, or starting on check-out day, takes no night of the stay.
+    expect(
+      freeRangesInStay([r('2027-12-01', '2027-12-31')], [r('2027-12-01', '2027-12-07'), r('2027-12-11', '2027-12-15')], checkIn, checkOut),
+    ).toEqual([r(checkIn, checkOut)]);
+  });
+
+  it('works across a month and year end', () => {
+    expect(freeRangesInStay([r('2027-12-31', '2028-01-05')], [], '2027-12-30', '2028-01-02')).toEqual([r('2027-12-31', '2028-01-02')]);
+  });
+});
+
+describe('mergeRanges (Q4, partly free hotels in the search)', () => {
+  const r = (startDate: string, endDate: string) => ({ startDate, endDate });
+
+  it('joins overlapping and touching ranges and sorts them', () => {
+    expect(mergeRanges([r('2027-03-10', '2027-03-12'), r('2027-03-08', '2027-03-10'), r('2027-03-11', '2027-03-13')])).toEqual([
+      r('2027-03-08', '2027-03-13'),
+    ]);
+  });
+
+  it('keeps a gap of one night as two ranges, and contains no duplicate', () => {
+    expect(mergeRanges([r('2027-03-12', '2027-03-14'), r('2027-03-08', '2027-03-11'), r('2027-03-08', '2027-03-11')])).toEqual([
+      r('2027-03-08', '2027-03-11'),
+      r('2027-03-12', '2027-03-14'),
+    ]);
+  });
+
+  it('returns [] for no range and never changes its input', () => {
+    const input = [r('2027-03-10', '2027-03-12'), r('2027-03-11', '2027-03-15')];
+    mergeRanges(input);
+    expect(input).toEqual([r('2027-03-10', '2027-03-12'), r('2027-03-11', '2027-03-15')]);
+    expect(mergeRanges([])).toEqual([]);
   });
 });
 

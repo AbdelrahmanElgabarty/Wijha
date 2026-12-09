@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { addDaysUtc, hotelStars, isRealCalendarDate, stayDateError } from './hotelDetails';
+import { addDaysUtc, freeRangeLabel, hotelStars, isRealCalendarDate, stayDateError } from './hotelDetails';
+
+describe('freeRangeLabel (Q4)', () => {
+  it('names the free part from its first night to its check-out day, in UTC', () => {
+    expect(freeRangeLabel({ startDate: '2026-12-08', endDate: '2026-12-10' })).toBe('Free 8 Dec – 10 Dec only');
+    expect(freeRangeLabel({ startDate: '2026-12-31', endDate: '2027-01-02' })).toBe('Free 31 Dec – 2 Jan only');
+  });
+});
 
 describe('hotel details date rules', () => {
   it('accepts a future stay and rejects incomplete, impossible and out-of-order dates', () => {
