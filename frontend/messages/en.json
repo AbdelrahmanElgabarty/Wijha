@@ -1,0 +1,257 @@
+{
+  "common": {
+    "siteName": "Travel Planning and Booking Platform",
+    "siteDescription": "Plan trips, book flights and hotels, and share itineraries.",
+    "cancel": "Cancel",
+    "working": "Working…",
+    "loading": "Loading",
+    "tryAgain": "Try again",
+    "dismiss": "Dismiss",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "backToHome": "Back to home",
+    "logIn": "Log in",
+    "backToLogin": "Back to login",
+    "continue": "Continue",
+    "email": "Email",
+    "password": "Password",
+    "pageTitle": "{page} | Travel Planning and Booking Platform"
+  },
+  "nav": {
+    "home": "Home",
+    "flights": "Flights",
+    "hotels": "Hotels",
+    "itineraries": "Itineraries",
+    "explore": "Explore",
+    "exploreItineraries": "Explore itineraries",
+    "blog": "Blog",
+    "myBookings": "My bookings",
+    "admin": "Admin",
+    "airline": "Airline",
+    "hotel": "Hotel",
+    "favourites": "Favourites",
+    "myPosts": "My posts",
+    "account": "Account",
+    "login": "Login",
+    "register": "Register",
+    "changePassword": "Change password",
+    "logout": "Logout",
+    "menu": "Menu",
+    "primary": "Primary",
+    "footer": "Footer",
+    "skipToContent": "Skip to main content"
+  },
+  "footer": {
+    "copyright": "© {year} Travel Planning and Booking Platform"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark",
+    "current": "Theme: {theme}",
+    "switch": "Theme: {theme}. Switch to {next}"
+  },
+  "languagePicker": {
+    "label": "Language"
+  },
+  "home": {
+    "findFlights": "Find flights",
+    "findHotels": "Find hotels",
+    "signupTitle": "Plan your whole trip in one place",
+    "signupText": "Create a free account to book, build day-by-day itineraries with a budget, and share them.",
+    "signUp": "Sign up"
+  },
+  "notFound": {
+    "metaTitle": "Page not found",
+    "title": "Page not found",
+    "description": "The page you asked for does not exist or has moved.",
+    "emptyTitle": "Nothing here",
+    "emptyText": "Check the address, or go back to the home page."
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "description": "This page could not be shown."
+  },
+  "loadingPage": {
+    "label": "Loading page"
+  },
+  "errors": {
+    "generic": {
+      "message": "Something went wrong.",
+      "hint": "Please try again. If it keeps happening, contact support."
+    },
+    "network": {
+      "message": "We couldn’t reach the server.",
+      "hint": "Check your internet connection and try again."
+    },
+    "fields": {
+      "message": "Some details need fixing.",
+      "hint": "Fix the highlighted fields and submit again."
+    },
+    "invalid": {
+      "message": "Some of the information you entered isn’t valid.",
+      "hint": "Check what you entered and try again."
+    },
+    "signedOut": {
+      "message": "You’re signed out, or your session has ended.",
+      "hint": "Sign in again to continue."
+    },
+    "forbidden": {
+      "message": "You don’t have permission to do that.",
+      "hint": "If you think this is a mistake, sign in with a different account or contact support."
+    },
+    "notFound": {
+      "message": "We couldn’t find what you were looking for.",
+      "hint": "It may have been moved or removed. Go back and check the link."
+    },
+    "conflict": {
+      "message": "This has changed since you last looked, so it can’t be completed.",
+      "hint": "Refresh the page, change your selection and try again."
+    },
+    "tooMany": {
+      "message": "Too many requests.",
+      "hint": "Please wait a moment and try again.",
+      "hintWait": "Please try again in {wait}."
+    },
+    "server": {
+      "message": "Something went wrong on our side.",
+      "hint": "Please try again in a moment. Your information has not been lost."
+    },
+    "wait": {
+      "seconds": "{count, plural, one {# second} other {# seconds}}",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}"
+    }
+  },
+  "passwordField": {
+    "show": "Show {label}",
+    "hide": "Hide {label}",
+    "showShort": "Show",
+    "hideShort": "Hide",
+    "rulesLabel": "What the password needs",
+    "ruleLength": "At least 8 characters",
+    "ruleLetter": "A letter",
+    "ruleDigit": "A digit",
+    "done": " (done)",
+    "notYet": " (not yet)"
+  },
+  "validation": {
+    "nameRequired": "Enter your name.",
+    "nameTooLong": "Use at most 100 characters.",
+    "emailRequired": "Enter your email address.",
+    "emailInvalid": "Enter a valid email address.",
+    "emailInvalidExample": "Enter a valid email address, like name@example.com.",
+    "emailTooLong": "Use at most 254 characters.",
+    "passwordRequired": "Enter your password.",
+    "passwordTooShort": "Use at least 8 characters.",
+    "passwordLetterAndDigit": "Use at least one letter and one digit.",
+    "passwordTooLong": "This password is too long.",
+    "passwordsDoNotMatch": "The passwords do not match.",
+    "acceptTerms": "You must accept the terms and the privacy policy.",
+    "currentPasswordRequired": "Enter your current password.",
+    "newPasswordRequired": "Enter a new password.",
+    "newPasswordSameAsCurrent": "Choose a password different from your current password."
+  },
+  "login": {
+    "metaTitle": "Login",
+    "title": "Login",
+    "description": "Sign in to your account.",
+    "submit": "Log in",
+    "submitting": "Logging in…",
+    "redirecting": "Taking you to your page",
+    "createAccount": "Create an account",
+    "forgotPassword": "Forgot your password?",
+    "wrongCredentials": "Email or password is incorrect.",
+    "wrongCredentialsHint": "Check them and try again, or reset your password.",
+    "deactivated": "This account is deactivated.",
+    "deactivatedHint": "Contact support if you want to use it again.",
+    "suspended": "This account is suspended.",
+    "suspendedHint": "Contact support if you think this is a mistake.",
+    "locked": "This account is locked after too many failed attempts.",
+    "lockedHintWait": "Try again in {wait}, or reset your password.",
+    "lockedHint": "Try again in up to 15 minutes, or reset your password."
+  },
+  "register": {
+    "metaTitle": "Register",
+    "breadcrumb": "Register",
+    "title": "Create your account",
+    "description": "It takes a minute. You can plan trips and book flights and hotels.",
+    "fullName": "Full name",
+    "acceptTerms": "I accept the terms of use and the privacy policy.",
+    "submit": "Create account",
+    "submitting": "Creating your account…",
+    "haveAccount": "Already have an account? Log in",
+    "emailTaken": "This email is already registered. Log in or use another email.",
+    "doneTitle": "Check your email",
+    "doneAlert": "Your account is created.",
+    "doneText": "We sent a verification link to {email}. Open it to verify your email; you need that before you can book flights or hotels. The link works for 24 hours."
+  },
+  "forgotPassword": {
+    "metaTitle": "Forgot password",
+    "breadcrumb": "Forgot password",
+    "title": "Forgot password",
+    "description": "Enter your email address and we will send you a reset link.",
+    "submit": "Send reset link",
+    "submitting": "Sending…",
+    "doneTitle": "Check your email",
+    "doneText": "If an account exists for {email}, we sent it a link to choose a new password. The link works once, for 30 minutes.",
+    "doneSpam": "Nothing arrived? Check your spam folder, or wait a minute and ask again."
+  },
+  "resetPassword": {
+    "metaTitle": "Reset password",
+    "breadcrumb": "Reset password",
+    "title": "Reset your password",
+    "description": "Choose a new password. You will then log in with it.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "submit": "Set new password",
+    "submitting": "Saving your password…",
+    "incompleteTitle": "This link is incomplete.",
+    "incompleteText": "Open the link from the email again, or ask for a new one.",
+    "newLink": "Ask for a new link",
+    "invalidTitle": "This link is invalid or has expired.",
+    "invalidText": "A link works once, for 30 minutes, and a newer link replaces older ones. If you have just changed your password, log in with the new one.",
+    "changedTitle": "Your password has been changed.",
+    "changedText": "Log in with your new password."
+  },
+  "changePassword": {
+    "metaTitle": "Change password",
+    "title": "Change password",
+    "description": "Choose a new password. You will then log in again.",
+    "embeddedHint": "Enter your current password and a new one. You will then log in again.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "submit": "Change password",
+    "submitting": "Changing password…"
+  },
+  "passwordChanged": {
+    "done": "Password changed.",
+    "logInAgain": "Password changed, please log in again."
+  },
+  "verifyEmail": {
+    "metaTitle": "Verify email",
+    "title": "Verify your email",
+    "incompleteTitle": "This link is incomplete.",
+    "incompleteText": "Open the link from the email again, or ask for a new one.",
+    "logInForLink": "<link>Log in</link> to get a new link.",
+    "checking": "Checking your link…",
+    "verified": "Your email is verified.",
+    "alreadyVerified": "Your email was already verified.",
+    "logInToBook": "Log in to book flights and hotels.",
+    "canBook": "You can now book flights and hotels.",
+    "invalidTitle": "This link is invalid or has expired.",
+    "invalidText": "A link works once, for 24 hours, and a newer link replaces older ones.",
+    "notYet": "Your email could not be verified yet.",
+    "sendNew": "Send a new link",
+    "sending": "Sending…",
+    "sent": "We sent a new link to {email}. It works for 24 hours.",
+    "yourEmail": "your email address",
+    "isVerified": "Your email is already verified.",
+    "bannerStrong": "Verify your email to book flights and hotels.",
+    "bannerText": "Open the link we sent to {email}.",
+    "warningTitle": "Verify your email before booking",
+    "warningHint": "Open the verification link we sent to {email}, then come back to this page. You can send a new link from the banner at the top of the page.",
+    "warningYourEmail": "your email",
+    "warningLink": "Verify your email"
+  }
+}

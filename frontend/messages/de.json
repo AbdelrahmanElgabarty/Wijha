@@ -1,0 +1,258 @@
+{
+  "_review": "Drafted by Claude Code (AI). Needs review by a native German speaker before release.",
+  "common": {
+    "siteName": "Reiseplanungs- und Buchungsplattform",
+    "siteDescription": "Reisen planen, Flüge und Hotels buchen und Reisepläne teilen.",
+    "cancel": "Abbrechen",
+    "working": "Wird bearbeitet…",
+    "loading": "Wird geladen",
+    "tryAgain": "Erneut versuchen",
+    "dismiss": "Schließen",
+    "breadcrumb": "Brotkrumennavigation",
+    "home": "Startseite",
+    "backToHome": "Zur Startseite",
+    "logIn": "Anmelden",
+    "backToLogin": "Zurück zur Anmeldung",
+    "continue": "Weiter",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "pageTitle": "{page} | Reiseplanungs- und Buchungsplattform"
+  },
+  "nav": {
+    "home": "Startseite",
+    "flights": "Flüge",
+    "hotels": "Hotels",
+    "itineraries": "Reisepläne",
+    "explore": "Entdecken",
+    "exploreItineraries": "Reisepläne entdecken",
+    "blog": "Blog",
+    "myBookings": "Meine Buchungen",
+    "admin": "Verwaltung",
+    "airline": "Fluggesellschaft",
+    "hotel": "Hotel",
+    "favourites": "Favoriten",
+    "myPosts": "Meine Beiträge",
+    "account": "Konto",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "changePassword": "Passwort ändern",
+    "logout": "Abmelden",
+    "menu": "Menü",
+    "primary": "Hauptnavigation",
+    "footer": "Fußzeile",
+    "skipToContent": "Zum Hauptinhalt springen"
+  },
+  "footer": {
+    "copyright": "© {year} Reiseplanungs- und Buchungsplattform"
+  },
+  "theme": {
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "current": "Design: {theme}",
+    "switch": "Design: {theme}. Wechseln zu {next}"
+  },
+  "languagePicker": {
+    "label": "Sprache"
+  },
+  "home": {
+    "findFlights": "Flüge finden",
+    "findHotels": "Hotels finden",
+    "signupTitle": "Die ganze Reise an einem Ort planen",
+    "signupText": "Erstellen Sie ein kostenloses Konto, um zu buchen, Reisepläne Tag für Tag mit Budget zu erstellen und sie zu teilen.",
+    "signUp": "Registrieren"
+  },
+  "notFound": {
+    "metaTitle": "Seite nicht gefunden",
+    "title": "Seite nicht gefunden",
+    "description": "Die angeforderte Seite existiert nicht oder wurde verschoben.",
+    "emptyTitle": "Hier ist nichts",
+    "emptyText": "Prüfen Sie die Adresse oder kehren Sie zur Startseite zurück."
+  },
+  "errorPage": {
+    "title": "Etwas ist schiefgelaufen",
+    "description": "Diese Seite konnte nicht angezeigt werden."
+  },
+  "loadingPage": {
+    "label": "Seite wird geladen"
+  },
+  "errors": {
+    "generic": {
+      "message": "Etwas ist schiefgelaufen.",
+      "hint": "Bitte versuchen Sie es erneut. Wenn das Problem bleibt, wenden Sie sich an den Support."
+    },
+    "network": {
+      "message": "Der Server ist nicht erreichbar.",
+      "hint": "Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut."
+    },
+    "fields": {
+      "message": "Einige Angaben müssen korrigiert werden.",
+      "hint": "Korrigieren Sie die markierten Felder und senden Sie das Formular erneut."
+    },
+    "invalid": {
+      "message": "Einige Ihrer Angaben sind ungültig.",
+      "hint": "Prüfen Sie Ihre Eingaben und versuchen Sie es erneut."
+    },
+    "signedOut": {
+      "message": "Sie sind abgemeldet oder Ihre Sitzung ist abgelaufen.",
+      "hint": "Melden Sie sich erneut an, um fortzufahren."
+    },
+    "forbidden": {
+      "message": "Dazu fehlt Ihnen die Berechtigung.",
+      "hint": "Wenn Sie das für einen Fehler halten, melden Sie sich mit einem anderen Konto an oder wenden Sie sich an den Support."
+    },
+    "notFound": {
+      "message": "Das Gesuchte wurde nicht gefunden.",
+      "hint": "Es wurde möglicherweise verschoben oder entfernt. Gehen Sie zurück und prüfen Sie den Link."
+    },
+    "conflict": {
+      "message": "Seit Ihrem letzten Aufruf hat sich etwas geändert, daher kann der Vorgang nicht abgeschlossen werden.",
+      "hint": "Laden Sie die Seite neu, ändern Sie Ihre Auswahl und versuchen Sie es erneut."
+    },
+    "tooMany": {
+      "message": "Zu viele Anfragen.",
+      "hint": "Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+      "hintWait": "Bitte versuchen Sie es in {wait} erneut."
+    },
+    "server": {
+      "message": "Bei uns ist etwas schiefgelaufen.",
+      "hint": "Bitte versuchen Sie es gleich noch einmal. Ihre Angaben sind nicht verloren."
+    },
+    "wait": {
+      "seconds": "{count, plural, one {# Sekunde} other {# Sekunden}}",
+      "minutes": "{count, plural, one {# Minute} other {# Minuten}}"
+    }
+  },
+  "passwordField": {
+    "show": "{label} anzeigen",
+    "hide": "{label} verbergen",
+    "showShort": "Anzeigen",
+    "hideShort": "Verbergen",
+    "rulesLabel": "Anforderungen an das Passwort",
+    "ruleLength": "Mindestens 8 Zeichen",
+    "ruleLetter": "Ein Buchstabe",
+    "ruleDigit": "Eine Ziffer",
+    "done": " (erfüllt)",
+    "notYet": " (noch nicht erfüllt)"
+  },
+  "validation": {
+    "nameRequired": "Geben Sie Ihren Namen ein.",
+    "nameTooLong": "Verwenden Sie höchstens 100 Zeichen.",
+    "emailRequired": "Geben Sie Ihre E-Mail-Adresse ein.",
+    "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "emailInvalidExample": "Geben Sie eine gültige E-Mail-Adresse ein, z. B. name@example.com.",
+    "emailTooLong": "Verwenden Sie höchstens 254 Zeichen.",
+    "passwordRequired": "Geben Sie Ihr Passwort ein.",
+    "passwordTooShort": "Verwenden Sie mindestens 8 Zeichen.",
+    "passwordLetterAndDigit": "Verwenden Sie mindestens einen Buchstaben und eine Ziffer.",
+    "passwordTooLong": "Dieses Passwort ist zu lang.",
+    "passwordsDoNotMatch": "Die Passwörter stimmen nicht überein.",
+    "acceptTerms": "Sie müssen die Nutzungsbedingungen und die Datenschutzerklärung akzeptieren.",
+    "currentPasswordRequired": "Geben Sie Ihr aktuelles Passwort ein.",
+    "newPasswordRequired": "Geben Sie ein neues Passwort ein.",
+    "newPasswordSameAsCurrent": "Wählen Sie ein anderes Passwort als Ihr aktuelles."
+  },
+  "login": {
+    "metaTitle": "Anmelden",
+    "title": "Anmelden",
+    "description": "Melden Sie sich bei Ihrem Konto an.",
+    "submit": "Anmelden",
+    "submitting": "Anmeldung läuft…",
+    "redirecting": "Sie werden zu Ihrer Seite weitergeleitet",
+    "createAccount": "Konto erstellen",
+    "forgotPassword": "Passwort vergessen?",
+    "wrongCredentials": "E-Mail oder Passwort ist falsch.",
+    "wrongCredentialsHint": "Prüfen Sie beides und versuchen Sie es erneut, oder setzen Sie Ihr Passwort zurück.",
+    "deactivated": "Dieses Konto ist deaktiviert.",
+    "deactivatedHint": "Wenden Sie sich an den Support, wenn Sie es wieder nutzen möchten.",
+    "suspended": "Dieses Konto ist gesperrt.",
+    "suspendedHint": "Wenden Sie sich an den Support, wenn Sie das für einen Fehler halten.",
+    "locked": "Dieses Konto ist nach zu vielen Fehlversuchen vorübergehend gesperrt.",
+    "lockedHintWait": "Versuchen Sie es in {wait} erneut oder setzen Sie Ihr Passwort zurück.",
+    "lockedHint": "Versuchen Sie es in spätestens 15 Minuten erneut oder setzen Sie Ihr Passwort zurück."
+  },
+  "register": {
+    "metaTitle": "Registrieren",
+    "breadcrumb": "Registrieren",
+    "title": "Konto erstellen",
+    "description": "Es dauert nur eine Minute. Sie können Reisen planen sowie Flüge und Hotels buchen.",
+    "fullName": "Vollständiger Name",
+    "acceptTerms": "Ich akzeptiere die Nutzungsbedingungen und die Datenschutzerklärung.",
+    "submit": "Konto erstellen",
+    "submitting": "Ihr Konto wird erstellt…",
+    "haveAccount": "Sie haben schon ein Konto? Anmelden",
+    "emailTaken": "Diese E-Mail-Adresse ist bereits registriert. Melden Sie sich an oder verwenden Sie eine andere Adresse.",
+    "doneTitle": "Prüfen Sie Ihre E-Mails",
+    "doneAlert": "Ihr Konto wurde erstellt.",
+    "doneText": "Wir haben einen Bestätigungslink an {email} gesendet. Öffnen Sie ihn, um Ihre E-Mail-Adresse zu bestätigen; das ist nötig, bevor Sie Flüge oder Hotels buchen können. Der Link ist 24 Stunden gültig."
+  },
+  "forgotPassword": {
+    "metaTitle": "Passwort vergessen",
+    "breadcrumb": "Passwort vergessen",
+    "title": "Passwort vergessen",
+    "description": "Geben Sie Ihre E-Mail-Adresse ein, und wir senden Ihnen einen Link zum Zurücksetzen.",
+    "submit": "Link senden",
+    "submitting": "Wird gesendet…",
+    "doneTitle": "Prüfen Sie Ihre E-Mails",
+    "doneText": "Falls ein Konto für {email} existiert, haben wir einen Link zum Festlegen eines neuen Passworts gesendet. Der Link funktioniert einmal, 30 Minuten lang.",
+    "doneSpam": "Nichts angekommen? Prüfen Sie Ihren Spam-Ordner oder warten Sie eine Minute und fordern Sie den Link erneut an."
+  },
+  "resetPassword": {
+    "metaTitle": "Passwort zurücksetzen",
+    "breadcrumb": "Passwort zurücksetzen",
+    "title": "Passwort zurücksetzen",
+    "description": "Wählen Sie ein neues Passwort. Damit melden Sie sich anschließend an.",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort bestätigen",
+    "submit": "Neues Passwort festlegen",
+    "submitting": "Ihr Passwort wird gespeichert…",
+    "incompleteTitle": "Dieser Link ist unvollständig.",
+    "incompleteText": "Öffnen Sie den Link aus der E-Mail erneut oder fordern Sie einen neuen an.",
+    "newLink": "Neuen Link anfordern",
+    "invalidTitle": "Dieser Link ist ungültig oder abgelaufen.",
+    "invalidText": "Ein Link funktioniert einmal, 30 Minuten lang, und ein neuerer Link ersetzt ältere. Wenn Sie Ihr Passwort gerade geändert haben, melden Sie sich mit dem neuen an.",
+    "changedTitle": "Ihr Passwort wurde geändert.",
+    "changedText": "Melden Sie sich mit Ihrem neuen Passwort an."
+  },
+  "changePassword": {
+    "metaTitle": "Passwort ändern",
+    "title": "Passwort ändern",
+    "description": "Wählen Sie ein neues Passwort. Danach melden Sie sich erneut an.",
+    "embeddedHint": "Geben Sie Ihr aktuelles und ein neues Passwort ein. Danach melden Sie sich erneut an.",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort bestätigen",
+    "submit": "Passwort ändern",
+    "submitting": "Passwort wird geändert…"
+  },
+  "passwordChanged": {
+    "done": "Passwort geändert.",
+    "logInAgain": "Passwort geändert, bitte melden Sie sich erneut an."
+  },
+  "verifyEmail": {
+    "metaTitle": "E-Mail bestätigen",
+    "title": "E-Mail-Adresse bestätigen",
+    "incompleteTitle": "Dieser Link ist unvollständig.",
+    "incompleteText": "Öffnen Sie den Link aus der E-Mail erneut oder fordern Sie einen neuen an.",
+    "logInForLink": "<link>Melden Sie sich an</link>, um einen neuen Link zu erhalten.",
+    "checking": "Ihr Link wird geprüft…",
+    "verified": "Ihre E-Mail-Adresse ist bestätigt.",
+    "alreadyVerified": "Ihre E-Mail-Adresse war bereits bestätigt.",
+    "logInToBook": "Melden Sie sich an, um Flüge und Hotels zu buchen.",
+    "canBook": "Sie können jetzt Flüge und Hotels buchen.",
+    "invalidTitle": "Dieser Link ist ungültig oder abgelaufen.",
+    "invalidText": "Ein Link funktioniert einmal, 24 Stunden lang, und ein neuerer Link ersetzt ältere.",
+    "notYet": "Ihre E-Mail-Adresse konnte noch nicht bestätigt werden.",
+    "sendNew": "Neuen Link senden",
+    "sending": "Wird gesendet…",
+    "sent": "Wir haben einen neuen Link an {email} gesendet. Er ist 24 Stunden gültig.",
+    "yourEmail": "Ihre E-Mail-Adresse",
+    "isVerified": "Ihre E-Mail-Adresse ist bereits bestätigt.",
+    "bannerStrong": "Bestätigen Sie Ihre E-Mail-Adresse, um Flüge und Hotels zu buchen.",
+    "bannerText": "Öffnen Sie den Link, den wir an {email} gesendet haben.",
+    "warningTitle": "Bestätigen Sie vor dem Buchen Ihre E-Mail-Adresse",
+    "warningHint": "Öffnen Sie den Bestätigungslink, den wir an {email} gesendet haben, und kehren Sie dann zu dieser Seite zurück. Einen neuen Link können Sie über das Banner oben auf der Seite senden.",
+    "warningYourEmail": "Ihre E-Mail-Adresse",
+    "warningLink": "E-Mail-Adresse bestätigen"
+  }
+}
