@@ -1,9 +1,10 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { api } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
+import { useFriendlyError } from '@/lib/useFriendlyError';
 
 type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'verified' } | { kind: 'error'; text: string };
 
@@ -13,6 +14,8 @@ type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind:
  * (a 429 says how many seconds to wait).
  */
 export function ResendVerification() {
+  const t = useTranslations('verifyEmail');
+  const toFriendlyError = useFriendlyError();
   const { user, refresh } = useAuth();
   const [state, setState] = useState<State>({ kind: 'idle' });
 
@@ -34,9 +37,9 @@ export function ResendVerification() {
 
   const result =
     state.kind === 'sent'
-      ? `We sent a new link to ${user?.email ?? 'your email address'}. It works for 24 hours.`
+      ? t('sent', { email: user?.email ?? t('yourEmail') })
       : state.kind === 'verified'
-        ? 'Your email is already verified.'
+        ? t('isVerified')
         : state.kind === 'error'
           ? state.text
           : null;
@@ -44,7 +47,7 @@ export function ResendVerification() {
   return (
     <div className="resend-verification">
       <button type="button" className="btn btn-sm" onClick={() => void resend()} disabled={state.kind === 'sending'}>
-        {state.kind === 'sending' ? 'Sending…' : 'Send a new link'}
+        {state.kind === 'sending' ? t('sending') : t('sendNew')}
       </button>
       <p className="resend-verification-result" role={state.kind === 'error' ? 'alert' : 'status'}>
         {result}

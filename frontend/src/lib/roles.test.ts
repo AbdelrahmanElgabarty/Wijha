@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { messagesFor } from '@/i18n/messages';
 import { FORCED_PASSWORD_PATH, homePathFor, isRole, navLinksFor, type Role } from './roles';
 
-const labels = (role: Role | null) => navLinksFor(role).map((l) => l.label);
+const english = messagesFor('en').nav;
+const labels = (role: Role | null) => navLinksFor(role).map((l) => english[l.key]);
 
 describe('homePathFor (ACC-04)', () => {
   it.each([
@@ -29,7 +31,7 @@ describe('navLinksFor (ACC-04)', () => {
 
   it('a USER also sees My bookings', () => {
     expect(labels('USER')).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Explore', 'Blog', 'My bookings']);
-    expect(navLinksFor('USER').find((l) => l.label === 'My bookings')?.href).toBe('/bookings');
+    expect(navLinksFor('USER').find((l) => english[l.key] === 'My bookings')?.href).toBe('/bookings');
   });
 
   it.each([
@@ -38,7 +40,7 @@ describe('navLinksFor (ACC-04)', () => {
     ['HOTEL_MODERATOR', 'Hotel', '/hotel'],
   ] as const)('%s sees Home, Blog and their own area only', (role, label, href) => {
     expect(labels(role)).toEqual(['Home', 'Blog', label]);
-    expect(navLinksFor(role).find((l) => l.label === label)?.href).toBe(href);
+    expect(navLinksFor(role).find((l) => english[l.key] === label)?.href).toBe(href);
   });
 
   it('everyone sees Blog', () => {

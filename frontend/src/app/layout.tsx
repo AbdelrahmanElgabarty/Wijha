@@ -1,36 +1,52 @@
 import type { Metadata } from 'next';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { AuthProvider } from '@/components/AuthProvider';
 import { AppShell } from '@/components/AppShell';
 import { ConfirmProvider } from '@/components/ConfirmProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import { SWRProvider } from '@/api/SWRProvider';
+import { IntlProvider } from '@/i18n/IntlProvider';
+import { directionOf, toLocale } from '@/i18n/locales';
+import { messagesFor } from '@/i18n/messages';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: 'Travel Planning and Booking Platform',
-  description: 'Plan trips, book flights and hotels, and share itineraries.',
-};
+/**
+ * The language comes from the route: `src/proxy.ts` turns the NEXT_LOCALE cookie into a hidden `[locale]` segment,
+ * so each language has its own cached pages and the address never changes. Until the pages sit under
+ * `app/[locale]` there is no segment, and the site is English.
+ */
+type LayoutProps = { children: ReactNode; params: Promise<{ locale?: string }> };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export async function generateMetadata({ params }: Pick<LayoutProps, 'params'>): Promise<Metadata> {
+  const locale = toLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: 'common' });
+  return { title: t('siteName'), description: t('siteDescription') };
+}
+
+export default async function RootLayout({ children, params }: LayoutProps) {
+  const locale = toLocale((await params).locale);
+  setRequestLocale(locale);
   return (
     // suppressHydrationWarning: the inline script may set data-theme on <html> before React hydrates.
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} dir={directionOf(locale)} suppressHydrationWarning>
       <head>
         {/* Row 29: apply a stored Light/Dark choice before the first paint (no flash of the other theme). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <ConfirmProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <SWRProvider>
-                <AppShell>{children}</AppShell>
-              </SWRProvider>
-            </AuthProvider>
-          </ToastProvider>
-        </ConfirmProvider>
+        <IntlProvider locale={locale} messages={messagesFor(locale)} timeZone="UTC">
+          <ConfirmProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <SWRProvider>
+                  <AppShell>{children}</AppShell>
+                </SWRProvider>
+              </AuthProvider>
+            </ToastProvider>
+          </ConfirmProvider>
+        </IntlProvider>
       </body>
     </html>
   );

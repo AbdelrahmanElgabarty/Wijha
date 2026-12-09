@@ -2,6 +2,7 @@
  * ACC-04: the four roles (contracts section 5), where each lands after login, and which header links
  * each sees. This only decides what to show: the backend enforces roles on every request.
  */
+import type { Messages } from '@/i18n/messages';
 
 export const ROLES = ['USER', 'ADMIN', 'AIRLINE_MODERATOR', 'HOTEL_MODERATOR'] as const;
 export type Role = (typeof ROLES)[number];
@@ -9,8 +10,9 @@ export type Role = (typeof ROLES)[number];
 /** ACC-11: the only page a user with a temporary password may use (besides logging out). */
 export const FORCED_PASSWORD_PATH = '/change-password';
 
+/** A header link: `key` names its text in the `nav` messages. */
 export interface NavLink {
-  label: string;
+  key: keyof Messages['nav'];
   href: string;
 }
 
@@ -29,20 +31,20 @@ export function homePathFor(role: Role): string {
   return HOME_PATHS[role];
 }
 
-const HOME: NavLink = { label: 'Home', href: '/' };
-const BLOG: NavLink = { label: 'Blog', href: '/blog' };
+const HOME: NavLink = { key: 'home', href: '/' };
+const BLOG: NavLink = { key: 'blog', href: '/blog' };
 const TRAVEL: NavLink[] = [
-  { label: 'Flights', href: '/flights' },
-  { label: 'Hotels', href: '/hotels' },
-  { label: 'Itineraries', href: '/itineraries' },
-  { label: 'Explore', href: '/explore' },
+  { key: 'flights', href: '/flights' },
+  { key: 'hotels', href: '/hotels' },
+  { key: 'itineraries', href: '/itineraries' },
+  { key: 'explore', href: '/explore' },
 ];
 
 const ROLE_LINKS: Record<Role, NavLink[]> = {
-  USER: [HOME, ...TRAVEL, BLOG, { label: 'My bookings', href: '/bookings' }],
-  ADMIN: [HOME, BLOG, { label: 'Admin', href: '/admin' }],
-  AIRLINE_MODERATOR: [HOME, BLOG, { label: 'Airline', href: '/airline' }],
-  HOTEL_MODERATOR: [HOME, BLOG, { label: 'Hotel', href: '/hotel' }],
+  USER: [HOME, ...TRAVEL, BLOG, { key: 'myBookings', href: '/bookings' }],
+  ADMIN: [HOME, BLOG, { key: 'admin', href: '/admin' }],
+  AIRLINE_MODERATOR: [HOME, BLOG, { key: 'airline', href: '/airline' }],
+  HOTEL_MODERATOR: [HOME, BLOG, { key: 'hotel', href: '/hotel' }],
 };
 
 /** Links for the main navigation. `null` is a guest. */
@@ -55,9 +57,9 @@ export function navLinksFor(role: Role | null): NavLink[] {
  * restriction on the backend, so admins and moderators get them too.
  */
 export const ACCOUNT_LINKS: NavLink[] = [
-  { label: 'Favourites', href: '/favourites' },
-  { label: 'My posts', href: '/blog/mine' },
-  { label: 'Account', href: '/account' },
+  { key: 'favourites', href: '/favourites' },
+  { key: 'myPosts', href: '/blog/mine' },
+  { key: 'account', href: '/account' },
 ];
 
 /** While the session is still loading nothing role-specific is shown, only what every visitor can use. */

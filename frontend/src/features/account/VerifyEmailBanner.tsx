@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { ResendVerification } from './ResendVerification';
@@ -10,6 +11,7 @@ import { ResendVerification } from './ResendVerification';
  * (that page shows the result itself) and while a temporary password must be changed first.
  */
 export function VerifyEmailBanner() {
+  const t = useTranslations('verifyEmail');
   const pathname = usePathname();
   const { user } = useAuth();
   if (!user || user.emailVerified !== false || user.mustChangePassword || pathname === '/verify-email') return null;
@@ -17,7 +19,7 @@ export function VerifyEmailBanner() {
     <div className="verify-banner">
       <div className="verify-banner-inner">
         <p className="verify-banner-text">
-          <strong>Verify your email to book flights and hotels.</strong> Open the link we sent to {user.email}.
+          <strong>{t('bannerStrong')}</strong> {t('bannerText', { email: user.email })}
         </p>
         <ResendVerification />
       </div>

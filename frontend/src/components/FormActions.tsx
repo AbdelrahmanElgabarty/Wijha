@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Spinner } from './Spinner';
 
@@ -30,10 +31,12 @@ export function FormActions({
   submitting = false,
   submittingLabel,
   disabled = false,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   onCancel,
   cancelHref,
 }: FormActionsProps) {
+  const t = useTranslations('common');
+  const cancelText = cancelLabel ?? t('cancel');
   return (
     <div className="form-actions">
       <button
@@ -45,7 +48,7 @@ export function FormActions({
       >
         {submitting ? (
           <>
-            <Spinner size="sm" label={submittingLabel ?? 'Working…'} />
+            <Spinner size="sm" label={submittingLabel ?? t('working')} />
             <span aria-hidden="true" className="form-actions-label">
               {primaryLabel}
             </span>
@@ -56,11 +59,11 @@ export function FormActions({
       </button>
       {cancelHref ? (
         <Link className="btn" href={cancelHref}>
-          {cancelLabel}
+          {cancelText}
         </Link>
       ) : onCancel ? (
         <button type="button" className="btn" onClick={onCancel}>
-          {cancelLabel}
+          {cancelText}
         </button>
       ) : null}
     </div>

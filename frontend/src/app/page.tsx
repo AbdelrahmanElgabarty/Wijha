@@ -1,10 +1,12 @@
+import { useTranslations } from 'next-intl';
 import { HomeActions } from '@/features/home/HomeActions';
 
 export default function HomePage() {
+  const t = useTranslations('common');
   return (
     <>
-      <h1>Travel Planning and Booking Platform</h1>
-      <p>Plan trips, book flights and hotels, and share itineraries.</p>
+      <h1>{t('siteName')}</h1>
+      <p>{t('siteDescription')}</p>
       <HomeActions />
     </>
   );

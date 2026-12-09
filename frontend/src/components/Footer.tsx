@@ -1,29 +1,33 @@
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import type { NavLink } from '@/lib/roles';
 
-const FOOTER_LINKS: { label: string; href: string }[] = [
-  { label: 'Flights', href: '/flights' },
-  { label: 'Hotels', href: '/hotels' },
-  { label: 'Explore itineraries', href: '/explore' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'My bookings', href: '/bookings' },
-  { label: 'Account', href: '/account' },
+const FOOTER_LINKS: NavLink[] = [
+  { key: 'flights', href: '/flights' },
+  { key: 'hotels', href: '/hotels' },
+  { key: 'exploreItineraries', href: '/explore' },
+  { key: 'blog', href: '/blog' },
+  { key: 'myBookings', href: '/bookings' },
+  { key: 'account', href: '/account' },
 ];
 
 /** GEN-14: the site footer with the main destinations, so every page ends with a way on. */
 export function Footer() {
+  const t = useTranslations('nav');
+  const tf = useTranslations('footer');
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
-        <nav aria-label="Footer">
+        <nav aria-label={t('footer')}>
           <ul className="site-footer-links">
             {FOOTER_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href}>{link.label}</Link>
+                <Link href={link.href}>{t(link.key)}</Link>
               </li>
             ))}
           </ul>
         </nav>
-        <p>© {new Date().getFullYear()} Travel Planning and Booking Platform</p>
+        <p>{tf('copyright', { year: new Date().getFullYear() })}</p>
       </div>
     </footer>
   );

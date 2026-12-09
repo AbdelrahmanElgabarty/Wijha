@@ -1,19 +1,27 @@
 import type { Metadata } from 'next';
+import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 
-export const metadata: Metadata = { title: 'Page not found | Travel Planning and Booking Platform' };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('notFound');
+  const tc = await getTranslations('common');
+  return { title: tc('pageTitle', { page: t('metaTitle') }) };
+}
 
 /** #224: any address with no page, and any `notFound()` call, shows this inside the normal layout. */
 export default function NotFound() {
+  const t = useTranslations('notFound');
+  const tc = useTranslations('common');
   return (
     <>
-      <PageHeader title="Page not found" description="The page you asked for does not exist or has moved." />
+      <PageHeader title={t('title')} description={t('description')} />
       <EmptyState
         icon="🧭"
-        title="Nothing here"
-        description="Check the address, or go back to the home page."
-        action={{ label: 'Back to home', href: '/' }}
+        title={t('emptyTitle')}
+        description={t('emptyText')}
+        action={{ label: tc('backToHome'), href: '/' }}
       />
     </>
   );

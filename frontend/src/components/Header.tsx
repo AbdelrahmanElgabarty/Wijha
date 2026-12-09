@@ -2,19 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { toFriendlyError } from '@/lib/apiError';
 import { ACCOUNT_LINKS, FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
 import { useAuth } from './AuthProvider';
+import { LanguagePicker } from './LanguagePicker';
 import { ThemeSwitch } from './ThemeSwitch';
 import { useToast } from './ToastProvider';
 
 const NAV_ID = 'primary-nav';
 
-const guestLinks = [
-  { label: 'Login', href: '/login' },
-  { label: 'Register', href: '/register' },
+const guestLinks: NavLink[] = [
+  { key: 'login', href: '/login' },
+  { key: 'register', href: '/register' },
 ];
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -27,6 +29,8 @@ function isCurrent(pathname: string, href: string): boolean {
  * (aria-expanded / aria-controls) that closes on Escape and when the route changes.
  */
 export function Header() {
+  const t = useTranslations('nav');
+  const tc = useTranslations('common');
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
@@ -66,7 +70,7 @@ export function Header() {
           href={link.href}
           aria-current={isCurrent(pathname, link.href) ? 'page' : undefined}
         >
-          {link.label}
+          {t(link.key)}
         </Link>
       </li>
     ));
@@ -80,9 +84,10 @@ export function Header() {
     <header className="site-header">
       <div className="site-header-inner">
         <Link className="site-name" href="/">
-          Travel Planning and Booking Platform
+          {tc('siteName')}
         </Link>
         <div className="site-header-tools">
+          <LanguagePicker />
           <ThemeSwitch />
           <button
             ref={button}
@@ -92,10 +97,10 @@ export function Header() {
             aria-controls={NAV_ID}
             onClick={() => setOpenOn(open ? null : pathname)}
           >
-            Menu
+            {t('menu')}
           </button>
         </div>
-        <nav id={NAV_ID} aria-label="Primary" className={open ? 'site-nav site-nav-open' : 'site-nav'}>
+        <nav id={NAV_ID} aria-label={t('primary')} className={open ? 'site-nav site-nav-open' : 'site-nav'}>
           {mainLinks.length > 0 ? <ul className="site-nav-list">{renderLinks(mainLinks)}</ul> : null}
           {loading ? null : (
             <ul className="site-nav-list site-nav-account">
@@ -109,12 +114,12 @@ export function Header() {
                   )}
                   {renderLinks(
                     forced
-                      ? [{ label: 'Change password', href: FORCED_PASSWORD_PATH }]
+                      ? [{ key: 'changePassword', href: FORCED_PASSWORD_PATH }]
                       : ACCOUNT_LINKS,
                   )}
                   <li>
                     <button type="button" className="site-nav-link site-nav-button" onClick={() => void onLogout()}>
-                      Logout
+                      {t('logout')}
                     </button>
                   </li>
                 </>

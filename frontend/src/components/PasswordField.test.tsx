@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
+import { messagesFor } from '@/i18n/messages';
 import { PASSWORD_RULES, PasswordField } from './PasswordField';
+
+const english = messagesFor('en').passwordField;
 
 function NewPassword() {
   const [value, setValue] = useState('');
@@ -36,7 +39,7 @@ describe('PasswordField (live-test rows 20 and 23)', () => {
   it('ticks each rule as the typed password meets it', async () => {
     render(<NewPassword />);
     expect(screen.getByRole('list', { name: 'What the password needs' })).toBeInTheDocument();
-    for (const { label } of PASSWORD_RULES) expect(rule(label)).not.toHaveClass('password-rule-met');
+    for (const { key } of PASSWORD_RULES) expect(rule(english[key])).not.toHaveClass('password-rule-met');
 
     await userEvent.type(screen.getByLabelText(/^Password/), 'abc');
     expect(rule('A letter')).toHaveClass('password-rule-met');
@@ -44,7 +47,7 @@ describe('PasswordField (live-test rows 20 and 23)', () => {
     expect(rule('At least 8 characters')).not.toHaveClass('password-rule-met');
 
     await userEvent.type(screen.getByLabelText(/^Password/), 'defg1');
-    for (const { label } of PASSWORD_RULES) expect(rule(label)).toHaveClass('password-rule-met');
+    for (const { key } of PASSWORD_RULES) expect(rule(english[key])).toHaveClass('password-rule-met');
     expect(rule('A digit')).toHaveTextContent('(done)');
   });
 

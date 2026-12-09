@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'error';
@@ -21,7 +22,8 @@ export interface AlertProps {
  * GEN-16: a message inside the page. Errors use role="alert" (announced at once); everything else is
  * role="status" (announced politely). Pass `hint` for the recovery step and `onRetry` for a retry button.
  */
-export function Alert({ variant = 'info', title, children, hint, onRetry, retryLabel = 'Try again', onClose }: AlertProps) {
+export function Alert({ variant = 'info', title, children, hint, onRetry, retryLabel, onClose }: AlertProps) {
+  const t = useTranslations('common');
   return (
     <div role={variant === 'error' ? 'alert' : 'status'} className={`alert alert-${variant}`}>
       <div className="alert-body">
@@ -30,12 +32,12 @@ export function Alert({ variant = 'info', title, children, hint, onRetry, retryL
         {hint ? <p className="alert-hint">{hint}</p> : null}
         {onRetry ? (
           <button type="button" className="btn btn-sm alert-action" onClick={onRetry}>
-            {retryLabel}
+            {retryLabel ?? t('tryAgain')}
           </button>
         ) : null}
       </div>
       {onClose ? (
-        <button type="button" className="alert-close" aria-label="Dismiss" onClick={onClose}>
+        <button type="button" className="alert-close" aria-label={t('dismiss')} onClick={onClose}>
           <span aria-hidden="true">×</span>
         </button>
       ) : null}
