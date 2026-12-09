@@ -4640,7 +4640,7 @@ export interface components {
              */
             seats: number;
             /**
-             * @description Fare per adult/child in cents
+             * @description Fare per adult (and per child on bookings made before the half child fare) in cents
              * @example 45000
              */
             farePerPassengerCents: number;
@@ -4655,6 +4655,11 @@ export interface components {
              */
             baggageFeeCents: number;
             flight: components["schemas"]["FlightResponseDto"];
+            /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
         };
         PassengerCountsDto: {
             /** @example 2 */
@@ -5002,7 +5007,7 @@ export interface components {
              */
             seats: number;
             /**
-             * @description Fare per adult/child in cents
+             * @description Fare per adult (and per child on bookings made before the half child fare) in cents
              * @example 45000
              */
             farePerPassengerCents: number;
@@ -5016,6 +5021,11 @@ export interface components {
              * @example 3000
              */
             baggageFeeCents: number;
+            /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
         };
         FlightBookingResponseDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0f */
@@ -5037,7 +5047,7 @@ export interface components {
              */
             seats: number;
             /**
-             * @description Fare per adult/child in cents
+             * @description Fare per adult (and per child on bookings made before the half child fare) in cents
              * @example 45000
              */
             farePerPassengerCents: number;
@@ -5075,6 +5085,11 @@ export interface components {
             holdExpiresAt: string | null;
             /** @example 2026-11-07T12:00:00.000Z */
             createdAt: string;
+            /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
         };
         CabinResponseDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0f */

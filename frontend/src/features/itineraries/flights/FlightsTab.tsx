@@ -107,7 +107,7 @@ function FlightSearchResults({ id, search, initial, onSearch, controls }: { id: 
           Flights from {data.departureAirport} on {calendarDate(data.departureDate)}
           {data.returnDate ? `, back on ${calendarDate(data.returnDate)}` : ''}
         </h2>
-        <p className="field-hint">Times are shown in each airport&apos;s own time zone and fares are per passenger.</p>
+        <p className="field-hint">Times are shown in each airport&apos;s own time zone and fares are per adult (children 2–11 pay half, infants 10%).</p>
         <FlightResults data={data} passengers={search.passengers} page={page} onPageChange={setPage} controls={controls} />
       </section>
     );

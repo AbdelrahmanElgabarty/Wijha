@@ -14,6 +14,7 @@ import {
   passengerCounts,
   passengerTypeFor,
   segmentBaggage,
+  childFareCents,
   segmentFareTotalCents,
   stepForErrors,
   toBookingPassengers,
@@ -186,10 +187,13 @@ describe('flight booking wizard rules (FLT-19 / FLT-21 / FLT-22)', () => {
     expect(baggageFeeCents(drafts, limits)).toBe(9000);
   });
 
-  it('prices adults and children at the fare and infants at 10%, then adds baggage', () => {
+  it('prices adults at the fare, children at half (Q1) and infants at 10%, then adds baggage', () => {
     const counts = { adults: 1, children: 1, infants: 1 };
-    expect(segmentFareTotalCents(45000, counts)).toBe(94500);
-    expect(estimatedTotalCents([45000, 50000], counts, 6000)).toBe(94500 + 105000 + 6000);
+    // 45,000 + 22,500 + 4,500
+    expect(segmentFareTotalCents(45000, counts)).toBe(72000);
+    // 50,000 + 25,000 + 5,000 on the return leg
+    expect(estimatedTotalCents([45000, 50000], counts, 6000)).toBe(72000 + 80000 + 6000);
+    expect(childFareCents(45001)).toBe(22501);
     expect(estimatedTotalCents([45000], { adults: 1, children: 0, infants: 0 }, 0)).toBe(45000);
   });
 

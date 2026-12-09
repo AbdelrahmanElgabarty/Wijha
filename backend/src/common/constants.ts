@@ -55,3 +55,5 @@ export const REVIEW_MAX_LENGTH = 1000;
 // Flights: infants pay this percentage of the cabin fare and take no seat.
 // At least 1 adult per booking, infants <= adults.
 export const INFANT_FARE_PERCENT = 10;
+// Flights: children (2-11) pay this percentage of the cabin fare and take a seat (Q1, a spec change to FLT-12(b)).
+export const CHILD_FARE_PERCENT = 50;
