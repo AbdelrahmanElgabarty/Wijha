@@ -19,6 +19,9 @@ export function ProvidersClient() {
   const [type, setType] = useState<ProviderType>('airline');
   const [formType, setFormType] = useState<ProviderType | null>(null);
   const [confirming, setConfirming] = useState(false);
+  /** Row 39: the list is hidden while a provider is created, except after an uncertain create, whose message says to check it. */
+  const [listNeeded, setListNeeded] = useState(false);
+  const showList = formType === null || listNeeded;
   const statusLock = useRef(false);
   const mounted = useRef(false);
   const createButton = useRef<HTMLButtonElement>(null);
@@ -50,6 +53,7 @@ export function ProvidersClient() {
 
   function closeForm() {
     restoreFocus.current = true;
+    setListNeeded(false);
     setFormType(null);
   }
 
@@ -119,11 +123,14 @@ export function ProvidersClient() {
       <PageHeader title="Providers" description="Create airline and hotel profiles and manage their availability."
         action={formType === null ? (
           <button ref={createButton} type="button" className="btn btn-primary" disabled={confirming}
-            onClick={() => { if (!statusLock.current) setFormType(type); }}>Create provider</button>
+            onClick={() => { if (!statusLock.current) { setListNeeded(false); setFormType(type); } }}>Create provider</button>
         ) : undefined} />
       {formType !== null && (
         <CreateProviderForm key={formType} type={formType} onTypeChange={setFormType} onCancel={closeForm}
-          onUncertain={reconcile}
+          onUncertain={async (kind) => {
+            if (mounted.current) setListNeeded(true);
+            await reconcile(kind);
+          }}
           onCreated={async (kind) => {
             await reconcile(kind);
             if (!mounted.current) return;
@@ -131,7 +138,7 @@ export function ProvidersClient() {
             toast.success(kind === 'airline' ? 'Airline created.' : 'Hotel created.');
           }} />
       )}
-      <Card>
+      {showList && <Card>
         <label className={`field ${styles.selector}`}>
           <span className="field-label">Provider type</span>
           <select className="field-input" value={type} disabled={confirming || formType !== null}
@@ -147,7 +154,7 @@ export function ProvidersClient() {
         {list.data && !list.error && list.data.total > 0 && (
           <Pagination {...list.data} onPageChange={list.setPage} />
         )}
-      </Card>
+      </Card>}
     </div>
   );
 }

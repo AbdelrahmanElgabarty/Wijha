@@ -6741,6 +6741,12 @@ Verification: unit tests (DTO rules for every new item, first-seed order pinned,
 Date: 2026-12-09
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: live-test fix plan row 39 (admin providers page, UX)
+Prompt:
+While an admin creates a provider, hide the existing providers list so the page is only about the new provider; show the list again when the form closes.
+How the output was used:
+ProvidersClient.tsx renders the provider type selector, table and pagination only when the create form is closed. One exception: after a create whose result is uncertain (network error or 5xx), the form's message tells the admin to check the refreshed list, so the list is shown again beside the form until it closes. No backend change.
+Verification: new component test (list hidden on open, back on Cancel), extended tests for a successful create (list back after the form closes) and an uncertain create (list shown with the message); full frontend suite, lint and build. Not checked in a browser.
 Related Requirement: FLT-12(a), FLT-11, ITN-26 (live-test fix plan row 10: round-trip UX; the main page only had a text hint about the return date and the two booking pages ran through different systems)
 Prompt:
 Make ONE round-trip search and booking flow for both the main flight search and the itinerary Flights tab: a real Round trip / One way choice where the return date is asked for and required only for a round trip, the same two-step pick (outbound, then a return that leaves after it lands) and one "Continue to booking" into the existing booking page, so a round trip from an itinerary is also one booking with one payment. The itinerary tab must still save flights as today. Frontend only unless the backend is needed.
