@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { RequireAuth } from '@/components/RequireAuth';
 import { EditPost } from '@/features/blog/EditPost';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Edit post | Blog | Travel Planning and Booking Platform',
+  title: `Edit post | Blog | ${SITE_NAME}`,
   robots: { index: false },
 };
 

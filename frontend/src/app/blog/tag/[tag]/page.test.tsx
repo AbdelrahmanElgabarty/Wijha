@@ -71,7 +71,7 @@ describe('/blog/tag/[tag] (BLG-08)', () => {
 
   it('has a title and description naming the tag', async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ tag: 'Cairo' }) });
-    expect(meta.title).toBe('#cairo | Blog | Travel Planning and Booking Platform');
+    expect(meta.title).toBe('#cairo | Blog | Wijha');
     expect(meta.description).toBe('Travel stories tagged #cairo.');
   });
 });

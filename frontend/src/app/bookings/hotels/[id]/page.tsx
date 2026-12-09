@@ -5,8 +5,9 @@ import { HotelReservationDetails } from '@/features/hotels/HotelReservationDetai
 import { hotelBookingDetailsKey, type HotelBookingDetails } from '@/api/hotelBookings';
 import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Hotel reservation | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Hotel reservation | ${SITE_NAME}` };
 
 export default async function HotelReservationDetailsPage({
   params,

@@ -7,9 +7,10 @@ import { serverApi } from '@/lib/serverApi';
 import { FlightBookingWizard } from '@/features/flights/FlightBookingWizard';
 import { passengersFrom } from '@/features/flights/flightDetails';
 import { isCabinClass, isFlightId } from '@/features/flights/searchParams';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Book a flight | Travel Planning and Booking Platform',
+  title: `Book a flight | ${SITE_NAME}`,
   robots: { index: false },
 };
 

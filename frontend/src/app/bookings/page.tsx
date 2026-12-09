@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { PageHeader } from '@/components/PageHeader';
 import { RequireRole } from '@/components/RequireRole';
 import styles from '@/features/hotels/hotel-reservations.module.css';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'My bookings | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `My bookings | ${SITE_NAME}` };
 
 export default function BookingsPage() {
   return (

@@ -3,9 +3,10 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { RequireAuth } from '@/components/RequireAuth';
 import { PostEditor } from '@/features/blog/PostEditor';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Write a post | Blog | Travel Planning and Booking Platform',
+  title: `Write a post | Blog | ${SITE_NAME}`,
   robots: { index: false },
 };
 

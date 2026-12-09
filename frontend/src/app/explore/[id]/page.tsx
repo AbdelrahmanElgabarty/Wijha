@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { formatDayCount } from '@/features/itineraries/format';
 import { loadPlaceNames, loadPublicItinerary } from '@/features/itineraries/explore/publicData';
 import { PublicItineraryView } from '@/features/itineraries/explore/PublicItineraryView';
+import { SITE_NAME } from '@/lib/brand';
 
 /**
  * ITN-21: a public itinerary, statically generated on its first visit and then served from the cache (ISR).
@@ -20,7 +21,6 @@ export function generateStaticParams(): Array<{ id: string }> {
 
 type Params = Promise<{ id: string }>;
 
-const SITE = 'Travel Planning and Booking Platform';
 
 /** The same requests serve generateMetadata and the page: Next.js runs each once per render. */
 async function load(params: Params) {
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const description = `${length} to ${countries}, shared by ${trip.author.name}.`;
   const photo = trip.days.flatMap((day) => day.activities).flatMap((activity) => activity.images)[0];
   return {
-    title: `${trip.title} | Explore | ${SITE}`,
+    title: `${trip.title} | Explore | ${SITE_NAME}`,
     description,
     authors: [{ name: trip.author.name }],
     alternates: { canonical: `/explore/${trip.id}` },
@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       type: 'article',
       title: trip.title,
       description,
-      siteName: SITE,
+      siteName: SITE_NAME,
       images: photo ? [{ url: photo.url, alt: trip.title }] : undefined,
     },
   };

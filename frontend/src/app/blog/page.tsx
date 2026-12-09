@@ -10,10 +10,10 @@ import { loadPosts } from '@/features/blog/loadPosts';
 import { normalizeTag } from '@/features/blog/postForm';
 import { firstParam, pageParam, type ParamValue } from '@/features/blog/searchParams';
 import styles from '@/features/blog/blog.module.css';
+import { SITE_NAME } from '@/lib/brand';
 
 type SearchParams = Promise<Record<string, ParamValue>>;
 
-const SITE = 'Travel Planning and Booking Platform';
 const DESCRIPTION = 'Read travel stories from other travellers. Search by title, tag or author.';
 
 /** BLG-02/09: the title says what is being searched, so tabs and shared links stay clear. */
@@ -22,7 +22,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   const q = firstParam(params.q);
   const tag = firstParam(params.tag);
   const what = q ? `Search: ${q}` : tag ? `#${normalizeTag(tag)}` : 'Blog';
-  const title = `${what} | ${q || tag ? 'Blog | ' : ''}${SITE}`;
+  const title = `${what} | ${q || tag ? 'Blog | ' : ''}${SITE_NAME}`;
   return {
     title,
     description: DESCRIPTION,

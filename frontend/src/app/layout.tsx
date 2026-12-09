@@ -7,10 +7,11 @@ import { ToastProvider } from '@/components/ToastProvider';
 import { SWRProvider } from '@/api/SWRProvider';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import './globals.css';
+import { SITE_NAME, SITE_TAGLINE } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Travel Planning and Booking Platform',
-  description: 'Plan trips, book flights and hotels, and share itineraries.',
+  title: SITE_NAME,
+  description: `${SITE_TAGLINE}: plan trips, book flights and hotels, and share itineraries.`,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

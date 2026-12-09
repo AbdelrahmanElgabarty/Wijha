@@ -279,7 +279,7 @@ describe('itinerary PDF document (ITN-28)', () => {
       expect(pages).toBeGreaterThan(3);
       const text = pdfText(buffer);
       for (let page = 1; page <= pages; page += 1) expect(text).toContain(`Page ${page} of ${pages}`);
-      expect(text.split('Travel Planning and Booking Platform  ·  Created on 19 Nov 2026').length - 1).toBe(pages);
+      expect(text.split('Wijha  ·  Created on 19 Nov 2026').length - 1).toBe(pages);
       expect(text).toContain('Activity 30.4');
     });
 

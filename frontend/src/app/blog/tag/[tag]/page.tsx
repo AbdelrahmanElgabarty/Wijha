@@ -8,11 +8,11 @@ import { BlogResults } from '@/features/blog/BlogResults';
 import { loadPosts } from '@/features/blog/loadPosts';
 import { normalizeTag } from '@/features/blog/postForm';
 import { pageParam, type ParamValue } from '@/features/blog/searchParams';
+import { SITE_NAME } from '@/lib/brand';
 
 type Params = Promise<{ tag: string }>;
 type SearchParams = Promise<Record<string, ParamValue>>;
 
-const SITE = 'Travel Planning and Booking Platform';
 
 /** Tags are stored trimmed and lower-case, so the page matches them the same way. Invalid tags give 404. */
 function readTag(raw: string): string {
@@ -29,7 +29,7 @@ function readTag(raw: string): string {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const tag = readTag((await params).tag);
-  const title = `#${tag} | Blog | ${SITE}`;
+  const title = `#${tag} | Blog | ${SITE_NAME}`;
   const description = `Travel stories tagged #${tag}.`;
   return {
     title,
