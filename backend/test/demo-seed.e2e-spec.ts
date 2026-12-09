@@ -2,29 +2,43 @@ import { INestApplication } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { Test } from '@nestjs/testing';
 import { Connection } from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import request from 'supertest';
-import { DEMO_AIRLINES, DEMO_FLIGHT_DAYS, DEMO_FLIGHT_EVERY_DAYS, DEMO_HOTELS, DEMO_ROUTES, demoModeratorEmail } from '../src/demo-seed/demo-data';
+import {
+  DEMO_AIRLINES,
+  DEMO_FLIGHT_DAYS,
+  DEMO_FLIGHT_EVERY_DAYS,
+  DEMO_HOTELS,
+  DEMO_REVIEWS,
+  DEMO_ROUTES,
+  DEMO_TRAVELLERS,
+  demoModeratorEmail,
+  demoTravellerEmail,
+} from '../src/demo-seed/demo-data';
 import { DemoSeedConfigurationError, runDemoSeed } from '../src/demo-seed/seed-demo';
 import { setupApp } from '../src/setup-app';
 import { TEST_ACCESS_SECRET, TEST_REFRESH_SECRET } from './helpers/auth-test-app';
 
+/** A full seed run makes over 1,300 flights; with the other suites running in parallel it needs more than the 60 s default. */
+const SEED_TIMEOUT_MS = 300_000;
 const PASSWORD = 'DemoPass123';
 const NOW = new Date('2097-03-10T09:00:00Z');
 const day = (offset: number) => new Date(NOW.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
 
 describe('demo seed (live-test plan row 6), real AppModule', () => {
   let app: INestApplication;
-  let mongo: MongoMemoryServer;
+  let mongo: MongoMemoryReplSet;
   let db: Connection;
 
-  const legsPerRoute = 2 * Math.ceil(DEMO_FLIGHT_DAYS / DEMO_FLIGHT_EVERY_DAYS);
-  const expectedFlights = DEMO_ROUTES.length * legsPerRoute;
-  const expectedCabins = DEMO_ROUTES.reduce((sum, route) => sum + route.cabins.length * legsPerRoute, 0);
+  const legsOf = (route: (typeof DEMO_ROUTES)[number]) =>
+    2 * Math.ceil(DEMO_FLIGHT_DAYS / (route.everyDays ?? DEMO_FLIGHT_EVERY_DAYS));
+  const expectedFlights = DEMO_ROUTES.reduce((sum, route) => sum + legsOf(route), 0);
+  const expectedCabins = DEMO_ROUTES.reduce((sum, route) => sum + route.cabins.length * legsOf(route), 0);
   const expectedRooms = DEMO_HOTELS.reduce((sum, hotel) => sum + hotel.rooms.length, 0);
 
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    // A replica set, like Atlas: completing a stay and writing a review use transactions.
+    mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     // Set BEFORE AppModule is imported so nothing from backend/.env (e.g. the shared Atlas URI) can win.
     process.env.MONGODB_URI = mongo.getUri();
     process.env.JWT_ACCESS_SECRET = TEST_ACCESS_SECRET;
@@ -85,25 +99,64 @@ describe('demo seed (live-test plan row 6), real AppModule', () => {
         availabilityRanges: expectedRooms,
         flights: expectedFlights,
         cabins: expectedCabins,
+        reviewStays: DEMO_REVIEWS.length,
+        reviews: DEMO_REVIEWS.length,
         moderatorsExisting: [],
+        travellersExisting: [],
       });
       expect(summary.moderatorsCreated).toHaveLength(DEMO_AIRLINES.length + DEMO_HOTELS.length);
+      expect(summary.travellersCreated).toHaveLength(DEMO_TRAVELLERS.length);
       const moderator = await db.collection('users').findOne({ email: demoModeratorEmail('hotel', 0) });
       expect(moderator).toMatchObject({ role: 'HOTEL_MODERATOR', status: 'ACTIVE', emailVerified: true, mustChangePassword: false });
       expect(moderator?.passwordHash).not.toContain(PASSWORD);
       expect(await db.collection('airlines').findOne({ code: 'NDA' })).toMatchObject({
         baggagePolicy: { extraBagPriceCents: 4_000, maxExtraBags: 2 },
       });
-    });
+    }, SEED_TIMEOUT_MS);
 
     it('a second run creates nothing and leaves the moderators alone', async () => {
       const before = await db.collection('users').findOne({ email: demoModeratorEmail('airline', 0) });
       const summary = await runDemoSeed(app, 'AnotherPass456', NOW);
-      expect(summary).toMatchObject({ airlines: 0, hotels: 0, rooms: 0, availabilityRanges: 0, flights: 0, cabins: 0, moderatorsCreated: [] });
+      expect(summary).toMatchObject({
+        airlines: 0,
+        hotels: 0,
+        rooms: 0,
+        availabilityRanges: 0,
+        flights: 0,
+        cabins: 0,
+        reviewStays: 0,
+        reviews: 0,
+        moderatorsCreated: [],
+        travellersCreated: [],
+      });
       expect(summary.moderatorsExisting).toHaveLength(DEMO_AIRLINES.length + DEMO_HOTELS.length);
+      expect(summary.travellersExisting).toHaveLength(DEMO_TRAVELLERS.length);
       const after = await db.collection('users').findOne({ email: demoModeratorEmail('airline', 0) });
       expect(after?.passwordHash).toBe(before?.passwordHash);
       expect(await db.collection('flights').countDocuments()).toBe(expectedFlights);
+      expect(await db.collection('hotelReviews').countDocuments()).toBe(DEMO_REVIEWS.length);
+    }, SEED_TIMEOUT_MS);
+
+    it('a later run adds only what is missing', async () => {
+      const hotel = await db.collection('hotels').findOne({ name: DEMO_HOTELS[20].name });
+      await db.collection('hotelReviews').deleteOne({ hotelId: hotel!._id });
+      await db.collection('flights').deleteOne({ flightNumber: 'RHD831' });
+      const summary = await runDemoSeed(app, PASSWORD, NOW);
+      expect(summary).toMatchObject({ hotels: 0, reviewStays: 0, reviews: 1, flights: 1, moderatorsCreated: [], travellersCreated: [] });
+      expect(await db.collection('hotelReviews').countDocuments()).toBe(DEMO_REVIEWS.length);
+    }, SEED_TIMEOUT_MS);
+
+    it('the reviews went through the review rules: completed stays and hotel averages', async () => {
+      const stays = await db.collection('hotelBookings').find({}).toArray();
+      expect(stays).toHaveLength(DEMO_REVIEWS.length);
+      // Reading the booking through the app completed every stay; nothing is left half-way.
+      expect(new Set(stays.map((stay) => stay.status))).toEqual(new Set(['COMPLETED']));
+      for (const stay of stays) expect(stay.checkOut < day(0)).toBe(true);
+      const [index] = [...DEMO_HOTELS.entries()].find(([, hotel]) => hotel.name === 'Cairo Grand Palace (demo)')!;
+      const ratings = DEMO_REVIEWS.filter((review) => review.hotel === index).map((review) => review.rating);
+      const hotel = await db.collection('hotels').findOne({ name: 'Cairo Grand Palace (demo)' });
+      expect(hotel).toMatchObject({ reviewCount: ratings.length });
+      expect(hotel!.averageRating).toBeCloseTo(ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length, 1);
     });
 
     it('the demo hotels show up in a real hotel search, and a moderator can log in', async () => {
@@ -111,20 +164,24 @@ describe('demo seed (live-test plan row 6), real AppModule', () => {
         .get('/api/hotels/search')
         .query({ cityId: 'cairo', checkIn: day(5), checkOut: day(8), guests: 2 })
         .expect(200);
-      expect(search.body.items.map((hotel: { name: string }) => hotel.name).sort()).toEqual([
-        'Cairo Central Inn (demo)',
-        'Cairo Grand Palace (demo)',
-      ]);
-      await request(app.getHttpServer())
-        .post('/api/auth/login')
-        .send({ email: demoModeratorEmail('hotel', 0), password: PASSWORD })
+      expect(search.body.items.map((hotel: { name: string }) => hotel.name).sort()).toEqual(
+        DEMO_HOTELS.filter((hotel) => hotel.cityId === 'cairo').map((hotel) => hotel.name).sort(),
+      );
+      const rated = await request(app.getHttpServer())
+        .get('/api/hotels/search')
+        .query({ cityId: 'cairo', checkIn: day(5), checkOut: day(8), guests: 2, minRating: 4.5 })
         .expect(200);
+      expect(rated.body.items.length).toBeGreaterThan(0);
+      expect(rated.body.items.length).toBeLessThan(search.body.items.length);
+      for (const email of [demoModeratorEmail('hotel', 0), demoModeratorEmail('airline', 7), demoTravellerEmail(0)]) {
+        await request(app.getHttpServer()).post('/api/auth/login').send({ email, password: PASSWORD }).expect(200);
+      }
     });
 
     it('refuses a moderator email that belongs to another kind of account, without changing it', async () => {
       await db.collection('users').updateOne({ email: demoModeratorEmail('hotel', 1) }, { $set: { role: 'USER' } });
       await expect(runDemoSeed(app, PASSWORD, NOW)).rejects.toThrow('already belongs to another account');
       expect(await db.collection('users').findOne({ email: demoModeratorEmail('hotel', 1) })).toMatchObject({ role: 'USER' });
-    });
+    }, SEED_TIMEOUT_MS);
   });
 });
