@@ -17,6 +17,7 @@ import { Payable } from './booking-provider.interface';
 import { BookingProviderRegistry } from './booking-provider.registry';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentResponseDto } from './dto/payment-response.dto';
+import { ReleaseHoldResponseDto } from './dto/release-hold-response.dto';
 import { PolicyAcceptanceService } from './policy-acceptance.service';
 import { Payment, PaymentDocument, PaymentLean } from './schemas/payment.schema';
 import { CreatedIntent, STRIPE_GATEWAY, StripeGateway } from './stripe-gateway';
@@ -104,6 +105,45 @@ export class PaymentsService {
     });
 
     return this.toResponse(created, intent.clientSecret);
+  }
+
+  /**
+   * Row 17: the traveller presses Cancel on checkout. Frees the seats or room now instead of when the hold runs out.
+   * A payment still waiting for the card is cancelled at Stripe FIRST, so it can never be paid afterwards; if Stripe
+   * is already processing it (or it succeeded), the hold stays and this answers 409. The booking then moves
+   * PENDING_PAYMENT -> EXPIRED through BookingLifecycle, which releases the inventory in the same write.
+   */
+  async releaseHold(user: AuthenticatedUser, bookingType: BookingType, bookingId: string): Promise<ReleaseHoldResponseDto> {
+    const payable = await this.getPayableOrThrow(bookingType, bookingId, user.userId);
+    if (payable.status !== BookingStatus.PENDING_PAYMENT) {
+      throw new ConflictException('This booking is not waiting for payment, so there is no hold to release');
+    }
+    const objectId = new Types.ObjectId(bookingId);
+    const processing = await this.payments.exists({ bookingType, bookingId: objectId, status: { $in: [PaymentStatus.PROCESSING] } }).exec();
+    if (processing) throw new ConflictException('The payment for this booking is already being processed');
+
+    const waiting = await this.payments.findOne({ bookingType, bookingId: objectId, status: PaymentStatus.REQUIRES_PAYMENT }).exec();
+    if (waiting) {
+      try {
+        await this.stripe.cancelPaymentIntent(waiting.stripePaymentIntentId);
+      } catch {
+        // Cancelling fails when Stripe already took the card (processing or succeeded). Only an intent that is
+        // cancelled already is safe to let go of; anything else (or Stripe not answering) keeps the hold.
+        const intent = await this.stripe.retrievePaymentIntent(waiting.stripePaymentIntentId).catch(() => null);
+        if (intent?.status !== 'canceled') {
+          throw new ConflictException('The payment for this booking is already being processed');
+        }
+      }
+      await this.payments
+        .updateOne(
+          { stripePaymentIntentId: waiting.stripePaymentIntentId, status: { $in: [PaymentStatus.REQUIRES_PAYMENT] } },
+          { $set: { status: PaymentStatus.CANCELLED } },
+        )
+        .exec();
+    }
+
+    await this.lifecycle.transition(bookingType, bookingId, BookingStatus.EXPIRED);
+    return { bookingType, bookingId, status: BookingStatus.EXPIRED };
   }
 
   async getById(user: AuthenticatedUser, paymentId: string): Promise<PaymentResponseDto> {
@@ -251,7 +291,10 @@ export class PaymentsService {
 
   /**
    * A reloaded checkout has lost the client secret. If Stripe still waits for the customer on the
-   * same amount, hand the SAME intent back; anything else in flight stays a 409.
+   * same amount, hand the SAME intent back. If Stripe says the intent was cancelled but its
+   * `payment_intent.canceled` webhook never reached us, record that and let a new intent start
+   * (row 16: otherwise the traveller is stuck on a 409 until the hold ends). Anything else in
+   * flight (processing, succeeded, amount changed, Stripe not answering) stays a 409.
    */
   private async resumeUnfinishedPayment(
     bookingType: BookingType,
@@ -266,8 +309,13 @@ export class PaymentsService {
       const payment = await this.payments
         .findOne({ bookingType, bookingId: new Types.ObjectId(bookingId), status: PaymentStatus.REQUIRES_PAYMENT })
         .exec();
-      if (!payment || payment.amountCents !== payable.amountCents || payment.currency !== payable.currency) throw conflict;
+      if (!payment) throw conflict;
       const intent = await this.stripe.retrievePaymentIntent(payment.stripePaymentIntentId).catch(() => null);
+      if (intent?.status === 'canceled') {
+        await this.setNonSuccessStatus({ id: payment.stripePaymentIntentId } as Stripe.PaymentIntent, PaymentStatus.CANCELLED);
+        return null;
+      }
+      if (payment.amountCents !== payable.amountCents || payment.currency !== payable.currency) throw conflict;
       const waiting = ['requires_payment_method', 'requires_confirmation', 'requires_action'];
       if (!intent?.clientSecret || !waiting.includes(intent.status)) throw conflict;
       return this.toResponse(payment, intent.clientSecret);

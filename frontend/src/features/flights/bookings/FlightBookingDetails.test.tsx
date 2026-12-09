@@ -112,7 +112,8 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
     render(<ConfirmProvider><FlightBookingDetails id="booking-1" initialBooking={expired} /></ConfirmProvider>);
 
     expect(screen.getByText('Expired')).toBeInTheDocument();
-    expect(screen.getByText('Payment window expired')).toBeInTheDocument();
+    expect(screen.getByText('Not paid, no longer held')).toBeInTheDocument();
+    expect(screen.getByText(/or you cancelled it at checkout\. Its seats were released and nothing was charged\./)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 
@@ -135,7 +136,7 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
 
     render(<ConfirmProvider><FlightBookingDetails id="booking-1" /></ConfirmProvider>);
 
-    await waitFor(() => expect(screen.getByText('Payment window expired')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Not paid, no longer held')).toBeInTheDocument());
     expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 
