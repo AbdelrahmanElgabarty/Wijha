@@ -28,9 +28,18 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
+/**
+ * Pastes rather than types: typing a 73-character password key by key into two fields is ~146 re-renders and went
+ * past the 5 s test timeout under a busy full run. The form validates on submit, so the result is the same.
+ */
+async function fill(label: RegExp, value: string) {
+  await userEvent.click(screen.getByLabelText(label));
+  await userEvent.paste(value);
+}
+
 async function submit(password = 'N3wPassw0rd', confirm = password) {
-  if (password) await userEvent.type(screen.getByLabelText(/^New password/), password);
-  if (confirm) await userEvent.type(screen.getByLabelText(/^Confirm new password/), confirm);
+  if (password) await fill(/^New password/, password);
+  if (confirm) await fill(/^Confirm new password/, confirm);
   await userEvent.click(screen.getByRole('button', { name: 'Set new password' }));
 }
 
