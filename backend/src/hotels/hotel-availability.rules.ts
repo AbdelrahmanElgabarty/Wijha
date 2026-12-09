@@ -67,21 +67,15 @@ export function freeRangesInStay(
 }
 
 /**
- * Q4 in the hotel search: the union of several half-open ranges, sorted, with overlapping or touching ranges joined
- * ([8, 10) and [10, 12) become [8, 12)). Used to say on which nights a hotel has at least one room free.
+ * Q4 in the hotel search: the free ranges of the hotel's rooms, each room's own range as it is, with exact duplicates
+ * dropped and sorted by start then end ([8, 10) and [9, 12) stay two ranges, so the card shows what each room really
+ * has, not a joined range no single room can offer). Several rooms with the same range show it once.
  */
-export function mergeRanges(ranges: DateRange[]): DateRange[] {
+export function distinctRanges(ranges: DateRange[]): DateRange[] {
   const sorted = [...ranges].sort((a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate));
-  const merged: DateRange[] = [];
-  for (const range of sorted) {
-    const last = merged[merged.length - 1];
-    if (last && range.startDate <= last.endDate) {
-      if (range.endDate > last.endDate) last.endDate = range.endDate;
-    } else {
-      merged.push({ startDate: range.startDate, endDate: range.endDate });
-    }
-  }
-  return merged;
+  return sorted
+    .filter((range, index) => index === 0 || range.startDate !== sorted[index - 1].startDate || range.endDate !== sorted[index - 1].endDate)
+    .map(({ startDate, endDate }) => ({ startDate, endDate }));
 }
 
 export interface RoomChoice {

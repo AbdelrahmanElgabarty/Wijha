@@ -20,6 +20,7 @@ import { formatMoney } from '@/lib/formatMoney';
 import { reviewOfBooking } from '@/api/hotelReviews';
 import { HotelReservationCancellation } from './HotelReservationCancellation';
 import { HotelStayReview } from './review/HotelStayReview';
+import { roomTitle } from './hotelDetails';
 import styles from './hotel-reservations.module.css';
 
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
@@ -237,7 +238,7 @@ export function HotelReservationDetails({
           <ul className={styles.roomList}>
             {booking.rooms.map((room) => (
               <li className={styles.room} key={room.roomId}>
-                <p className={styles.roomName}>{room.type} room {room.name}</p>
+                <p className={styles.roomName}>{roomTitle(room)}</p>
                 <p className={styles.roomPrice}>{formatMoney(room.totalCents, booking.currency)}</p>
                 <p className={styles.roomInfo}>
                   {room.adults} {plural(room.adults, 'adult')} · {room.children}{' '}

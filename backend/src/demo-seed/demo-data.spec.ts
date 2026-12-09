@@ -113,6 +113,17 @@ describe('demo seed data', () => {
   });
 });
 
+describe('demo room names', () => {
+  it('do not repeat the room type, which the pages print before the name ("Single room B1 Single Room")', () => {
+    for (const hotel of DEMO_HOTELS) {
+      for (const room of hotel.rooms) {
+        const words = room.name.toLowerCase().split(/[^a-z0-9]+/);
+        expect([hotel.name, room.name, words.includes(room.type.toLowerCase())]).toEqual([hotel.name, room.name, false]);
+      }
+    }
+  });
+});
+
 describe('demo seed password and target', () => {
   it('uses DEMO_SEED_PASSWORD when it follows the account rules', () => {
     expect(demoPassword({ DEMO_SEED_PASSWORD: 'Demo1234' })).toEqual({ password: 'Demo1234', generated: false });

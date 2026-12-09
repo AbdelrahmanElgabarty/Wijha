@@ -7,7 +7,7 @@ import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
 import { formatMoney } from '@/lib/formatMoney';
 import { toFriendlyError } from '@/lib/apiError';
-import { freeRangeLabel } from './hotelDetails';
+import { freeRangeLabel, guestLimitText, roomTitle } from './hotelDetails';
 import styles from './hotel-details.module.css';
 
 /**
@@ -55,12 +55,12 @@ export function PartlyFreeRooms({
       </p>
       <div className={styles.roomGrid}>
         {rooms.map((room) => (
-          <article className={`card ${styles.roomCard}`} key={room.roomId} aria-label={`${room.type} room ${room.name}, partly free`}>
+          <article className={`card ${styles.roomCard}`} key={room.roomId} aria-label={`${roomTitle(room)}, partly free`}>
             <div className={styles.roomHeading}>
               <div>
-                <h3>{room.type} room {room.name}</h3>
+                <h3>{roomTitle(room)}</h3>
                 <p className={styles.muted}>
-                  {room.beds} {room.beds === 1 ? 'bed' : 'beds'} · Up to {room.maxOccupancy} guests ·{' '}
+                  {room.beds} {room.beds === 1 ? 'bed' : 'beds'} · {guestLimitText(room.maxOccupancy)} ·{' '}
                   {formatMoney(room.pricePerNightCents, room.currency)} per night
                 </p>
               </div>

@@ -14,6 +14,7 @@ import { Spinner } from '@/components/Spinner';
 import { StatusBadge } from '@/components/StatusBadge';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
+import { roomTitle } from './hotelDetails';
 import styles from './hotel-reservations.module.css';
 
 const GROUPS: Array<{ value: HotelBookingGroup; label: string; emptyTitle: string; emptyDescription: string }> = [
@@ -87,7 +88,7 @@ function ReservationCard({
         <div>
           <dt>Rooms</dt>
           <dd>
-            {booking.rooms.map((room) => `${room.type} room ${room.name}`).join(', ')}
+            {booking.rooms.map((room) => roomTitle(room)).join(', ')}
           </dd>
         </div>
         <div>

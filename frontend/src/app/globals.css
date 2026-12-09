@@ -1039,6 +1039,18 @@ a.btn {
   color: var(--foreground);
 }
 
+/* Signed in, the header holds the site name, up to eight links, the bell, Logout and the theme button: more than the
+   64rem page column, so on wide screens it gets more room and stays on one row. */
+@media (min-width: 64rem) {
+  .site-header-inner {
+    max-width: 90rem;
+    column-gap: var(--space-3);
+  }
+  .site-nav-link {
+    padding: 0 var(--space-2);
+  }
+}
+
 @media (min-width: 40rem) {
   .site-menu-button {
     display: none;
