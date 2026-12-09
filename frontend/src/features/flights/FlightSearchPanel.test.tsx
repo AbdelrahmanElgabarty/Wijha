@@ -12,6 +12,7 @@ const fetchMock = vi.fn();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 const form: SearchFormValues = {
+  tripType: 'ONE_WAY',
   departureAirport: 'CAI',
   arrivalAirport: 'JFK',
   departureDate: '2026-12-01',
@@ -89,7 +90,7 @@ function mountRoundTrip(initial: FlightSelection = {}) {
     const [selection, setSelection] = useState(initial);
     return (
       <FlightSearchPanel
-        query={toFlightSearchQuery({ ...form, returnDate: '2026-12-08' })}
+        query={toFlightSearchQuery({ ...form, tripType: 'ROUND_TRIP', returnDate: '2026-12-08' })}
         onQueryChange={vi.fn()}
         selection={selection}
         onSelectionChange={(next) => {
@@ -167,13 +168,13 @@ describe('FlightSearchPanel (FLT-11, FLT-12, FLT-15)', () => {
           : json({ outbound: page([outboundFlight]), return: page([returnFlight]) }),
       ),
     );
-    mount(toFlightSearchQuery({ ...form, returnDate: '2026-12-08' }));
+    mount(toFlightSearchQuery({ ...form, tripType: 'ROUND_TRIP', returnDate: '2026-12-08' }));
 
     expect(await screen.findByRole('heading', { name: 'Outbound flights' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Return flights' })).toBeInTheDocument();
     expect(screen.getByText('MS985')).toBeInTheDocument();
     expect(screen.getByText('MS986')).toBeInTheDocument();
-    expect(screen.getByText(/Round trip/)).toBeInTheDocument();
+    expect(screen.getByText(/· Round trip/)).toBeInTheDocument();
   });
 
   it('applies a price filter and sort without dropping the route', async () => {

@@ -14544,6 +14544,101 @@
           "itineraries"
         ]
       }
+    },
+    "/api/bookings/{type}/{id}/release-hold": {
+      "post": {
+        "description": "For a booking still waiting for payment. A payment that is still waiting for the card is cancelled at Stripe first, so it can never be charged afterwards. The booking becomes EXPIRED and its seats or room are released at once instead of when the hold runs out. Nothing is charged. A paid booking is cancelled through its own cancel route.",
+        "operationId": "BookingPoliciesController_releaseHold",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseHoldResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ":type must be FLIGHT or HOTEL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only travelers (role USER) can release their own hold",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The booking is unknown or belongs to another traveler",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The booking is not waiting for payment any more, or Stripe is already processing its payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Cancel an unpaid booking from checkout and free its seats or room now (row 17)",
+        "tags": [
+          "booking-policies"
+        ]
+      }
     }
   },
   "info": {
@@ -19210,7 +19305,7 @@
           "farePerPassengerCents": {
             "type": "number",
             "example": 45000,
-            "description": "Fare per adult/child in cents"
+            "description": "Fare per adult (and per child on bookings made before the half child fare) in cents"
           },
           "infantFareCents": {
             "type": "number",
@@ -19224,6 +19319,11 @@
           },
           "flight": {
             "$ref": "#/components/schemas/FlightResponseDto"
+          },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -19232,6 +19332,7 @@
           "seats",
           "farePerPassengerCents",
           "infantFareCents",
+          "childFareCents",
           "baggageFeeCents",
           "flight"
         ]
@@ -19966,7 +20067,7 @@
           "farePerPassengerCents": {
             "type": "number",
             "example": 45000,
-            "description": "Fare per adult/child in cents"
+            "description": "Fare per adult (and per child on bookings made before the half child fare) in cents"
           },
           "infantFareCents": {
             "type": "number",
@@ -19977,6 +20078,11 @@
             "type": "number",
             "example": 3000,
             "description": "Extra-baggage fees for this segment in cents"
+          },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -19985,6 +20091,7 @@
           "seats",
           "farePerPassengerCents",
           "infantFareCents",
+          "childFareCents",
           "baggageFeeCents"
         ]
       },
@@ -20033,7 +20140,7 @@
           "farePerPassengerCents": {
             "type": "number",
             "example": 45000,
-            "description": "Fare per adult/child in cents"
+            "description": "Fare per adult (and per child on bookings made before the half child fare) in cents"
           },
           "infantFareCents": {
             "type": "number",
@@ -20079,6 +20186,11 @@
           "createdAt": {
             "type": "string",
             "example": "2026-11-07T12:00:00.000Z"
+          },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -20090,6 +20202,7 @@
           "seats",
           "farePerPassengerCents",
           "infantFareCents",
+          "childFareCents",
           "totalCents",
           "baggageFeeCents",
           "currency",
@@ -22387,6 +22500,36 @@
         },
         "required": [
           "flightId"
+        ]
+      },
+      "ReleaseHoldResponseDto": {
+        "type": "object",
+        "properties": {
+          "bookingType": {
+            "enum": [
+              "FLIGHT",
+              "HOTEL"
+            ],
+            "type": "string",
+            "example": "FLIGHT"
+          },
+          "bookingId": {
+            "type": "string",
+            "example": "674a1b2c3d4e5f6a7b8c9d01"
+          },
+          "status": {
+            "enum": [
+              "EXPIRED"
+            ],
+            "type": "string",
+            "example": "EXPIRED",
+            "description": "Always EXPIRED: the hold was released and the seats or room are free again. Nothing was charged."
+          }
+        },
+        "required": [
+          "bookingType",
+          "bookingId",
+          "status"
         ]
       }
     }

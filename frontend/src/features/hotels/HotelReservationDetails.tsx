@@ -175,8 +175,11 @@ export function HotelReservationDetails({
       ) : null}
 
       {currentStatus === 'EXPIRED' ? (
-        <Alert variant="warning" title="This reservation has expired">
-          <p><StatusBadge status={currentStatus} /> The payment hold has ended and the rooms were released.</p>
+        <Alert variant="warning" title="Not paid, no longer held">
+          <p>
+            <StatusBadge status={currentStatus} /> This reservation was not paid: the time to pay ran out, or you cancelled it at
+            checkout. The rooms were released and nothing was charged.
+          </p>
         </Alert>
       ) : null}
 

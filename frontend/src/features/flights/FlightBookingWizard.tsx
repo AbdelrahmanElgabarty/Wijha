@@ -115,7 +115,7 @@ function FlightLine({ flight, cabinClass }: { flight: FlightDetails; cabinClass:
       </p>
       <p className="field-hint">
         {formatDuration(flight.departureAt, flight.arrivalAt)}
-        {cabin ? ` · ${formatMoney(cabin.priceCents, flight.currency)} per adult or child` : ''}
+        {cabin ? ` · ${formatMoney(cabin.priceCents, flight.currency)} per adult, children 2–11 pay half` : ''}
       </p>
     </div>
   );
@@ -593,7 +593,7 @@ export function FlightBookingWizard({
             <p className="field-hint">
               {counts.adults} {counts.adults === 1 ? 'adult' : 'adults'}, {counts.children}{' '}
               {counts.children === 1 ? 'child' : 'children'} and {counts.infants}{' '}
-              {counts.infants === 1 ? 'infant' : 'infants'}. Infants pay 10% of the fare and take no seat.
+              {counts.infants === 1 ? 'infant' : 'infants'}. Children pay half the adult fare. Infants pay 10% of it and take no seat.
             </p>
           </Card>
 

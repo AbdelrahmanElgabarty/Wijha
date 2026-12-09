@@ -1,5 +1,8 @@
 import {
   bookingTotalCents,
+  childFareCents,
+  childFareRuleOf,
+  childFareUnder,
   infantFareCents,
   seatsNeeded,
 } from './booking-price';
@@ -17,10 +20,25 @@ describe('booking price (FLT-22)', () => {
     expect(infantFareCents(0)).toBe(0);
   });
 
-  it('total = (adults + children) x fare + infants x infant fare, in integer cents', () => {
+  it('a child pays half the fare, rounded to the nearest cent (Q1, FLT-12(b) spec change)', () => {
+    expect(childFareCents(45000)).toBe(22500);
+    expect(childFareCents(45001)).toBe(22501); // 22500.5 rounds up
+    expect(childFareCents(0)).toBe(0);
+  });
+
+  it('a booking with a stored child fare is priced HALF; one without (made before Q1) FULL', () => {
+    expect(childFareRuleOf({ childFareCents: 22500 })).toBe('HALF');
+    expect(childFareRuleOf({ childFareCents: 0 })).toBe('HALF');
+    expect(childFareRuleOf({})).toBe('FULL');
+    expect(childFareRuleOf({ childFareCents: null })).toBe('FULL');
+    expect(childFareUnder('HALF', 45000)).toBe(22500);
+    expect(childFareUnder('FULL', 45000)).toBe(45000);
+  });
+
+  it('total = adults x fare + children x half fare + infants x infant fare, in integer cents', () => {
     expect(
       bookingTotalCents(45000, { adults: 2, children: 1, infants: 1 }),
-    ).toBe(3 * 45000 + 4500);
+    ).toBe(2 * 45000 + 22500 + 4500);
     expect(
       bookingTotalCents(45000, { adults: 1, children: 0, infants: 0 }),
     ).toBe(45000);
@@ -33,6 +51,12 @@ describe('booking price (FLT-22)', () => {
     expect(bookingTotalCents(45000, counts)).toBe(45000);
     expect(
       bookingTotalCents(45000, { adults: 2, children: 1, infants: 1 }, 6000),
+    ).toBe(2 * 45000 + 22500 + 4500 + 6000);
+  });
+
+  it('the FULL rule (bookings made before Q1) prices a child at the full fare', () => {
+    expect(
+      bookingTotalCents(45000, { adults: 2, children: 1, infants: 1 }, 6000, 'FULL'),
     ).toBe(3 * 45000 + 4500 + 6000);
   });
 

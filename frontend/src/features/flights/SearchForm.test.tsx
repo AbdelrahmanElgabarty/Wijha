@@ -31,6 +31,7 @@ beforeEach(() => {
 });
 
 const valid: SearchFormValues = {
+  tripType: 'ONE_WAY',
   departureAirport: 'CAI',
   arrivalAirport: 'JFK',
   departureDate: '2026-12-01',
@@ -61,11 +62,26 @@ describe('SearchForm (FLT-11)', () => {
   });
 
   it('rejects a return date before the departure date', async () => {
-    const onSearch = mount({ ...valid, departureDate: '2026-12-08', returnDate: '2026-12-01' });
+    const onSearch = mount({ ...valid, tripType: 'ROUND_TRIP', departureDate: '2026-12-08', returnDate: '2026-12-01' });
     await userEvent.click(screen.getByRole('button', { name: 'Search flights' }));
 
     expect(await screen.findByText('The return date must be on or after the departure date.')).toBeInTheDocument();
     expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('offers Round trip or One way (row 10): the return date is asked for, and required, only for a round trip', async () => {
+    const onSearch = mount({ ...valid, tripType: 'ROUND_TRIP', returnDate: '' });
+
+    expect(screen.getByRole('radio', { name: 'Round trip' })).toBeChecked();
+    expect(screen.getByLabelText(/Return date/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Search flights' }));
+    expect(await screen.findByText('Choose a return date, or pick One way.')).toBeInTheDocument();
+    expect(onSearch).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'One way' }));
+    expect(screen.queryByLabelText(/Return date/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Search flights' }));
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ tripType: 'ONE_WAY' }));
   });
 
   it('sends the form with normalised airport codes once everything is valid', async () => {

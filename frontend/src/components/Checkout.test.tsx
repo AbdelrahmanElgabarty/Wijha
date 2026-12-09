@@ -22,6 +22,7 @@ vi.mock('@stripe/react-stripe-js', () => ({
 }));
 
 import { Checkout } from './Checkout';
+import { ConfirmProvider } from './ConfirmProvider';
 
 const reply = (body: object, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 const failure = (statusCode: number, message: string) => reply({ statusCode, message }, statusCode);
@@ -33,6 +34,7 @@ interface World {
   bookingConflict: boolean;
   payments: Record<string, { status: string }>;
   createReply: () => Promise<Response>;
+  releaseReply?: () => Promise<Response>;
 }
 let world: World;
 const calls: Array<{ method: string; path: string; body?: unknown }> = [];
@@ -59,6 +61,9 @@ function fakeBackend(input: string, init: RequestInit = {}) {
     });
   }
   if (input.endsWith('/policies')) return reply(policies);
+  if (input.endsWith('/release-hold') && method === 'POST') {
+    return world.releaseReply ? world.releaseReply() : reply({ bookingType: 'FLIGHT', bookingId: 'b1', status: 'EXPIRED' }, 201);
+  }
   if (input.endsWith('/accept-policies')) return reply({ acceptedAt: new Date().toISOString() }, 201);
   if (input === '/api/payments' && method === 'POST') return world.createReply();
   const retry = input.match(/^\/api\/payments\/(\w+)\/retry$/);
@@ -71,7 +76,9 @@ function fakeBackend(input: string, init: RequestInit = {}) {
 function renderCheckout(type: 'flight' | 'hotel' = 'flight') {
   return render(
     <SWRConfig value={{ ...swrDefaults, provider: () => new Map(), dedupingInterval: 0 }}>
-      <Checkout type={type} bookingId="b1" />
+      <ConfirmProvider>
+        <Checkout type={type} bookingId="b1" />
+      </ConfirmProvider>
     </SWRConfig>,
   );
 }
@@ -219,8 +226,56 @@ describe('Checkout (PAY-01 / PAY-02)', () => {
     renderCheckout();
     await readyToPay(user);
     await user.click(payButton());
-    expect(await screen.findByText('A payment for this booking is already in progress.')).toBeInTheDocument();
+    expect(await screen.findByText('A payment for this booking is already being processed.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View booking status' })).toHaveAttribute('href', '/bookings/flights/b1');
+    expect(screen.queryByText(/until its time runs out/)).not.toBeInTheDocument();
     expect(stripe.confirmCardPayment).not.toHaveBeenCalled();
+  });
+
+  describe('Cancel booking (row 17)', () => {
+    const cancelButton = () => screen.getByRole('button', { name: 'Cancel booking' });
+    const releasePosts = () => posts().filter((path) => path.endsWith('/release-hold'));
+
+    it('asks first, then releases the hold and says nothing was charged', async () => {
+      const user = userEvent.setup();
+      renderCheckout();
+      await screen.findByText(/Cancelling 7 days or more before/);
+      await user.click(cancelButton());
+      const dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByText(/Your seats will be released now and nothing will be charged/)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Cancel booking' }));
+
+      expect(await screen.findByText('Booking cancelled')).toBeInTheDocument();
+      expect(screen.getByText(/Nothing was charged. The seats are free again./)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Search flights again' })).toHaveAttribute('href', '/flights');
+      expect(releasePosts()).toEqual(['/api/bookings/FLIGHT/b1/release-hold']);
+      expect(screen.queryByRole('button', { name: /^Pay / })).not.toBeInTheDocument();
+    });
+
+    it('keeps the booking when the traveller changes their mind', async () => {
+      const user = userEvent.setup();
+      renderCheckout('hotel');
+      await screen.findByText(/Cancelling 7 days or more before/);
+      await user.click(cancelButton());
+      const dialog = await screen.findByRole('alertdialog');
+      expect(within(dialog).getByText(/Your room will be released now/)).toBeInTheDocument();
+      await user.click(within(dialog).getByRole('button', { name: 'Keep booking' }));
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+      expect(releasePosts()).toEqual([]);
+      expect(payButton()).toBeInTheDocument();
+    });
+
+    it('explains when the payment is already being processed and points to the status page', async () => {
+      world.releaseReply = () => failure(409, 'The payment for this booking is already being processed');
+      const user = userEvent.setup();
+      renderCheckout();
+      await screen.findByText(/Cancelling 7 days or more before/);
+      await user.click(cancelButton());
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel booking' }));
+      expect(await screen.findByText(/can no longer be cancelled here/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'View booking status' })).toHaveAttribute('href', '/bookings/flights/b1');
+      expect(screen.queryByText('Booking cancelled')).not.toBeInTheDocument();
+    });
   });
 
   it('sends a booking that is already confirmed to its status page', async () => {

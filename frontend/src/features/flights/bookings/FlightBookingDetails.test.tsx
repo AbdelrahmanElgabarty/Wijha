@@ -12,6 +12,8 @@ import {
 
 const useApiMock = vi.hoisted(() => vi.fn());
 vi.mock('@/api/useApi', () => ({ useApi: (...args: unknown[]) => useApiMock(...args) }));
+// The change-flight panel has its own tests; here it only has to be placed on confirmed bookings.
+vi.mock('./FlightChangePanel', () => ({ FlightChangePanel: () => <p>Change flight panel</p> }));
 
 const mutate = vi.fn();
 
@@ -76,6 +78,7 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
     expect(screen.getByText('Amina Example')).toBeInTheDocument();
     expect(screen.getByText('Extra baggage')).toBeInTheDocument();
     expect(screen.getByText('$30.00')).toBeInTheDocument();
+    expect(screen.getByText('Change flight panel')).toBeInTheDocument();
   });
 
   it('does not offer an e-ticket for a confirmed legacy booking without a reference', () => {
@@ -112,7 +115,8 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
     render(<ConfirmProvider><FlightBookingDetails id="booking-1" initialBooking={expired} /></ConfirmProvider>);
 
     expect(screen.getByText('Expired')).toBeInTheDocument();
-    expect(screen.getByText('Payment window expired')).toBeInTheDocument();
+    expect(screen.getByText('Not paid, no longer held')).toBeInTheDocument();
+    expect(screen.getByText(/or you cancelled it at checkout\. Its seats were released and nothing was charged\./)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 
@@ -135,7 +139,7 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
 
     render(<ConfirmProvider><FlightBookingDetails id="booking-1" /></ConfirmProvider>);
 
-    await waitFor(() => expect(screen.getByText('Payment window expired')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Not paid, no longer held')).toBeInTheDocument());
     expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 

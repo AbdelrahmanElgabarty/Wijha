@@ -14,6 +14,8 @@ let auth: { user: { id: string; role: string } | null; loading: boolean } = { us
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => toast }));
 vi.mock('@/components/AuthProvider', () => ({ useAuth: () => auth }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const refreshPostPages = vi.fn();
+vi.mock('../delete/refreshPostPages', () => ({ refreshPostPages: (postId: string, authorId: string) => refreshPostPages(postId, authorId) }));
 
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status });
 const comment = (id: string, authorId: string, body: string, over: object = {}) => ({
@@ -182,5 +184,45 @@ describe('report (GEN-09) and guests (ACC-10)', () => {
     expect(push).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(calls('GET', '/api/posts/p1/like')).toHaveLength(0);
+  });
+});
+
+describe('admin delete (GEN-10, row 30)', () => {
+  beforeEach(() => {
+    auth = { user: { id: 'admin', role: 'ADMIN' }, loading: false };
+    refreshPostPages.mockReset();
+    commentAnswer = () => json(null, 204);
+  });
+
+  it('offers an admin Delete instead of Report on the post and on comments; other roles do not see it', () => {
+    mount();
+    expect(screen.getByRole('button', { name: 'Delete post (admin)' })).toBeVisible();
+    expect(within(othersComment()).getByRole('button', { name: 'Delete comment (admin)' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Report post' })).toBeNull();
+  });
+
+  it('asks first, then deletes the post, refreshes its cached pages and opens the blog', async () => {
+    mount();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete post (admin)' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Delete this post as admin?');
+    expect(dialog).toHaveTextContent('“Three days in Cairo”: The post is deleted for everyone');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(calls('DELETE', '/api/admin/content/POST/p1')).toHaveLength(0);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete post (admin)' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete post' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/blog'));
+    expect(calls('DELETE', '/api/admin/content/POST/p1')).toHaveLength(1);
+    expect(refreshPostPages).toHaveBeenCalledWith('p1', 'author');
+    expect(toast.success).toHaveBeenCalledWith('The post was deleted.');
+  });
+
+  it('deletes another reader\'s comment after confirming', async () => {
+    mount();
+    await userEvent.click(within(othersComment()).getByRole('button', { name: 'Delete comment (admin)' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete comment' }));
+    await waitFor(() => expect(calls('DELETE', '/api/admin/content/COMMENT/c1')).toHaveLength(1));
+    expect(toast.success).toHaveBeenCalledWith('The comment was deleted.');
   });
 });

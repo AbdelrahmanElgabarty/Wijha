@@ -210,6 +210,19 @@ describe('PaymentsService', () => {
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
+    it('starts a new payment when Stripe already cancelled the unfinished one but its webhook never arrived (row 16)', async () => {
+      acceptPolicies();
+      const first = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      const firstIntent = [...stripe.intents.keys()][0];
+      stripe.setStatus(firstIntent, 'canceled');
+
+      const again = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      expect(again.id).not.toBe(first.id);
+      expect(again.status).toBe(PaymentStatus.REQUIRES_PAYMENT);
+      expect(stripe.intents.size).toBe(2);
+      expect((await service.getById(user(OWNER_ID), first.id)).status).toBe(PaymentStatus.CANCELLED);
+    });
+
     it('rejects with 404 (never a 409 leaking that a payment is in flight) for a stranger', async () => {
       acceptPolicies();
       await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
@@ -267,6 +280,50 @@ describe('PaymentsService', () => {
       await expect(
         service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID }),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+  });
+
+  describe('releaseHold (row 17)', () => {
+    const release = (userId = OWNER_ID) => service.releaseHold(user(userId), BookingType.FLIGHT, BOOKING_ID);
+
+    it('expires a booking with no payment started and reports EXPIRED', async () => {
+      await expect(release()).resolves.toEqual({ bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID, status: BookingStatus.EXPIRED });
+      expect(flights.status(BOOKING_ID)).toBe(BookingStatus.EXPIRED);
+    });
+
+    it('cancels a payment still waiting for the card at Stripe before releasing the hold', async () => {
+      acceptPolicies();
+      const payment = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      await release();
+      expect([...stripe.intents.values()][0].status).toBe('canceled');
+      expect((await service.getById(user(OWNER_ID), payment.id)).status).toBe(PaymentStatus.CANCELLED);
+      expect(flights.status(BOOKING_ID)).toBe(BookingStatus.EXPIRED);
+    });
+
+    it('keeps the hold with 409 when Stripe has already taken the card', async () => {
+      acceptPolicies();
+      await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      stripe.setStatus([...stripe.intents.keys()][0], 'succeeded');
+      await expect(release()).rejects.toBeInstanceOf(ConflictException);
+      expect(flights.status(BOOKING_ID)).toBe(BookingStatus.PENDING_PAYMENT);
+    });
+
+    it('keeps the hold with 409 while our record says the payment is processing', async () => {
+      acceptPolicies();
+      await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      await service.handleWebhookEvent(paymentIntentEvent('payment_intent.processing', [...stripe.intents.keys()][0]));
+      await expect(release()).rejects.toBeInstanceOf(ConflictException);
+      expect(flights.status(BOOKING_ID)).toBe(BookingStatus.PENDING_PAYMENT);
+    });
+
+    it('answers 404 to a stranger and leaves the booking alone', async () => {
+      await expect(release(OTHER_USER_ID)).rejects.toBeInstanceOf(NotFoundException);
+      expect(flights.status(BOOKING_ID)).toBe(BookingStatus.PENDING_PAYMENT);
+    });
+
+    it('answers 409 when the booking is no longer waiting for payment', async () => {
+      await release();
+      await expect(release()).rejects.toBeInstanceOf(ConflictException);
     });
   });
 

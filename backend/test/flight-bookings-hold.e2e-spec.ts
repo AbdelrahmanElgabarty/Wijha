@@ -357,7 +357,9 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         seats: 3,
         farePerPassengerCents: 45000,
         infantFareCents: 4500,
-        totalCents: 3 * 45000,
+        // Q1 (FLT-12(b) spec change): a child pays half the cabin fare but still takes a seat.
+        childFareCents: 22500,
+        totalCents: 2 * 45000 + 22500,
         status: 'PENDING_PAYMENT',
       });
       expect(typeof res.body.currency).toBe('string');
@@ -378,6 +380,8 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         .findOne({ _id: new Types.ObjectId(res.body.id) });
       expect(stored?.userId.toString()).toBe(travelerId);
       expect(stored?.airlineId.toString()).toBe(airline.id);
+      expect(stored?.childFareCents).toBe(22500);
+      expect(stored?.segments?.[0].childFareCents).toBe(22500);
     });
 
     it('infants take no seat and pay 10% of the fare', async () => {
@@ -391,7 +395,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         .expect(201);
 
       expect(res.body.seats).toBe(3);
-      expect(res.body.totalCents).toBe(3 * 45000 + 2 * 4500);
+      expect(res.body.totalCents).toBe(2 * 45000 + 22500 + 2 * 4500);
       expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 3 });
     });
 
@@ -783,6 +787,59 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
     });
   });
 
+  describe('POST /api/bookings/flight/:id/release-hold (row 17: Cancel on checkout)', () => {
+    const release = (id: string, cookie = traveler) => http().post(`/api/bookings/flight/${id}/release-hold`).set('Cookie', cookie);
+    const startPayment = async (id: string) => {
+      await http().post(`/api/bookings/flight/${id}/accept-policies`).set('Cookie', traveler).expect(201);
+      return (await http().post('/api/payments').set('Cookie', traveler).send({ bookingType: 'FLIGHT', bookingId: id }).expect(201)).body as {
+        id: string;
+      };
+    };
+    const intentOf = async (paymentId: string) =>
+      (await connection.collection('payments').findOne({ _id: new Types.ObjectId(paymentId) }))!;
+
+    it('frees the seats at once, cancels the waiting PaymentIntent and leaves the booking EXPIRED', async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const id = await hold(flightId, { adults: 2 });
+      const payment = await startPayment(id);
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 2 });
+
+      const res = await release(id).expect(201);
+      expect(res.body).toEqual({ bookingType: 'FLIGHT', bookingId: id, status: 'EXPIRED' });
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 0 });
+      const row = await intentOf(payment.id);
+      expect(row.status).toBe('CANCELLED');
+      expect(stripeGateway.intents.get(row.stripePaymentIntentId as string)?.status).toBe('canceled');
+      expect((await bookingModel.findById(id).lean())?.status).toBe(BookingStatus.EXPIRED);
+
+      // Nothing more can happen to it: no second release, no payment.
+      await release(id).expect(409);
+      await http().post('/api/payments').set('Cookie', traveler).send({ bookingType: 'FLIGHT', bookingId: id }).expect(409);
+    });
+
+    it('keeps the hold (409) when Stripe has already taken the card', async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const id = await hold(flightId);
+      const payment = await startPayment(id);
+      stripeGateway.setStatus((await intentOf(payment.id)).stripePaymentIntentId as string, 'succeeded');
+
+      await release(id).expect(409);
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 1 });
+      expect((await bookingModel.findById(id).lean())?.status).toBe(BookingStatus.PENDING_PAYMENT);
+    });
+
+    it("answers 404 for another traveller's booking and 400 for a bad type, holding on to the seats", async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const id = await hold(flightId);
+      await release(id, otherTraveler).expect(404);
+      await http().post(`/api/bookings/train/${id}/release-hold`).set('Cookie', traveler).expect(400);
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 1 });
+    });
+  });
+
   describe('POST /api/flight-bookings (FLT-19)', () => {
     const passenger = (
       fullName: string,
@@ -843,7 +900,8 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         ],
         seats: 2,
         baggageFeeCents: 3000,
-        totalCents: 97500,
+        // adult 45,000 + child at half fare 22,500 + infant 4,500 + one extra bag 3,000 (Q1)
+        totalCents: 75000,
         status: 'PENDING_PAYMENT',
       });
       expect(res.body.passengers[0]).not.toHaveProperty('passportOrIdNumber');
@@ -3312,6 +3370,59 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       // Repeating the same change is not idempotent success: the flight is already booked.
       await changeRequest(bookingId, { flightId: newFlightId }).expect(409);
       expect(await cabinOf(newFlightId)).toMatchObject({ bookedSeats: 1 });
+    });
+
+    describe('children keep the fare rule their booking was made under (Q1, FLT-12(b))', () => {
+      async function routePair(numbers: [string, string]) {
+        const oldFlightId = await createFlight({ flightNumber: numbers[0] });
+        const newFlightId = await createFlight({
+          flightNumber: numbers[1],
+          departureLocalTime: '2090-12-03T14:30',
+          arrivalLocalTime: '2090-12-03T19:45',
+        });
+        await addCabin(oldFlightId, 'ECONOMY', 10, 0, 0, 45000);
+        await addCabin(newFlightId, 'ECONOMY', 10, 0, 0, 45000);
+        return { oldFlightId, newFlightId };
+      }
+
+      it('a new booking (half child fare) changes at an unchanged total and stays on the half rule', async () => {
+        const { oldFlightId, newFlightId } = await routePair(['MS940', 'MS941']);
+        const bookingId = await confirmedBooking(oldFlightId, { adults: 1, children: 1 });
+        expect((await storedBooking(bookingId))?.totalCents).toBe(45000 + 22500);
+
+        const changed = await changeRequest(bookingId, { flightId: newFlightId }).expect(200);
+
+        expect(changed.body).toMatchObject({
+          totalCents: 67500,
+          segments: [{ flightId: newFlightId, childFareCents: 22500 }],
+        });
+        const stored = await storedBooking(bookingId);
+        expect(stored?.childFareCents).toBe(22500);
+        expect(stored?.segments?.[0].childFareCents).toBe(22500);
+      });
+
+      it('a booking made before the half child fare keeps full-fare children: no surprise refund, still the full rule after', async () => {
+        const { oldFlightId, newFlightId } = await routePair(['MS942', 'MS943']);
+        const bookingId = await confirmedBooking(oldFlightId, { adults: 1, children: 1 });
+        // Make it look like a booking from before Q1: no stored child fare, and the child paid the full fare.
+        await connection.collection('flightBookings').updateOne(
+          { _id: new Types.ObjectId(bookingId) },
+          { $unset: { childFareCents: '', 'segments.0.childFareCents': '' }, $set: { totalCents: 90000 } },
+        );
+        const before = await http().get(`${BOOKING}/${bookingId}`).set('Cookie', traveler).expect(200);
+        expect(before.body).toMatchObject({ segments: [{ childFareCents: 45000 }] });
+
+        // Same cabin fare on the replacement: the total is unchanged (90,000), so the equal-fare change goes through.
+        // Repricing the child at half would make it 67,500 and be refused as a fare difference.
+        const changed = await changeRequest(bookingId, { flightId: newFlightId }).expect(200);
+
+        expect(changed.body).toMatchObject({ totalCents: 90000, segments: [{ childFareCents: 45000 }], refund: null });
+        const stored = await storedBooking(bookingId);
+        expect(stored?.totalCents).toBe(90000);
+        expect(stored).not.toHaveProperty('childFareCents');
+        expect(stored?.segments?.[0]).not.toHaveProperty('childFareCents');
+        expect(await connection.collection('refunds').countDocuments()).toBe(0);
+      });
     });
 
     it('rejects a different route, airline, the same flight or a missing cabin without touching inventory', async () => {
