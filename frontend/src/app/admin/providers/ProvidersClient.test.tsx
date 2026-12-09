@@ -157,6 +157,17 @@ it('requires airline details and clears fields and errors when switching form ty
   expect(mutations('POST')).toHaveLength(0);
 });
 
+it('hides the providers list while a provider is created and shows it again on Cancel (row 39)', async () => {
+  mount();
+  await screen.findByText('Example Air');
+  click('Create provider');
+  expect(screen.queryByText('Example Air')).toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Provider type' })).toBeNull();
+  expect(screen.getByRole('combobox', { name: 'New provider type' })).toBeVisible();
+  click('Cancel');
+  expect(await screen.findByText('Example Air')).toBeVisible();
+});
+
 it('preselects the displayed provider type and restores focus when cancelling', async () => {
   mount();
   chooseType('hotel');
@@ -185,6 +196,8 @@ it('creates an airline once, normalizes the payload, and refreshes the list on s
   expect(await screen.findByText('Airline created.')).toBeVisible();
   expect(screen.queryByRole('heading', { name: 'Create provider' })).toBeNull();
   expect(calls().filter((url) => url.includes('type=airline'))).toHaveLength(2);
+  // The list is back once the form closes.
+  expect(screen.getByRole('combobox', { name: 'Provider type' })).toBeVisible();
 });
 
 it('shows duplicate airline code beside the field and keeps entered values', async () => {
@@ -268,6 +281,8 @@ it.each(['network', 'server'])('refreshes after an uncertain %s creation failure
   fillAirline();
   click('Create airline');
   expect(await screen.findByText(/may have been created/)).toBeVisible();
+  // The message says to check the list, so the list is shown again beside the form.
+  expect(await screen.findByText('Example Air')).toBeVisible();
   await waitFor(() => expect(calls().filter((url) => url.includes('type=airline'))).toHaveLength(2));
   expect(mutations('POST')).toHaveLength(1);
 });
