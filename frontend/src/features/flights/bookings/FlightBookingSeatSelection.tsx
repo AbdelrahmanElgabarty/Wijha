@@ -13,6 +13,7 @@ import { Alert } from '@/components/Alert';
 import { Skeleton } from '@/components/Skeleton';
 import { toFriendlyError } from '@/lib/apiError';
 import styles from './flight-bookings.module.css';
+import { cabinRows, LEFT_LETTERS, RIGHT_LETTERS, seatPosition } from './seatMapLayout';
 
 type BookingSegment = FlightBookingDetails['segments'][number];
 type BookingPassenger = FlightBookingDetails['passengers'][number];
@@ -90,13 +91,34 @@ function FlightSeatMap({
   }
 
   function seatLabel(seat: Seat): string {
-    if (seat.status === 'TAKEN') return `Seat ${seat.seat}, taken`;
+    const position = seatPosition(seat.seat);
+    const name = `Seat ${seat.seat}${position ? `, ${position}` : ''}`;
+    if (seat.status === 'TAKEN') return `${name}, taken`;
     if (seat.status === 'YOURS') {
       return seat.seat === assignedSeat
-        ? `Seat ${seat.seat}, selected for ${selectedPassenger?.fullName ?? 'a passenger'}`
-        : `Seat ${seat.seat}, assigned to another passenger on this booking`;
+        ? `${name}, selected for ${selectedPassenger?.fullName ?? 'a passenger'}`
+        : `${name}, assigned to another passenger on this booking`;
     }
-    return `Seat ${seat.seat}, free${selectedPassenger ? `. Choose for ${selectedPassenger.fullName}` : ''}`;
+    return `${name}, free${selectedPassenger ? `. Choose for ${selectedPassenger.fullName}` : ''}`;
+  }
+
+  function seatButton(seat: Seat | null, letter: string) {
+    if (!seat) return <span key={letter} className={styles.seatGap} aria-hidden="true" />;
+    return (
+      <button
+        className={`${styles.seat} ${
+          seat.status === 'FREE' ? styles.seatFree : seat.status === 'TAKEN' ? styles.seatTaken : styles.seatYours
+        }`}
+        type="button"
+        key={seat.seat}
+        aria-label={seatLabel(seat)}
+        aria-pressed={seat.seat === assignedSeat}
+        disabled={isSeatDisabled(seat)}
+        onClick={() => void chooseSeat(seat.seat)}
+      >
+        {letter}
+      </button>
+    );
   }
 
   function isSeatDisabled(seat: Seat): boolean {
@@ -181,26 +203,25 @@ function FlightSeatMap({
                 <li><span className={`${styles.seatLegendSwatch} ${styles.seatTaken}`} />Taken</li>
                 <li><span className={`${styles.seatLegendSwatch} ${styles.seatYours}`} />On your booking</li>
               </ul>
-              <div className={styles.seatGrid} aria-label={`${segment.flight.flightNumber} seat map`}>
-                {seatMap.data.seats.map((seat) => (
-                  <button
-                    className={`${styles.seat} ${
-                      seat.status === 'FREE'
-                        ? styles.seatFree
-                        : seat.status === 'TAKEN'
-                          ? styles.seatTaken
-                          : styles.seatYours
-                    }`}
-                    type="button"
-                    key={seat.seat}
-                    aria-label={seatLabel(seat)}
-                    aria-pressed={seat.seat === assignedSeat}
-                    disabled={isSeatDisabled(seat)}
-                    onClick={() => void chooseSeat(seat.seat)}
-                  >
-                    {seat.seat}
-                  </button>
+              <div className={styles.cabin} role="group" aria-label={`${segment.flight.flightNumber} seat map`}>
+                <p className={styles.cabinFront}>Front of the plane</p>
+                <div className={styles.cabinHeader} aria-hidden="true">
+                  <span />
+                  {LEFT_LETTERS.map((letter) => <span key={letter}>{letter}</span>)}
+                  <span />
+                  {RIGHT_LETTERS.map((letter) => <span key={letter}>{letter}</span>)}
+                  <span />
+                </div>
+                {cabinRows(seatMap.data.seats).map((row) => (
+                  <div key={row.row} className={styles.cabinRow} role="group" aria-label={`Row ${row.row}`}>
+                    <span className={styles.cabinRowNumber} aria-hidden="true">{row.row}</span>
+                    {row.left.map((seat, index) => seatButton(seat, LEFT_LETTERS[index]))}
+                    <span className={styles.cabinAisle} aria-hidden="true" />
+                    {row.right.map((seat, index) => seatButton(seat, RIGHT_LETTERS[index]))}
+                    <span className={styles.cabinRowNumber} aria-hidden="true">{row.row}</span>
+                  </div>
                 ))}
+                <p className={styles.cabinHint}>A and F are window seats, C and D are on the aisle.</p>
               </div>
             </>
           )}

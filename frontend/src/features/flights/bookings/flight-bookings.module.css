@@ -172,11 +172,62 @@
   border-radius: var(--radius);
 }
 
-.seatGrid {
+/* Row 11: the seat map drawn like a cabin. Each row: number | A B C | aisle | D E F | number. */
+.cabin {
+  --cabin-columns: 1.25rem repeat(3, minmax(1.75rem, 2.5rem)) minmax(0.75rem, 1.75rem) repeat(3, minmax(1.75rem, 2.5rem)) 1.25rem;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-2);
-  width: min(100%, 28rem);
+  gap: var(--space-1);
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--space-3) var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: calc(var(--radius) * 4) calc(var(--radius) * 4) var(--radius) var(--radius);
+  background: var(--surface-2);
+}
+
+.cabinFront {
+  margin: 0 0 var(--space-1);
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+
+.cabinHeader,
+.cabinRow {
+  display: grid;
+  grid-template-columns: var(--cabin-columns);
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.cabinHeader {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+}
+
+.cabinRowNumber {
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cabinAisle {
+  align-self: stretch;
+}
+
+.seatGap {
+  aspect-ratio: 1;
+}
+
+.cabinHint {
+  max-width: 20rem;
+  margin: var(--space-1) auto 0;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  color: var(--muted);
 }
 
 .seat {

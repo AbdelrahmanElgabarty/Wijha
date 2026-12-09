@@ -6741,6 +6741,12 @@ Verification: unit tests (DTO rules for every new item, first-seed order pinned,
 Date: 2026-12-09
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: FLT-28 (live-test fix plan row 11: the seat map should look like a real aircraft)
+Prompt:
+Draw the seat map like an aircraft cabin instead of a plain grid: rows of A B C, an aisle, D E F, with row numbers, window and aisle seats named, and the front of the plane marked. Frontend only, same seat-map endpoint. Keep every seat a real button with a clear accessible name, and make it work on a phone and in dark mode.
+How the output was used:
+A new seatMapLayout.ts turns the endpoint's seat list into rows (A-C, aisle, D-F; gaps kept for a partly filled last row) and names each seat window, middle or aisle. FlightBookingSeatSelection.tsx draws each row as a labelled group with the row number on both sides, column letters on top, "Front of the plane" and a short hint; seat names now read "Seat 12C, aisle, free". New CSS in flight-bookings.module.css replaces the old six-column grid; the cabin fits a 375 px screen without sideways scrolling.
+Verification: unit tests for the layout (positions, row order, the aisle between C and D, gaps, bad labels); component tests for the cabin rows and the updated seat names, plus the existing select, conflict and move tests; full frontend suite, lint and build; checked in headless Edge on a production build with the demo seed at 1440 px (light and dark) and 375 px.
 Related Requirement: FLT-12(b) (spec change Q1: children pay half the adult fare), FLT-27, FLT-22
 Prompt:
 Children 2-11 pay half the adult fare on flights (Ahmed's approved change to FLT-12(b)); infants keep 10% and children keep their seat. Bookings made before this keep what they paid, and a flight change on such a booking keeps pricing its children the old way on both flights, so there is no surprise refund; new bookings use the half rule on both sides. Show the child fare in the booking wizard, on the booking pages and in the search hints, and test both flight-change cases.
