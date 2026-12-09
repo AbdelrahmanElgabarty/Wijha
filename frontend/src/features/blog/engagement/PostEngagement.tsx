@@ -1,9 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { editPostHref, type PostDetail } from '@/api/blog';
+import { AdminDeleteButton } from '@/components/AdminDeleteButton';
 import { useAuth } from '@/components/AuthProvider';
 import { DeleteOwnPost } from '../delete/DeleteOwnPost';
+import { refreshPostPages } from '../delete/refreshPostPages';
 import { LikeButton } from './LikeButton';
 import { PostComments } from './PostComments';
 import { ReportButton } from './ReportButton';
@@ -15,6 +18,7 @@ import styles from '../blog.module.css';
  */
 export function PostEngagement({ post }: { post: PostDetail }) {
   const { user } = useAuth();
+  const router = useRouter();
   const isAuthor = user?.id === post.author.id;
   return (
     <>
@@ -26,6 +30,12 @@ export function PostEngagement({ post }: { post: PostDetail }) {
             <Link className="btn btn-sm" href={editPostHref(post.id)}>Edit post</Link>
             <DeleteOwnPost post={post} />
           </>
+        ) : user?.role === 'ADMIN' ? (
+          // GEN-10 (row 30): an admin deletes directly instead of filing a report.
+          <AdminDeleteButton type="POST" id={post.id} name={post.title} small onDeleted={async () => {
+            await refreshPostPages(post.id, post.author.id);
+            router.push('/blog');
+          }} />
         ) : (
           <ReportButton targetType="POST" targetId={post.id} label="Report post" />
         )}

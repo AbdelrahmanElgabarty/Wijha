@@ -17,6 +17,7 @@ import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { loginUrl } from '@/lib/returnTo';
 import { CommentBox } from './CommentBox';
+import { AdminDeleteButton } from '@/components/AdminDeleteButton';
 import { ReportButton } from './ReportButton';
 import styles from '../blog.module.css';
 
@@ -56,6 +57,13 @@ export function PostComments({ post }: { post: PostDetail }) {
     toast.success('Comment updated.');
   }
 
+  /** After a comment is gone, a page that is now empty falls back to the one before it. */
+  async function afterRemoved() {
+    const last = lastPageFor(total - 1);
+    if (page > last) setPage(last);
+    else await comments.mutate();
+  }
+
   async function remove(comment: PostComment) {
     if (!(await confirm({
       title: 'Delete your comment?',
@@ -66,10 +74,7 @@ export function PostComments({ post }: { post: PostDetail }) {
     try {
       await deleteComment(comment.id);
       toast.success('Comment deleted.');
-      // A page that is now empty falls back to the one before it.
-      const last = lastPageFor(total - 1);
-      if (page > last) setPage(last);
-      else await comments.mutate();
+      await afterRemoved();
     } catch (error) {
       toast.error(toFriendlyError(error).message);
     }
@@ -108,6 +113,8 @@ export function PostComments({ post }: { post: PostDetail }) {
                           <button type="button" className="btn" onClick={() => setEditingId(comment.id)}>Edit</button>
                           <button type="button" className="btn btn-danger" onClick={() => void remove(comment)}>Delete</button>
                         </>
+                      ) : user?.role === 'ADMIN' ? (
+                        <AdminDeleteButton type="COMMENT" id={comment.id} small onDeleted={afterRemoved} />
                       ) : (
                         <ReportButton targetType="COMMENT" targetId={comment.id} label="Report comment" />
                       )}

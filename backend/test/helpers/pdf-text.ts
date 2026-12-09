@@ -93,9 +93,17 @@ function fontMaps(
  * (visual) order of one word, so tests compare Latin text here and leave Arabic to the layout tests.
  */
 export function pdfText(pdf: Buffer): string {
+  return pdfStreamTexts(pdf).join('\n');
+}
+
+/**
+ * The text of each page content stream apart (pdfkit writes one stream per page, the footer included), in the
+ * order the objects appear, which need not be the page order. Lets a test check that two lines share a page.
+ */
+export function pdfStreamTexts(pdf: Buffer): string[] {
   const objects = pdfObjects(pdf);
   const fonts = fontMaps(objects);
-  const lines: string[] = [];
+  const pages: string[] = [];
   for (const body of objects.values()) {
     const stream =
       body.includes('/FlateDecode') && !body.includes('/Length1')
@@ -103,6 +111,7 @@ export function pdfText(pdf: Buffer): string {
         : null;
     if (!stream || !stream.includes(' Tf')) continue;
     let current = new Map<number, string>();
+    const lines: string[] = [];
     for (const op of stream.matchAll(/\/(F\d+) [\d.]+ Tf|\[([^\]]*)\]\s*TJ/g)) {
       if (op[1]) {
         current = fonts.get(op[1]) ?? new Map();
@@ -116,8 +125,9 @@ export function pdfText(pdf: Buffer): string {
       });
       lines.push(pieces.join(''));
     }
+    pages.push(lines.join('\n'));
   }
-  return lines.join('\n');
+  return pages;
 }
 
 /** How many pages the PDF has. */

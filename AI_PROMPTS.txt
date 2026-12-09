@@ -6741,6 +6741,12 @@ Verification: unit tests (DTO rules for every new item, first-seed order pinned,
 Date: 2026-12-09
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: FLT-27, ITN-28, GEN-10 (live-test fix plan row 30: pages for APIs that had no UI), plus the itinerary PDF "Cost of the day" review nit after #334
+Prompt:
+Build the three row-30 pages in one PR: change flight on a confirmed one-way booking (PATCH /api/flight-bookings/{id}/change-flight), Download PDF on /explore/[id] (GET /api/itineraries/public/{id}/pdf, passing the site theme, with the printable light link like #334), and admin-only delete with a confirmation on posts, comments and /explore/[id] (DELETE /api/admin/content/{type}/{id}). Also keep the PDF's "Cost of the day" line on the same page as the last row of its table, with a test.
+How the output was used:
+Frontend: FlightChangePanel on the booking page (date search on the same route and cabin, only flights of the same airline with the same fare and enough seats, confirmation, then the updated booking; seat choices start again); ItineraryPdfButton gained a public mode used on /explore/[id]; a shared AdminDeleteButton (admins only, destructive confirmation, 404 counts as already deleted) used on the post (instead of Report), on comments and on /explore/[id], which then refresh or leave the cached pages. Backend: drawTable takes the height of what must stay with its last row, and the itinerary PDF passes the cost line's height; a test helper reads the text of each page apart. No API change.
+Verification: new tests for the change panel, the admin delete button, the admin view on posts and comments, the public PDF address and the PDF page break (it failed before the fix); full backend unit suite, the itinerary PDF e2e spec, full frontend suite, lint and build; checked in headless Edge with the demo seed: a confirmed booking moved to another flight, a guest downloaded the public PDF, and an admin deleted a comment, the public itinerary and the post (their pages then answer 404).
 Related Requirement: live-test fix plan row 39 (admin providers page, UX)
 Prompt:
 While an admin creates a provider, hide the existing providers list so the page is only about the new provider; show the list again when the form closes.

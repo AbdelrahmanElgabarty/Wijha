@@ -5,6 +5,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { formatMoney } from '@/lib/formatMoney';
 import { formatCalendarDate, formatDayCount } from '../format';
+import { ItineraryPdfButton } from '../pdf/ItineraryPdfButton';
+import { AdminDeleteItinerary } from './AdminDeleteItinerary';
 import { CloneButton } from './CloneButton';
 import type { PlaceNames, PublicItinerary } from './publicData';
 import styles from './explore.module.css';
@@ -104,7 +106,14 @@ export function PublicItineraryView({ trip, names }: { trip: PublicItinerary; na
       <PageHeader
         title={trip.title}
         description={`By ${trip.author.name} · ${countries} · starts ${formatCalendarDate(trip.startDate)} · ${formatDayCount(trip.days.length)}`}
-        action={<CloneButton id={trip.id} authorId={trip.author.id} />}
+        action={
+          <div className="row-actions">
+            <CloneButton id={trip.id} authorId={trip.author.id} />
+            {/* ITN-28 (row 30): open to guests too; the PDF follows the site theme, with a printable light link. */}
+            <ItineraryPdfButton id={trip.id} publicView />
+            <AdminDeleteItinerary id={trip.id} title={trip.title} />
+          </div>
+        }
       />
       <p>
         <Link className={styles.title} href={`/authors/${trip.author.id}`}>

@@ -12,6 +12,8 @@ import {
 
 const useApiMock = vi.hoisted(() => vi.fn());
 vi.mock('@/api/useApi', () => ({ useApi: (...args: unknown[]) => useApiMock(...args) }));
+// The change-flight panel has its own tests; here it only has to be placed on confirmed bookings.
+vi.mock('./FlightChangePanel', () => ({ FlightChangePanel: () => <p>Change flight panel</p> }));
 
 const mutate = vi.fn();
 
@@ -76,6 +78,7 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
     expect(screen.getByText('Amina Example')).toBeInTheDocument();
     expect(screen.getByText('Extra baggage')).toBeInTheDocument();
     expect(screen.getByText('$30.00')).toBeInTheDocument();
+    expect(screen.getByText('Change flight panel')).toBeInTheDocument();
   });
 
   it('does not offer an e-ticket for a confirmed legacy booking without a reference', () => {
