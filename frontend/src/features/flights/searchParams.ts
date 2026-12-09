@@ -5,6 +5,7 @@ import type {
   FlightSortBy,
   FlightSortOrder,
 } from '@/api/flights';
+import { returnDateError, type TripType } from './tripType';
 
 /**
  * FLT-11 / FLT-12 / FLT-15: the search criteria live in the address bar, so a search can be shared,
@@ -44,6 +45,8 @@ export const MAX_PASSENGERS = 9;
 
 /** The controlled fields of the search form. Inputs are strings; the parser turns them into API values. */
 export interface SearchFormValues {
+  /** FLT-12, row 10: chosen in the form. The address has no separate field: a return date means a round trip. */
+  tripType: TripType;
   departureAirport: string;
   arrivalAirport: string;
   departureDate: string;
@@ -56,6 +59,7 @@ export type SearchFormErrors = Partial<Record<keyof SearchFormValues, string>>;
 
 /** The form before anything is typed: the passenger count starts at one, which is the usual case. */
 export const EMPTY_SEARCH_FORM: SearchFormValues = {
+  tripType: 'ROUND_TRIP',
   departureAirport: '',
   arrivalAirport: '',
   departureDate: '',
@@ -68,6 +72,7 @@ export const EMPTY_SEARCH_FORM: SearchFormValues = {
 export function formFromQuery(query: FlightSearchQuery | null): SearchFormValues {
   if (!query) return EMPTY_SEARCH_FORM;
   return {
+    tripType: query.returnDate ? 'ROUND_TRIP' : 'ONE_WAY',
     departureAirport: query.departureAirport,
     arrivalAirport: query.arrivalAirport,
     departureDate: query.departureDate,
@@ -169,6 +174,8 @@ function isSortOrder(value: string): value is FlightSortOrder {
 export function readSearchForm(params: URLSearchParams): SearchFormValues {
   const cabin = read(params, 'cabinClass').toUpperCase();
   return {
+    // Links from before the trip choice existed still work: a return date in the address is a round trip.
+    tripType: read(params, 'returnDate') ? 'ROUND_TRIP' : 'ONE_WAY',
     departureAirport: read(params, 'departureAirport').toUpperCase(),
     arrivalAirport: read(params, 'arrivalAirport').toUpperCase(),
     departureDate: read(params, 'departureDate'),
@@ -193,12 +200,8 @@ export function validateSearchForm(values: SearchFormValues): SearchFormErrors {
   if (!values.departureDate) errors.departureDate = 'Choose a departure date.';
   else if (!isRealDate(values.departureDate)) errors.departureDate = 'Choose a real calendar date.';
 
-  if (values.returnDate) {
-    if (!isRealDate(values.returnDate)) errors.returnDate = 'Choose a real calendar date.';
-    else if (values.departureDate && isRealDate(values.departureDate) && values.returnDate < values.departureDate) {
-      errors.returnDate = 'The return date must be on or after the departure date.';
-    }
-  }
+  const returnProblem = returnDateError(values.tripType, values.departureDate, values.returnDate);
+  if (returnProblem) errors.returnDate = returnProblem;
 
   const passengers = Number(values.passengers);
   if (!values.passengers.trim()) errors.passengers = 'Enter how many passengers are travelling.';
@@ -260,7 +263,7 @@ export function toFlightSearchQuery(values: SearchFormValues, filters: Partial<S
     page: filters.page ?? 1,
     limit: PAGE_SIZE,
   };
-  if (values.returnDate.trim()) query.returnDate = values.returnDate.trim();
+  if (values.tripType === 'ROUND_TRIP' && values.returnDate.trim()) query.returnDate = values.returnDate.trim();
   if (values.cabinClass && isCabinClass(values.cabinClass)) query.cabinClass = values.cabinClass;
   if (filters.minPrice !== undefined) query.minPrice = filters.minPrice;
   if (filters.maxPrice !== undefined) query.maxPrice = filters.maxPrice;

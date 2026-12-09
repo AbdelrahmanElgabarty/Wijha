@@ -16,8 +16,8 @@ describe('the flight search of an itinerary (ITN-26)', () => {
       departureDate: 'Choose a real date.',
       passengers: 'Enter a whole number of 1 or more.',
     });
-    expect(validateFlightTab({ ...valid, returnDate: '2026-12-19' })).toEqual({ returnDate: 'Must be on or after the outbound date.' });
-    expect(validateFlightTab({ ...valid, returnDate: '' })).toEqual({ returnDate: 'Choose a real date.' });
+    expect(validateFlightTab({ ...valid, returnDate: '2026-12-19' })).toEqual({ returnDate: 'The return date must be on or after the departure date.' });
+    expect(validateFlightTab({ ...valid, returnDate: '' })).toEqual({ returnDate: 'Choose a return date, or pick One way.' });
   });
 
   it('allows at most as many passengers as one booking holds', () => {

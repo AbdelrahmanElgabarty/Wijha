@@ -5,6 +5,7 @@ import { FormActions } from '@/components/FormActions';
 import { AirportPicker } from '@/components/pickers';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
+import { TripTypeField } from './TripTypeField';
 import {
   CABIN_CLASSES,
   CABIN_LABELS,
@@ -51,6 +52,7 @@ export function SearchForm({ initial, onSearch }: SearchFormProps) {
 
   return (
     <form className="flight-search-form" onSubmit={submit} noValidate aria-label="Flight search">
+      <TripTypeField value={values.tripType} onChange={(tripType) => update('tripType', tripType)} />
       <div className="flight-search-grid">
         <AirportPicker
           label="From"
@@ -76,14 +78,16 @@ export function SearchForm({ initial, onSearch }: SearchFormProps) {
           onChange={(event) => update('departureDate', event.target.value)}
           error={errors.departureDate}
         />
-        <TextField
-          label="Return date"
-          type="date"
-          hint="Optional. Leave empty for a one-way flight."
-          value={values.returnDate}
-          onChange={(event) => update('returnDate', event.target.value)}
-          error={errors.returnDate}
-        />
+        {values.tripType === 'ROUND_TRIP' ? (
+          <TextField
+            label="Return date"
+            type="date"
+            required
+            value={values.returnDate}
+            onChange={(event) => update('returnDate', event.target.value)}
+            error={errors.returnDate}
+          />
+        ) : null}
         <TextField
           label="Passengers"
           type="number"

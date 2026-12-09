@@ -22,6 +22,7 @@ const OUTBOUND_ID = '674a1b2c3d4e5f6a7b8c9d0e';
 const RETURN_ID = '674a1b2c3d4e5f6a7b8c9d0f';
 
 const form: SearchFormValues = {
+  tripType: 'ONE_WAY',
   departureAirport: 'cai',
   arrivalAirport: 'jfk',
   departureDate: '2026-12-01',
@@ -34,6 +35,7 @@ describe('flight search URL and form rules (FLT-11, FLT-12, FLT-15)', () => {
   it('reads the form back from a search URL', () => {
     const params = new URLSearchParams('departureAirport=cai&arrivalAirport=JFK&departureDate=2026-12-01&passengers=2&cabinClass=BUSINESS');
     expect(readSearchForm(params)).toEqual({
+      tripType: 'ONE_WAY',
       departureAirport: 'CAI',
       arrivalAirport: 'JFK',
       departureDate: '2026-12-01',
@@ -43,8 +45,17 @@ describe('flight search URL and form rules (FLT-11, FLT-12, FLT-15)', () => {
     });
   });
 
+  it('a link with a return date opens as a round trip, one without as one way; one way never sends a return date', () => {
+    const base = 'departureAirport=CAI&arrivalAirport=JFK&departureDate=2026-12-01&passengers=2';
+    expect(readSearchForm(new URLSearchParams(`${base}&returnDate=2026-12-08`)).tripType).toBe('ROUND_TRIP');
+    expect(readSearchForm(new URLSearchParams(base)).tripType).toBe('ONE_WAY');
+    expect(toFlightSearchQuery({ ...form, tripType: 'ONE_WAY', returnDate: '2026-12-08' }).returnDate).toBeUndefined();
+    expect(validateSearchForm({ ...form, tripType: 'ROUND_TRIP', returnDate: '' }).returnDate).toBe('Choose a return date, or pick One way.');
+  });
+
   it('checks the required fields before a search is sent', () => {
     const errors = validateSearchForm({
+      tripType: 'ONE_WAY',
       departureAirport: '',
       arrivalAirport: '',
       departureDate: '',
@@ -69,7 +80,7 @@ describe('flight search URL and form rules (FLT-11, FLT-12, FLT-15)', () => {
       departureDate: 'Choose a real calendar date.',
     });
 
-    expect(validateSearchForm({ ...form, departureDate: '2026-12-08', returnDate: '2026-12-01' })).toMatchObject({
+    expect(validateSearchForm({ ...form, tripType: 'ROUND_TRIP', departureDate: '2026-12-08', returnDate: '2026-12-01' })).toMatchObject({
       returnDate: 'The return date must be on or after the departure date.',
     });
   });
@@ -159,7 +170,7 @@ describe('flight search URL and form rules (FLT-11, FLT-12, FLT-15)', () => {
   });
 
   it('keeps both chosen legs in the search URL', () => {
-    const query = toFlightSearchQuery({ ...form, returnDate: '2026-12-08' });
+    const query = toFlightSearchQuery({ ...form, tripType: 'ROUND_TRIP', returnDate: '2026-12-08' });
     const selection = {
       outboundId: OUTBOUND_ID,
       outboundCabin: 'ECONOMY' as const,
