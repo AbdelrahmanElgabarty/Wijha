@@ -330,7 +330,10 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
         cheapestTotalCents: null,
         currency: expect.any(String),
         partlyFree: true,
-        freeRanges: [{ startDate: day(3), endDate: day(5) }], // zeta-1 from d3 and zeta-2 from d4, merged
+        freeRanges: [
+          { startDate: day(3), endDate: day(5) },
+          { startDate: day(4), endDate: day(5) },
+        ], // zeta-1 from d3 and zeta-2 from d4: each room's own range, not joined
       });
     });
 
