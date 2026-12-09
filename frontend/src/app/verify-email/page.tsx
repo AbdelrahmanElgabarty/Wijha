@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/PageHeader';
 import { VerifyEmail } from '@/features/account/VerifyEmail';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Verify email | Travel Planning and Booking Platform',
+  title: `Verify email | ${SITE_NAME}`,
   robots: { index: false },
 };
 

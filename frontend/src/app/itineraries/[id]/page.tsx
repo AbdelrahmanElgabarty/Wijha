@@ -6,8 +6,9 @@ import { ItineraryNotFound, isMissing } from '@/features/itineraries/components/
 import { ServerLoadedItinerary } from '@/features/itineraries/components/ServerLoadedItinerary';
 import { ApiError } from '@/lib/api';
 import { serverApi, type ServerResult } from '@/lib/serverApi';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Itinerary | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Itinerary | ${SITE_NAME}` };
 
 /**
  * A private itinerary, rendered on the server (dynamic SSR). With data, the server has already proved the

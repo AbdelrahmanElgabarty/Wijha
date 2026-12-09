@@ -39,7 +39,7 @@ const TRAVEL: NavLink[] = [
 ];
 
 const ROLE_LINKS: Record<Role, NavLink[]> = {
-  USER: [HOME, ...TRAVEL, BLOG, { label: 'My bookings', href: '/bookings' }],
+  USER: [HOME, ...TRAVEL, BLOG],
   ADMIN: [HOME, BLOG, { label: 'Admin', href: '/admin' }],
   AIRLINE_MODERATOR: [HOME, BLOG, { label: 'Airline', href: '/airline' }],
   HOTEL_MODERATOR: [HOME, BLOG, { label: 'Hotel', href: '/hotel' }],
@@ -59,6 +59,11 @@ export const ACCOUNT_LINKS: NavLink[] = [
   { label: 'My posts', href: '/blog/mine' },
   { label: 'Account', href: '/account' },
 ];
+
+/** GEN-14: the account menu. A traveller's own bookings come first; the other roles do not book. */
+export function accountLinksFor(role: Role): NavLink[] {
+  return role === 'USER' ? [{ label: 'My bookings', href: '/bookings' }, ...ACCOUNT_LINKS] : ACCOUNT_LINKS;
+}
 
 /** While the session is still loading nothing role-specific is shown, only what every visitor can use. */
 export const NEUTRAL_NAV_LINKS: NavLink[] = [HOME, BLOG];

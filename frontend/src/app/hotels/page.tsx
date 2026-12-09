@@ -4,8 +4,9 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { Spinner } from '@/components/Spinner';
 import { HotelSearch } from '@/features/hotels/HotelSearchClient';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Hotels | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Hotels | ${SITE_NAME}` };
 
 export default function HotelsPage() {
   // HotelSearch reads the filters with useSearchParams, which needs a Suspense boundary in the App Router.

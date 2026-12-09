@@ -14652,8 +14652,8 @@
     }
   },
   "info": {
-    "title": "Travel Planning and Booking Platform API",
-    "description": "GIU Software Project I - Travel Planning and Booking Platform: accounts, flights, hotels, itineraries and budgets, blog, payments, notifications and administration. Log in first (POST /api/auth/login) so the auth cookie is set.",
+    "title": "Wijha API",
+    "description": "GIU Software Project I - Wijha, a travel planning and booking platform: accounts, flights, hotels, itineraries and budgets, blog, payments, notifications and administration. Log in first (POST /api/auth/login) so the auth cookie is set.",
     "version": "1.0",
     "contact": {}
   },

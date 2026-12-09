@@ -949,22 +949,34 @@ a.btn {
   margin: 0 auto;
   padding: var(--space-2) var(--space-4);
 }
-.site-name {
+.site-logo {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-target);
-  font-family: var(--font-heading);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: var(--letter-spacing-heading);
-  color: inherit;
+  color: var(--foreground);
   text-decoration: none;
+  border-radius: var(--radius);
+}
+/* GEN-14: one bilingual logo in every language (only its side mirrors). 28px high on phones, 32px from 56.25rem. */
+.logo {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+.logo .ink {
+  fill: currentColor;
+}
+.logo .acc {
+  fill: var(--primary);
 }
 .site-header-tools {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  margin-inline-start: auto;
 }
-.site-name:focus-visible,
+.site-logo:focus-visible,
+.user-menu-button:focus-visible,
 .site-nav-link:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
@@ -1010,6 +1022,141 @@ a.btn {
   font-weight: var(--font-weight-bold);
 }
 
+/* GEN-14: the account menu (UserMenu): name button, then a panel under it on the end side. */
+.user-menu {
+  position: relative;
+}
+.user-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.user-menu-button:hover {
+  background: var(--surface-2);
+}
+.user-avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+.user-menu-name {
+  display: none;
+  max-inline-size: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-menu-caret {
+  font-size: var(--font-size-xs);
+}
+.user-menu-list {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  z-index: 50;
+  min-inline-size: 14rem;
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-popup);
+}
+.user-menu-list[hidden] {
+  display: none;
+}
+.user-menu-who {
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  border-block-end: var(--border-width) solid var(--border);
+  margin-block-end: var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+.user-menu-theme {
+  padding: var(--space-1) var(--space-3);
+}
+.user-menu-list .site-nav-button {
+  inline-size: 100%;
+}
+.notification-bell-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: currentColor;
+}
+/* In the bar the bell is an icon with its unread count on the corner. */
+.site-header .notification-bell {
+  position: relative;
+  justify-content: center;
+  min-inline-size: var(--touch-target);
+  padding: 0;
+}
+.site-header .notification-badge {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-end: 0.125rem;
+  min-width: 1.125rem;
+  line-height: 1.125rem;
+  font-size: 0.6875rem;
+}
+.site-menu-button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: var(--touch-target);
+  block-size: var(--touch-target);
+  padding: 0;
+}
+.site-menu-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+/* Phones: the account button is just the initials, the theme switch just its symbol, so one row fits at 320px. */
+@media (width < 56.25rem) {
+  .site-header-inner {
+    column-gap: var(--space-2);
+  }
+  .site-header-tools {
+    gap: var(--space-1);
+  }
+  .user-menu-button {
+    justify-content: center;
+    inline-size: var(--touch-target);
+    padding: 0;
+    border-color: transparent;
+  }
+  .user-menu-caret {
+    display: none;
+  }
+  .site-header-tools > .theme-switch .theme-switch-label {
+    display: none;
+  }
+}
+@media (width < 22.5rem) {
+  .logo {
+    height: 26px;
+  }
+}
+
 .site-footer {
   border-top: var(--border-width) solid var(--border);
   background: var(--surface);
@@ -1039,8 +1186,7 @@ a.btn {
   color: var(--foreground);
 }
 
-/* Signed in, the header holds the site name, up to eight links, the bell, Logout and the theme button: more than the
-   64rem page column, so on wide screens it gets more room and stays on one row. */
+/* The header gets more room than the 64rem page column on wide screens, so the bar stays on one row. */
 @media (min-width: 64rem) {
   .site-header-inner {
     max-width: 90rem;
@@ -1051,13 +1197,21 @@ a.btn {
   }
 }
 
-@media (min-width: 40rem) {
+/* GEN-14: below 56.25rem the destinations sit behind the Menu button; the logo, bell and account menu stay. */
+@media (min-width: 56.25rem) {
+  .logo {
+    height: 32px;
+  }
+  .user-menu-name {
+    display: inline;
+  }
   .site-menu-button {
     display: none;
   }
-  /* Row 29: the theme switch sits after the navigation on wide screens. */
+  /* The bell, account menu and theme switch sit after the navigation on wide screens. */
   .site-header-tools {
     order: 3;
+    margin-inline-start: 0;
   }
   .site-nav,
   .site-nav-open {
@@ -1295,14 +1449,16 @@ a.btn {
   font: inherit;
   font-size: var(--font-size-sm);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 @media (min-width: 40rem) {
   .auth-links {
     flex-direction: row;
     gap: var(--space-6);
   }
-  .site-nav-button {
+}
+@media (min-width: 56.25rem) {
+  .site-nav-account .site-nav-button {
     width: auto;
   }
 }

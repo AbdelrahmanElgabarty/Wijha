@@ -4,9 +4,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { serverApi } from '@/lib/serverApi';
 import { ProfileSummary } from './ProfileSummary';
 import { ProfileSummaryClient } from './ProfileSummaryClient';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Server fetch example | Travel Planning and Booking Platform',
+  title: `Server fetch example | ${SITE_NAME}`,
   robots: { index: false },
 };
 

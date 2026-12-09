@@ -15,7 +15,7 @@ import { hasRtl, isRtlParagraph, tokenize, visualOrder, wrapTokens } from './pdf
  * its background on every page, including pages added by a page break.
  */
 
-export const PDF_BRAND_NAME = 'Travel Planning and Booking Platform';
+export const PDF_BRAND_NAME = 'Wijha';
 
 export type PdfTheme = 'light' | 'dark';
 export const PDF_THEMES: readonly PdfTheme[] = ['light', 'dark'];

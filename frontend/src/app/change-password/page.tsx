@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { RequireAuth } from '@/components/RequireAuth';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Change password | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Change password | ${SITE_NAME}` };
 
 export default function ChangePasswordPage() {
   // allowMustChange: this is the one page a user with a temporary password may use.

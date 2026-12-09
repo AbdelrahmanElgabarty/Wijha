@@ -3,8 +3,9 @@ import type { AuthUser } from '@/components/AuthProvider';
 import { serverApi, type ServerResult } from '@/lib/serverApi';
 import { AdminDashboardClient } from './AdminDashboardClient';
 import { isActiveAdmin, isAuthorizationError, overviewPaths, type AccountsPage, type ProvidersPage, type Total } from './dashboardData';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Admin dashboard | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Admin dashboard | ${SITE_NAME}` };
 
 function total(result: PromiseSettledResult<ServerResult<AccountsPage | ProvidersPage>>): Total {
   return result.status === 'fulfilled' && result.value.ok ? result.value.data.total : 'unavailable';
