@@ -110,13 +110,20 @@ describe('Delete my post from its page (BLG-04)', () => {
     expect(refreshPostPages).toHaveBeenCalledWith('p1', 'me');
   });
 
-  it('never shows Delete to another user or a guest', () => {
+  it('never shows Edit or Delete to another user or a guest', () => {
     auth = { user: { id: 'someone-else', role: 'USER' }, loading: false };
     const { unmount } = mountWithProviders(<PostEngagement post={post} />);
     expect(screen.queryByRole('button', { name: 'Delete post' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Edit post' })).toBeNull();
     unmount();
     auth = { user: null, loading: false };
     mountWithProviders(<PostEngagement post={post} />);
     expect(screen.queryByRole('button', { name: 'Delete post' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Edit post' })).toBeNull();
+  });
+
+  it('row 32: shows the author an Edit button that opens the editor', () => {
+    mountWithProviders(<PostEngagement post={post} />);
+    expect(screen.getByRole('link', { name: 'Edit post' })).toHaveAttribute('href', '/blog/p1/edit');
   });
 });

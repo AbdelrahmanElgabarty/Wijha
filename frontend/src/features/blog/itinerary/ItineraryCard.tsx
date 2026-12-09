@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { PostItinerary } from '@/api/blog';
 import { formatCalendarDate, formatDayCount } from '@/features/itineraries/format';
 import { useCountries } from '@/features/itineraries/useCountries';
@@ -14,7 +15,10 @@ export function ItineraryCard({ itinerary }: { itinerary: PostItinerary }) {
   return (
     <section className={styles.itineraryCard} aria-labelledby="post-itinerary-heading">
       <p className={styles.meta}>Trip itinerary</p>
-      <h2 id="post-itinerary-heading" className={styles.itineraryTitle}>{itinerary.title}</h2>
+      {/* #325 follow-up: the card opens the public itinerary page. */}
+      <h2 id="post-itinerary-heading" className={styles.itineraryTitle}>
+        <Link href={`/explore/${encodeURIComponent(itinerary.id)}`}>{itinerary.title}</Link>
+      </h2>
       <p className={styles.meta}>
         {itinerary.countryCodes.map(nameOf).join(', ')} · from {formatCalendarDate(itinerary.startDate)} · {formatDayCount(itinerary.dayCount)}
       </p>

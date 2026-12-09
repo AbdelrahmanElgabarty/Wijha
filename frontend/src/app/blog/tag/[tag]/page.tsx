@@ -6,6 +6,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { BlogResults } from '@/features/blog/BlogResults';
 import { loadPosts } from '@/features/blog/loadPosts';
+import { normalizeTag } from '@/features/blog/postForm';
 import { pageParam, type ParamValue } from '@/features/blog/searchParams';
 
 type Params = Promise<{ tag: string }>;
@@ -21,7 +22,7 @@ function readTag(raw: string): string {
   } catch {
     // Already decoded and contains a bare "%": use it as it is.
   }
-  const tag = text.trim().toLowerCase();
+  const tag = normalizeTag(text);
   if (!tag || tag.length > TAG_MAX_LENGTH) notFound();
   return tag;
 }

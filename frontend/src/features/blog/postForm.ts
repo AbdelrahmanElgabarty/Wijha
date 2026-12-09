@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { POST_BODY_MAX_LENGTH, POST_MAX_TAGS, POST_TITLE_MAX_LENGTH, TAG_MAX_LENGTH, type Post } from '@/api/blog';
 
-/** A tag as the backend stores it: trimmed and lower-case, so "Cairo" and " cairo" are the same tag. */
+/**
+ * A tag as the backend stores it: trimmed and lower-case, so "Cairo" and " cairo" are the same tag. Tags are shown
+ * as "#cairo", so a leading "#" is dropped too: "#Cairo" is the tag "cairo" (row 34).
+ */
 export function normalizeTag(tag: string): string {
-  return tag.trim().toLowerCase();
+  return tag.trim().replace(/^#+/, '').trim().toLowerCase();
 }
 
 /**

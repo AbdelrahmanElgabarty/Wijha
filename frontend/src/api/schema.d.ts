@@ -2696,7 +2696,7 @@ export interface components {
             /** @example We started at the pyramids... */
             body: string;
             /**
-             * @description Trimmed, lower-cased and de-duplicated. Max 5 tags of 30 characters.
+             * @description Trimmed, lower-cased, without a leading #, and de-duplicated. Max 5 tags of 30 characters.
              * @example [
              *       "cairo",
              *       "budget"
@@ -2903,7 +2903,7 @@ export interface components {
             /** @example We started at the pyramids... */
             body?: string;
             /**
-             * @description Trimmed, lower-cased and de-duplicated. Max 5 tags of 30 characters.
+             * @description Trimmed, lower-cased, without a leading #, and de-duplicated. Max 5 tags of 30 characters.
              * @example [
              *       "cairo",
              *       "budget"
@@ -7031,7 +7031,7 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
-                /** @description Only posts with this tag (case-insensitive). */
+                /** @description Only posts with this tag (case-insensitive; a leading # is ignored). */
                 tag?: string;
                 /** @description Search keyword (BLG-09). Every word must appear, case-insensitive, in the title, a tag or the author name. Blank means no search. With a search, posts are ordered by likes + comments, highest first, then newest first. */
                 q?: string;
@@ -7598,7 +7598,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description Tag to list posts for (case-insensitive). */
+                /** @description Tag to list posts for (case-insensitive; a leading # is ignored). */
                 tag: string;
             };
             cookie?: never;

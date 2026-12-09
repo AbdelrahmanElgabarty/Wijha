@@ -7,6 +7,7 @@ import { emptyMessages } from '@/components/emptyMessages';
 import { BlogResults } from '@/features/blog/BlogResults';
 import { BlogSearchForm } from '@/features/blog/BlogSearchForm';
 import { loadPosts } from '@/features/blog/loadPosts';
+import { normalizeTag } from '@/features/blog/postForm';
 import { firstParam, pageParam, type ParamValue } from '@/features/blog/searchParams';
 import styles from '@/features/blog/blog.module.css';
 
@@ -20,7 +21,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   const params = await searchParams;
   const q = firstParam(params.q);
   const tag = firstParam(params.tag);
-  const what = q ? `Search: ${q}` : tag ? `#${tag.toLowerCase()}` : 'Blog';
+  const what = q ? `Search: ${q}` : tag ? `#${normalizeTag(tag)}` : 'Blog';
   const title = `${what} | ${q || tag ? 'Blog | ' : ''}${SITE}`;
   return {
     title,
@@ -36,7 +37,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 export default async function BlogPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const q = firstParam(params.q);
-  const tag = firstParam(params.tag).toLowerCase();
+  // Row 34: "#Cairo" typed in the filter box is the tag "cairo".
+  const tag = normalizeTag(firstParam(params.tag));
   const page = pageParam(params.page);
   const result = await loadPosts(postsKey({ q, tag, page: page > 1 ? page : undefined }));
   const filtered = Boolean(q || tag);

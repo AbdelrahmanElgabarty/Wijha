@@ -91,7 +91,10 @@ export function TagInput({ tags, onChange, error, disabled }: TagInputProps) {
           aria-invalid={message ? true : undefined}
           aria-describedby={[`${id}-hint`, message ? `${id}-error` : null].filter(Boolean).join(' ')}
           onChange={(event) => onType(event.target.value)}
-          onKeyDown={onKeyDown} />
+          onKeyDown={onKeyDown}
+          // Row 34: a tag typed but not confirmed with Enter or a comma used to be dropped when the post was saved, so
+          // the post never showed under that tag. Leaving the box (e.g. clicking Publish) now adds it.
+          onBlur={() => { if (draft.trim()) addParts([draft], ''); }} />
         <button type="button" className="btn" onClick={() => addParts([draft], '')} disabled={disabled || full || !draft.trim()}>Add tag</button>
       </div>
       {message ? <p id={`${id}-error`} className="field-error">{message}</p> : null}
