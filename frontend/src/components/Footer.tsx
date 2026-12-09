@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SITE_NAME } from '@/lib/brand';
 
 const FOOTER_LINKS: { label: string; href: string }[] = [
   { label: 'Flights', href: '/flights' },
@@ -23,7 +24,9 @@ export function Footer() {
             ))}
           </ul>
         </nav>
-        <p>© {new Date().getFullYear()} Travel Planning and Booking Platform</p>
+        <p>
+          © {new Date().getFullYear()} {SITE_NAME}
+        </p>
       </div>
     </footer>
   );

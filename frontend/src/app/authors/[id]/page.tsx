@@ -6,6 +6,7 @@ import { AuthorLists, type AuthorPage } from '@/features/blog/author/AuthorLists
 import { publicGet } from '@/features/blog/publicFetch';
 import { loadPlaceNames } from '@/features/itineraries/explore/publicData';
 import { formatInZone } from '@/lib/formatInZone';
+import { SITE_NAME } from '@/lib/brand';
 
 /**
  * BLG-12: a public author page, statically generated on its first visit and then served from the cache
@@ -22,7 +23,6 @@ export function generateStaticParams(): Array<{ id: string }> {
 
 type Params = Promise<{ id: string }>;
 
-const SITE = 'Travel Planning and Booking Platform';
 
 /** The same request serves generateMetadata and the page: Next.js runs it once per render. */
 async function loadAuthor(params: Params): Promise<AuthorPage> {
@@ -36,10 +36,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const author = await loadAuthor(params);
   const description = `Travel posts and public itineraries by ${author.name}.`;
   return {
-    title: `${author.name} | Authors | ${SITE}`,
+    title: `${author.name} | Authors | ${SITE_NAME}`,
     description,
     alternates: { canonical: `/authors/${author.id}` },
-    openGraph: { type: 'profile', title: author.name, description, siteName: SITE },
+    openGraph: { type: 'profile', title: author.name, description, siteName: SITE_NAME },
   };
 }
 

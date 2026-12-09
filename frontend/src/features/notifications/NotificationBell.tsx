@@ -23,7 +23,10 @@ export function NotificationBell() {
       aria-current={current ? 'page' : undefined}
       aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
     >
-      <span>Notifications</span>
+      <svg className="notification-bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 16a1 1 0 0 0 .9 1.5h13.6a1 1 0 0 0 .9-1.5L18 12.6V9a6 6 0 0 0-6-6Zm-2.5 16a2.5 2.5 0 0 0 5 0Z" />
+      </svg>
+      <span className="visually-hidden">Notifications</span>
       {unread > 0 ? (
         <span className="notification-badge" aria-hidden="true">
           {unread > 99 ? '99+' : unread}

@@ -4,9 +4,10 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { Spinner } from '@/components/Spinner';
 import { ExploreSearch } from '@/features/itineraries/explore/ExploreSearch';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Explore itineraries | Travel Planning and Booking Platform',
+  title: `Explore itineraries | ${SITE_NAME}`,
   description: 'Search trips that other travellers have made public, and clone one to start your own.',
 };
 

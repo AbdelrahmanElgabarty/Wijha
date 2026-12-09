@@ -109,11 +109,11 @@ describe('/blog (BLG-02, BLG-08, BLG-09)', () => {
 
   it('has metadata, and keeps search pages out of search engines', async () => {
     const plain = await generateMetadata({ searchParams: Promise.resolve({}) });
-    expect(plain.title).toBe('Blog | Travel Planning and Booking Platform');
+    expect(plain.title).toBe('Blog | Wijha');
     expect(plain.description).toBeTruthy();
     expect(plain.robots).toBeUndefined();
     const search = await generateMetadata({ searchParams: Promise.resolve({ q: 'nile' }) });
-    expect(search.title).toBe('Search: nile | Blog | Travel Planning and Booking Platform');
+    expect(search.title).toBe('Search: nile | Blog | Wijha');
     expect(search.robots).toEqual({ index: false, follow: true });
   });
 });

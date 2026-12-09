@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORCED_PASSWORD_PATH, homePathFor, isRole, navLinksFor, type Role } from './roles';
+import { accountLinksFor, FORCED_PASSWORD_PATH, homePathFor, isRole, navLinksFor, type Role } from './roles';
 
 const labels = (role: Role | null) => navLinksFor(role).map((l) => l.label);
 
@@ -27,9 +27,14 @@ describe('navLinksFor (ACC-04)', () => {
     expect(labels(null)).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Explore', 'Blog']);
   });
 
-  it('a USER also sees My bookings', () => {
-    expect(labels('USER')).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Explore', 'Blog', 'My bookings']);
-    expect(navLinksFor('USER').find((l) => l.label === 'My bookings')?.href).toBe('/bookings');
+  it('a USER gets the travel links in the bar and My bookings first in the account menu (GEN-14)', () => {
+    expect(labels('USER')).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Explore', 'Blog']);
+    expect(accountLinksFor('USER').map((l) => l.label)).toEqual(['My bookings', 'Favourites', 'My posts', 'Account']);
+    expect(accountLinksFor('USER')[0].href).toBe('/bookings');
+  });
+
+  it.each(['ADMIN', 'AIRLINE_MODERATOR', 'HOTEL_MODERATOR'] as const)('%s has no My bookings in the account menu', (role) => {
+    expect(accountLinksFor(role).map((l) => l.label)).toEqual(['Favourites', 'My posts', 'Account']);
   });
 
   it.each([

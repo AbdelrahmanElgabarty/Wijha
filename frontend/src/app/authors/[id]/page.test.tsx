@@ -63,7 +63,7 @@ describe('/authors/[id] (BLG-12)', () => {
 
   it('has a title, a description and a canonical address', async () => {
     const meta = await generateMetadata(params);
-    expect(meta.title).toBe('Sara Ahmed | Authors | Travel Planning and Booking Platform');
+    expect(meta.title).toBe('Sara Ahmed | Authors | Wijha');
     expect(meta.description).toBe('Travel posts and public itineraries by Sara Ahmed.');
     expect(meta.alternates).toEqual({ canonical: '/authors/u1' });
   });

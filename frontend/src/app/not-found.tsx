@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Page not found | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Page not found | ${SITE_NAME}` };
 
 /** #224: any address with no page, and any `notFound()` call, shows this inside the normal layout. */
 export default function NotFound() {

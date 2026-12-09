@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { ResetPasswordForm } from '@/features/account/ResetPasswordForm';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Reset password | Travel Planning and Booking Platform',
+  title: `Reset password | ${SITE_NAME}`,
   robots: { index: false },
 };
 

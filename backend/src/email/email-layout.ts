@@ -16,7 +16,7 @@
  * use the site's dark accent (`--primary` #88b9c3 with `--on-primary` #0f2024), like the dark PDFs.
  */
 
-export const EMAIL_BRAND_NAME = 'Travel Planning and Booking Platform';
+export const EMAIL_BRAND_NAME = 'Wijha';
 
 const COLORS = {
   page: '#f5f3ee',
