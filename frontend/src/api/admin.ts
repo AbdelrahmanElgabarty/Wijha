@@ -59,3 +59,10 @@ export function deactivateProvider(type: ProviderType, id: string): Promise<Resp
 export function reactivateProvider(type: ProviderType, id: string): Promise<ResponseOf<'/api/admin/providers/{type}/{id}/reactivate', 'patch'>> {
   return api(`${adminProvidersPath}/${type}/${encodeURIComponent(id)}/reactivate`, { method: 'PATCH' });
 }
+
+/** GEN-10 (row 30): content an admin can delete directly, without a report. */
+export type AdminContentType = 'POST' | 'COMMENT' | 'ITINERARY';
+
+export function deleteContent(type: AdminContentType, id: string): Promise<void> {
+  return api<void>(`/api/admin/content/${type}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}

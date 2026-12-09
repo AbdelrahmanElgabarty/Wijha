@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Flight not found | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Flight not found | ${SITE_NAME}` };
 
 /**
  * FLT-17: an unknown or removed flight (or one whose airline is no longer active) is a friendly

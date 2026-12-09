@@ -15,7 +15,7 @@ import { hasRtl, isRtlParagraph, tokenize, visualOrder, wrapTokens } from './pdf
  * its background on every page, including pages added by a page break.
  */
 
-export const PDF_BRAND_NAME = 'Travel Planning and Booking Platform';
+export const PDF_BRAND_NAME = 'Wijha';
 
 export type PdfTheme = 'light' | 'dark';
 export const PDF_THEMES: readonly PdfTheme[] = ['light', 'dark'];
@@ -367,9 +367,17 @@ export interface TableRow {
 
 const CELL_PAD_X = 8;
 const CELL_PAD_Y = 6;
+/** Space left under a table. */
+const TABLE_GAP = 10;
 
 /** A table with a shaded header row (repeated after a page break), hairlines between rows and right-aligned amounts. */
-export function drawTable(doc: PDFKit.PDFDocument, columns: TableColumn[], rows: TableRow[]): void {
+export function drawTable(
+  doc: PDFKit.PDFDocument,
+  columns: TableColumn[],
+  rows: TableRow[],
+  /** Height of what is drawn right under the table (such as a total line) that must stay on the page of the last row. */
+  keepWithLast = 0,
+): void {
   const left = contentLeft();
   const total = columns.reduce((sum, column) => sum + column.weight, 0);
   const widths = columns.map((column) => (contentWidth(doc) * column.weight) / total);
@@ -407,11 +415,14 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: TableColumn[], rows:
       }),
     );
 
-  ensureSpace(doc, headerHeight + (rows[0] ? rowHeight(rows[0]) : 0));
+  // The table ends 10pt under its last row; whatever is kept with the last row comes after that.
+  const tail = (index: number) => (index === rows.length - 1 && keepWithLast > 0 ? TABLE_GAP + keepWithLast : 0);
+  ensureSpace(doc, headerHeight + (rows[0] ? rowHeight(rows[0]) + tail(0) : 0));
   drawHeader();
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const height = rowHeight(row);
-    if (ensureSpace(doc, height)) drawHeader();
+    // Before the last row, check that it and what follows it both fit; if not, both start the next page.
+    if (ensureSpace(doc, height + tail(index))) drawHeader();
     const top = doc.y;
     if (row.bold) doc.save().rect(left, top, contentWidth(doc), 1).fill(pdfColors(doc).text).restore();
     let x = left;
@@ -431,7 +442,7 @@ export function drawTable(doc: PDFKit.PDFDocument, columns: TableColumn[], rows:
     if (!row.bold) doc.save().rect(left, doc.y - 0.5, contentWidth(doc), 0.5).fill(pdfColors(doc).border).restore();
   }
   doc.x = left;
-  doc.y += 10;
+  doc.y += TABLE_GAP;
 }
 
 /**

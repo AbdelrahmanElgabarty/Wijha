@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Schema } from '@/api/types';
 import { useApi } from '@/api/useApi';
 import { usePollBooking, type BookingType } from '@/api/usePollBooking';
-import { api } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 import {
   PaymentStillSettlingError,
@@ -23,6 +23,7 @@ import { formatMoney } from '@/lib/formatMoney';
 import { getStripe } from '@/lib/stripe';
 import { Alert } from './Alert';
 import { Card } from './Card';
+import { useConfirm } from './ConfirmProvider';
 import { Countdown } from './Countdown';
 import { FormActions } from './FormActions';
 import { PageHeader } from './PageHeader';
@@ -38,6 +39,8 @@ export interface CheckoutProps {
 interface Problem {
   message: string;
   hint?: string;
+  /** Show a link to the booking status page under the message. */
+  statusLink?: boolean;
 }
 
 /** The card field sits inside Stripe's iframe, which cannot read our CSS, so the theme's own token values are passed in. */
@@ -96,6 +99,7 @@ export function Checkout({ type, bookingId }: CheckoutProps) {
 
 function CheckoutBody({ type, bookingId }: CheckoutProps) {
   const router = useRouter();
+  const confirm = useConfirm();
   const stripe = useStripe();
   const elements = useElements();
   const { phase, booking, error: bookingError, refresh } = usePollBooking(type, bookingId);
@@ -106,6 +110,7 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
   const [busy, setBusy] = useState(false);
   const [holdOver, setHoldOver] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [released, setReleased] = useState(false);
   const [cardOptions] = useState(readCardOptions);
   const policiesAccepted = useRef(false);
   /** The payment this page started. After a decline it is `failed`, and the next try asks the backend for a new attempt. */
@@ -191,9 +196,12 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
         return;
       }
       if (kind === 'payment-in-progress') {
+        // A payment still waiting for the card is handed back by the backend, and one Stripe cancelled is replaced,
+        // so a 409 here means the bank is already processing (or has taken) the payment.
         setProblem({
-          message: 'A payment for this booking is already in progress.',
-          hint: 'If you just paid, check your booking status. If you closed this page before paying, this booking cannot be paid again until its time runs out; then you can book again.',
+          message: 'A payment for this booking is already being processed.',
+          hint: 'Check your booking status: it changes to confirmed once your bank approves the payment. You will not be charged twice.',
+          statusLink: true,
         });
         return;
       }
@@ -204,9 +212,60 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
     }
   }
 
+  /** Row 17: give the seats or room back now instead of waiting for the hold to run out. Nothing is charged. */
+  async function cancelBooking() {
+    setProblem(null);
+    const what = type === 'flight' ? 'seats' : 'room';
+    try {
+      const done = await confirm({
+        title: 'Cancel this booking?',
+        message: `Your ${what} will be released now and nothing will be charged. This cannot be undone.`,
+        confirmLabel: 'Cancel booking',
+        cancelLabel: 'Keep booking',
+        destructive: true,
+        onConfirm: async () => {
+          await api(`/api/bookings/${apiBookingType(type)}/${encodeURIComponent(bookingId)}/release-hold`, { method: 'POST' });
+        },
+      });
+      if (done) setReleased(true);
+    } catch (error) {
+      const conflict = error instanceof ApiError && error.statusCode === 409;
+      if (conflict && error.message.toLowerCase().includes('already being processed')) {
+        setProblem({
+          message: 'Your payment is already being processed, so this booking can no longer be cancelled here.',
+          hint: 'Check your booking status. Once it is confirmed you can cancel it from your bookings, under the cancellation policy.',
+          statusLink: true,
+        });
+        return;
+      }
+      if (conflict) {
+        // Not waiting for payment any more (paid or expired meanwhile): let the page show what it is now.
+        refresh();
+        return;
+      }
+      const friendly = toFriendlyError(error);
+      setProblem({ message: friendly.message, hint: friendly.hint });
+    }
+  }
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     void pay();
+  }
+
+  if (released) {
+    return (
+      <>
+        <Alert variant="success" title="Booking cancelled" hint={`Nothing was charged. The ${type === 'flight' ? 'seats are' : 'room is'} free again.`}>
+          <p>This booking has been cancelled and can no longer be paid.</p>
+        </Alert>
+        <p>
+          <Link className="btn btn-primary" href={backPath}>
+            {type === 'flight' ? 'Search flights again' : 'Search hotels again'}
+          </Link>
+        </p>
+      </>
+    );
   }
 
   if (phase === 'loading' || phase === 'confirmed') {
@@ -317,6 +376,12 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
         {problem ? (
           <Alert variant="error" hint={problem.hint}>
             {problem.message}
+            {problem.statusLink ? (
+              <>
+                {' '}
+                <Link href={statusPath}>View booking status</Link>
+              </>
+            ) : null}
           </Alert>
         ) : null}
 
@@ -331,6 +396,13 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
           cancelLabel="Back"
         />
       </form>
+
+      <p className="field-hint">Changed your mind? Cancelling frees the {type === 'flight' ? 'seats' : 'room'} at once. Nothing is charged.</p>
+      <p>
+        <button type="button" className="btn btn-sm btn-quiet-danger" disabled={busy} onClick={() => void cancelBooking()}>
+          Cancel booking
+        </button>
+      </p>
     </div>
   );
 }

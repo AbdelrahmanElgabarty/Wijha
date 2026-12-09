@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FlightBookingDetails } from '@/api/flightBookings';
 import { ApiError } from '@/lib/api';
@@ -64,10 +64,10 @@ describe('FlightBookingSeatSelection (FLT-28)', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Seat 1B, taken' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Seat 1C, assigned to another passenger on this booking' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Seat 1B, middle, taken' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Seat 1C, aisle, assigned to another passenger on this booking' })).toBeDisabled();
     expect(screen.getByRole('option', { name: 'Infant Example (infant)' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Seat 1A, free. Choose for Amina Example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Seat 1A, window, free. Choose for Amina Example' }));
 
     await waitFor(() => {
       expect(mocks.selectSeat).toHaveBeenCalledWith('booking-1', {
@@ -80,6 +80,48 @@ describe('FlightBookingSeatSelection (FLT-28)', () => {
       { flightId: 'flight-1', passengerIndex: 0, seat: '1A' },
     ]);
     expect(await screen.findByRole('status')).toHaveTextContent('1A selected for Amina Example.');
+  });
+
+  it('draws the cabin like an aircraft: rows with A B C, an aisle, D E F, the row number and the front', () => {
+    mocks.useApi.mockReturnValue({
+      data: {
+        bookingId: 'booking-1',
+        flightId: 'flight-1',
+        cabinClass: 'ECONOMY',
+        seats: ['1A', '1B', '1C', '1D', '1E', '1F', '2A', '2B'].map((label) => ({ seat: label, status: 'FREE' as const })),
+      },
+      error: undefined,
+      isLoading: false,
+      mutate: mocks.mutateSeatMap,
+    });
+
+    render(
+      <FlightBookingSeatSelection
+        id="booking-1"
+        segments={flightBookingSummary.segments}
+        passengers={passengers}
+        seatSelections={[]}
+        onSelectionUpdated={onSelectionUpdated}
+      />,
+    );
+
+    expect(screen.getByText('Front of the plane')).toBeInTheDocument();
+    const row1 = screen.getByRole('group', { name: 'Row 1' });
+    const row2 = screen.getByRole('group', { name: 'Row 2' });
+    expect(within(row1).getAllByRole('button').map((button) => button.textContent)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    expect(within(row1).getAllByRole('button').map((button) => button.getAttribute('aria-label')?.split(',')[1].trim())).toEqual([
+      'window', 'middle', 'aisle', 'aisle', 'middle', 'window',
+    ]);
+    // The aisle sits between C and D.
+    const children = [...row1.children];
+    const aisleIndex = children.findIndex((child) => child.className.includes('cabinAisle'));
+    expect(children[aisleIndex - 1]).toHaveTextContent('C');
+    expect(children[aisleIndex + 1]).toHaveTextContent('D');
+    // The partly filled last row keeps its seats on the left, under A and B.
+    expect(within(row2).getAllByRole('button').map((button) => button.getAttribute('aria-label')?.split(',')[0])).toEqual([
+      'Seat 2A', 'Seat 2B',
+    ]);
+    expect(screen.getByText('A and F are window seats, C and D are on the aisle.')).toBeInTheDocument();
   });
 
   it('shows a taken-seat conflict returned by the backend and offers a map refresh', async () => {
@@ -101,7 +143,7 @@ describe('FlightBookingSeatSelection (FLT-28)', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Seat 1A, free. Choose for Amina Example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Seat 1A, window, free. Choose for Amina Example' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Seat 1A is already taken');
     fireEvent.click(screen.getByRole('button', { name: 'Refresh seat map' }));
@@ -141,7 +183,7 @@ describe('FlightBookingSeatSelection (FLT-28)', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Seat 1C, free. Choose for Amina Example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Seat 1C, aisle, free. Choose for Amina Example' }));
 
     await waitFor(() => expect(mocks.mutateSeatMap).toHaveBeenCalledWith(
       expect.objectContaining({

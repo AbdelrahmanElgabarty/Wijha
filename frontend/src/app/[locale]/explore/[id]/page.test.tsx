@@ -85,7 +85,7 @@ describe('/explore/[id] (ITN-21)', () => {
 
   it('has a title, a description and sharing data', async () => {
     const meta = await generateMetadata(params);
-    expect(meta.title).toBe('Nile week | Explore | Travel Planning and Booking Platform');
+    expect(meta.title).toBe('Nile week | Explore | Wijha');
     expect(meta.description).toBe('A 2-day trip to Egypt, shared by Alice Author.');
     expect(meta.alternates).toEqual({ canonical: '/explore/p1' });
     expect(meta.openGraph).toMatchObject({ title: 'Nile week', description: meta.description });

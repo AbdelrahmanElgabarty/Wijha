@@ -1,7 +1,7 @@
 {
   "_review": "Drafted by Claude Code (AI). Needs review by a native Arabic speaker before release.",
   "common": {
-    "siteName": "منصة تخطيط الرحلات وحجزها",
+    "homeTitle": "{site}: منصة تخطيط الرحلات وحجزها",
     "siteDescription": "خطّط رحلاتك، واحجز الرحلات الجوية والفنادق، وشارك خطط رحلاتك.",
     "cancel": "إلغاء",
     "working": "جارٍ التنفيذ…",
@@ -16,7 +16,7 @@
     "continue": "متابعة",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
-    "pageTitle": "{page} | منصة تخطيط الرحلات وحجزها"
+    "pageTitle": "{page} | {site}"
   },
   "nav": {
     "home": "الرئيسية",
@@ -40,10 +40,14 @@
     "menu": "القائمة",
     "primary": "التنقل الرئيسي",
     "footer": "تذييل الصفحة",
-    "skipToContent": "انتقل إلى المحتوى الرئيسي"
+    "skipToContent": "انتقل إلى المحتوى الرئيسي",
+    "logoHome": "{site}، الصفحة الرئيسية",
+    "accountMenu": "{name}، قائمة الحساب",
+    "notifications": "الإشعارات",
+    "notificationsUnread": "الإشعارات، {count} غير مقروءة"
   },
   "footer": {
-    "copyright": "© {year} منصة تخطيط الرحلات وحجزها"
+    "copyright": "© {year} {site}"
   },
   "theme": {
     "system": "النظام",

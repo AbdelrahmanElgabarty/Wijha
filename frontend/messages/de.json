@@ -1,7 +1,7 @@
 {
   "_review": "Drafted by Claude Code (AI). Needs review by a native German speaker before release.",
   "common": {
-    "siteName": "Reiseplanungs- und Buchungsplattform",
+    "homeTitle": "{site}: Reiseplanungs- und Buchungsplattform",
     "siteDescription": "Reisen planen, Flüge und Hotels buchen und Reisepläne teilen.",
     "cancel": "Abbrechen",
     "working": "Wird bearbeitet…",
@@ -16,7 +16,7 @@
     "continue": "Weiter",
     "email": "E-Mail",
     "password": "Passwort",
-    "pageTitle": "{page} | Reiseplanungs- und Buchungsplattform"
+    "pageTitle": "{page} | {site}"
   },
   "nav": {
     "home": "Startseite",
@@ -40,10 +40,14 @@
     "menu": "Menü",
     "primary": "Hauptnavigation",
     "footer": "Fußzeile",
-    "skipToContent": "Zum Hauptinhalt springen"
+    "skipToContent": "Zum Hauptinhalt springen",
+    "logoHome": "{site}, Startseite",
+    "accountMenu": "{name}, Kontomenü",
+    "notifications": "Benachrichtigungen",
+    "notificationsUnread": "Benachrichtigungen, {count} ungelesen"
   },
   "footer": {
-    "copyright": "© {year} Reiseplanungs- und Buchungsplattform"
+    "copyright": "© {year} {site}"
   },
   "theme": {
     "system": "System",

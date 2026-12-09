@@ -113,11 +113,11 @@ function CabinRow({
     <li className={`flight-cabin${selected ? ' flight-cabin-selected' : ''}`}>
       <span className="flight-cabin-name">{CABIN_LABELS[cabin.cabinClass]}</span>
       <span className="flight-cabin-price">
-        {formatMoney(cabin.priceCents, currency)} <span className="field-hint">per passenger</span>
+        {formatMoney(cabin.priceCents, currency)} <span className="field-hint">per adult</span>
       </span>
       <span className="flight-cabin-seats">{cabin.availableSeats} seats left</span>
       <span className="flight-cabin-total">
-        {formatMoney(cabin.priceCents * passengers, currency)} for {passengers} {passengers === 1 ? 'passenger' : 'passengers'}
+        {formatMoney(cabin.priceCents * passengers, currency)} for {passengers} {passengers === 1 ? 'passenger' : 'passengers'} at the adult fare
       </span>
       {onSelect ? (
         <button

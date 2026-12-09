@@ -1,7 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { siteNameFor } from '@/lib/brand';
 import type { NavLink } from '@/lib/roles';
 
 const FOOTER_LINKS: NavLink[] = [
@@ -17,6 +18,7 @@ const FOOTER_LINKS: NavLink[] = [
 export function Footer() {
   const t = useTranslations('nav');
   const tf = useTranslations('footer');
+  const locale = useLocale();
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
@@ -29,7 +31,7 @@ export function Footer() {
             ))}
           </ul>
         </nav>
-        <p>{tf('copyright', { year: new Date().getFullYear() })}</p>
+        <p>{tf('copyright', { year: new Date().getFullYear(), site: siteNameFor(locale) })}</p>
       </div>
     </footer>
   );

@@ -12,6 +12,7 @@ import { directionOf, isLocale, LOCALES } from '@/i18n/locales';
 import { messagesFor } from '@/i18n/messages';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import '../globals.css';
+import { siteNameFor } from '@/lib/brand';
 
 /**
  * The language comes from the route: `src/proxy.ts` turns the NEXT_LOCALE cookie into this hidden `[locale]`
@@ -27,7 +28,7 @@ export async function generateMetadata({ params }: Pick<LayoutProps, 'params'>):
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = await getTranslations({ locale, namespace: 'common' });
-  return { title: t('siteName'), description: t('siteDescription') };
+  return { title: siteNameFor(locale), description: t('siteDescription') };
 }
 
 export default async function RootLayout({ children, params }: LayoutProps) {

@@ -31,6 +31,14 @@ export const flightBookingCancellationKey = (id: string) => `${flightBookingKey(
 export const flightBookingSeatMapKey = (id: string, query: FlightBookingSeatMapQuery = {}) =>
   withQuery(`${flightBookingKey(id)}/seat-map`, query);
 export const flightBookingSeatSelectionKey = (id: string) => `${flightBookingKey(id)}/seat`;
+export const flightBookingChangeKey = (id: string) => `${flightBookingKey(id)}/change-flight`;
+export type FlightBookingChangeBody = BodyOf<'/api/flight-bookings/{id}/change-flight', 'patch'>;
+
+/** FLT-27: move a confirmed one-way booking to another flight (same airline, route, cabin and fare). */
+export function changeFlightBooking(id: string, flightId: string): Promise<FlightBookingDetails> {
+  const body: FlightBookingChangeBody = { flightId };
+  return api<FlightBookingDetails>(flightBookingChangeKey(id), { method: 'PATCH', body });
+}
 
 export function listFlightBookings(query: FlightBookingsQuery = {}): Promise<FlightBookingsPage> {
   return api<FlightBookingsPage>(flightBookingsListKey(query));

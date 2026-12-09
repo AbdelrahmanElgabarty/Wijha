@@ -1,5 +1,6 @@
 'use client';
 
+import { SITE_NAME } from '@/lib/brand';
 import './globals.css';
 
 /**
@@ -10,7 +11,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
   return (
     <html lang="en">
       <body>
-        <title>Something went wrong | Travel Planning and Booking Platform</title>
+        <title>{`Something went wrong | ${SITE_NAME}`}</title>
         <main className="global-error">
           <h1>Something went wrong</h1>
           <p>The site could not load. Please try again. If it keeps happening, contact support.</p>

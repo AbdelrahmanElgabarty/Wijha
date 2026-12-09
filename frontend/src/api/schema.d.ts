@@ -2382,6 +2382,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookings/{type}/{id}/release-hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an unpaid booking from checkout and free its seats or room now (row 17)
+         * @description For a booking still waiting for payment. A payment that is still waiting for the card is cancelled at Stripe first, so it can never be charged afterwards. The booking becomes EXPIRED and its seats or room are released at once instead of when the hold runs out. Nothing is charged. A paid booking is cancelled through its own cancel route.
+         */
+        post: operations["BookingPoliciesController_releaseHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3107,7 +3127,7 @@ export interface components {
              * @example false
              */
             partlyFree: boolean;
-            /** @description When partlyFree is true: the nights at least one room of the hotel is free inside the searched stay, as merged [startDate, endDate) ranges in date order. Empty otherwise. */
+            /** @description When partlyFree is true: the free [startDate, endDate) range of each partly free room inside the searched stay (one per room, exact duplicates listed once), in date order. Ranges of different rooms may overlap; they are not joined. Empty otherwise. */
             freeRanges: components["schemas"]["FreeDateRangeDto"][];
         };
         HotelSearchPageDto: {
@@ -4620,7 +4640,7 @@ export interface components {
              */
             seats: number;
             /**
-             * @description Fare per adult/child in cents
+             * @description Fare per adult (and per child on bookings made before the half child fare) in cents
              * @example 45000
              */
             farePerPassengerCents: number;
@@ -4635,6 +4655,11 @@ export interface components {
              */
             baggageFeeCents: number;
             flight: components["schemas"]["FlightResponseDto"];
+            /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
         };
         PassengerCountsDto: {
             /** @example 2 */
@@ -4982,7 +5007,7 @@ export interface components {
              */
             seats: number;
             /**
-             * @description Fare per adult/child in cents
+             * @description Fare per adult (and per child on bookings made before the half child fare) in cents
              * @example 45000
              */
             farePerPassengerCents: number;
@@ -4996,6 +5021,11 @@ export interface components {
              * @example 3000
              */
             baggageFeeCents: number;
+            /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
         };
         FlightBookingResponseDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0f */
@@ -5017,7 +5047,7 @@ export interface components {
              */
             seats: number;
             /**
-             * @description Fare per adult/child in cents
+             * @description Fare per adult (and per child on bookings made before the half child fare) in cents
              * @example 45000
              */
             farePerPassengerCents: number;
@@ -5055,6 +5085,11 @@ export interface components {
             holdExpiresAt: string | null;
             /** @example 2026-11-07T12:00:00.000Z */
             createdAt: string;
+            /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
         };
         CabinResponseDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0f */
@@ -6203,6 +6238,21 @@ export interface components {
              * @example 6730a1f2c3d4e5f607182951
              */
             flightId: string;
+        };
+        ReleaseHoldResponseDto: {
+            /**
+             * @example FLIGHT
+             * @enum {string}
+             */
+            bookingType: "FLIGHT" | "HOTEL";
+            /** @example 674a1b2c3d4e5f6a7b8c9d01 */
+            bookingId: string;
+            /**
+             * @description Always EXPIRED: the hold was released and the seats or room are free again. Nothing was charged.
+             * @example EXPIRED
+             * @enum {string}
+             */
+            status: "EXPIRED";
         };
     };
     responses: never;
@@ -15800,6 +15850,73 @@ export interface operations {
             };
             /** @description No such saved flight on this itinerary of mine (someone else’s, unknown, already removed, or a saved hotel) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    BookingPoliciesController_releaseHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseHoldResponseDto"];
+                };
+            };
+            /** @description :type must be FLIGHT or HOTEL */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Only travelers (role USER) can release their own hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The booking is unknown or belongs to another traveler */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The booking is not waiting for payment any more, or Stripe is already processing its payment */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

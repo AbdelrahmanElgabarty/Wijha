@@ -120,6 +120,16 @@ describe('HotelReservationDetails (HTL-20 / HTL-17)', () => {
     expect(screen.queryByRole('link', { name: 'Pay' })).not.toBeInTheDocument();
   });
 
+  it('says an expired reservation was not paid and nothing was charged, true for a run-out hold and a Cancel at checkout', async () => {
+    const expired: HotelBookingDetails = { ...confirmed, status: 'EXPIRED', bookingReference: null, holdExpiresAt: '2020-03-13T15:00:00.000Z' };
+    fetchMock.mockResolvedValue(Response.json(expired));
+    mount(expired);
+
+    expect(await screen.findByText('Not paid, no longer held')).toBeInTheDocument();
+    expect(screen.getByText(/or you cancelled it at checkout\. The rooms were released and nothing was charged\./)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Pay' })).not.toBeInTheDocument();
+  });
+
   it('shows the cancellation preview for a confirmed reservation', async () => {
     mount();
 

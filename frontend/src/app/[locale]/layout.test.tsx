@@ -24,8 +24,9 @@ describe('root layout language', () => {
   });
 
   it('has a site title in each language', async () => {
-    expect((await generateMetadata({ params: Promise.resolve({ locale: 'en' }) })).title).toBe('Travel Planning and Booking Platform');
-    expect((await generateMetadata({ params: Promise.resolve({ locale: 'de' }) })).title).toBeTruthy();
+    expect((await generateMetadata({ params: Promise.resolve({ locale: 'en' }) })).title).toBe('Wijha');
+    expect((await generateMetadata({ params: Promise.resolve({ locale: 'de' }) })).title).toBe('Wijha');
+    expect((await generateMetadata({ params: Promise.resolve({ locale: 'ar' }) })).title).toBe('وجهة');
     expect(await generateMetadata({ params: Promise.resolve({ locale: 'xx' }) })).toEqual({});
   });
 });

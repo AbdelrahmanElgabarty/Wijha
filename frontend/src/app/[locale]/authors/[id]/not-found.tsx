@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Author not found | Authors | Travel Planning and Booking Platform',
+  title: `Author not found | Authors | ${SITE_NAME}`,
   robots: { index: false },
 };
 

@@ -11,8 +11,9 @@ import { FlightBookingDetails } from '@/features/flights/bookings/FlightBookingD
 import { RequireRole } from '@/components/RequireRole';
 import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Flight booking details | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Flight booking details | ${SITE_NAME}` };
 
 type BookingPageData = FlightBookingSummary | FlightBookingListItem;
 type ClosedBookingResult =

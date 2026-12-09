@@ -237,6 +237,10 @@ export function renderPdf(data: ItineraryPdfData, theme: PdfTheme = 'light'): Pr
         drawParagraph(doc, 'No activities planned for this day.', { size: 9.5, color: pdfColors(doc).muted });
       }
       const rows = dayRows(day);
+      const costStyle = { font: FONT_BOLD, size: 9.5, color: pdfColors(doc).text };
+      const costText = `Cost of the day: ${day.costs.join(', ')}`;
+      // Reserved in full: the check before drawing the cost line below then never starts a page of its own.
+      const costHeight = day.costs.length > 0 ? measureText(doc, costText, costStyle, contentWidth(doc)) : 0;
       if (rows.length > 0) {
         drawTable(
           doc,
@@ -246,13 +250,13 @@ export function renderPdf(data: ItineraryPdfData, theme: PdfTheme = 'light'): Pr
             { header: 'Cost', weight: 1.9, align: 'right' },
           ],
           rows,
+          // Keep "Cost of the day" on the page of the table's last row (review nit after #334).
+          costHeight,
         );
       }
       if (day.costs.length > 0) {
-        const style = { font: FONT_BOLD, size: 9.5, color: pdfColors(doc).text };
-        const text = `Cost of the day: ${day.costs.join(', ')}`;
-        ensureSpace(doc, measureText(doc, text, style, contentWidth(doc)));
-        doc.y += drawText(doc, text, style, { x: contentLeft(), y: doc.y - 4, width: contentWidth(doc), align: 'right' });
+        ensureSpace(doc, measureText(doc, costText, costStyle, contentWidth(doc)));
+        doc.y += drawText(doc, costText, costStyle, { x: contentLeft(), y: doc.y - 4, width: contentWidth(doc), align: 'right' });
       }
       doc.y += 16;
     }

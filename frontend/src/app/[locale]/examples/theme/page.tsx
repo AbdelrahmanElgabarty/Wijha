@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/PageHeader';
 import { ThemeShowcase } from './ThemeShowcase';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Theme style guide | Travel Planning and Booking Platform',
+  title: `Theme style guide | ${SITE_NAME}`,
   robots: { index: false },
 };
 

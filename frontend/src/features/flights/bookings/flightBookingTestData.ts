@@ -29,6 +29,7 @@ const segments: FlightBookingListItem['segments'] = [
     seats: 1,
     farePerPassengerCents: 45000,
     infantFareCents: 4500,
+    childFareCents: 22500,
     baggageFeeCents: 3000,
     flight: bookingFlight,
   },

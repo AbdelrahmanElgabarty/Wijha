@@ -14,14 +14,14 @@ vi.mock('next/navigation', () => ({
 }));
 
 const airports = page([{ iataCode: 'LHR', name: 'London Heathrow', city: { cityId: 'london', name: 'London' }, country: { code: 'GB', name: 'United Kingdom' } }]);
-const flight = (id: string, from: string, to: string) => ({
+const flight = (id: string, from: string, to: string, day = '2026-12-20') => ({
   id,
   airline: { id: 'al1', name: 'Demo Air' },
   flightNumber: `DA${id}`,
   departureAirport: from,
   arrivalAirport: to,
-  departureAt: '2026-12-20T08:00:00.000Z',
-  arrivalAt: '2026-12-20T13:00:00.000Z',
+  departureAt: `${day}T08:00:00.000Z`,
+  arrivalAt: `${day}T13:00:00.000Z`,
   departureTimeZone: 'Europe/London',
   arrivalTimeZone: 'Africa/Cairo',
   currency: 'USD',
@@ -34,7 +34,7 @@ const answer = (extra: object) => ({
   departureDate: '2026-12-20',
   returnDate: '2026-12-21',
   destinations: [
-    { airport: { iataCode: 'CAI', name: 'Cairo International' }, results: { outbound: page([flight('1', 'LHR', 'CAI')]), return: page([flight('2', 'CAI', 'LHR')]) } },
+    { airport: { iataCode: 'CAI', name: 'Cairo International' }, results: { outbound: page([flight('1', 'LHR', 'CAI')]), return: page([flight('2', 'CAI', 'LHR', '2026-12-21')]) } },
     { airport: { iataCode: 'SPX', name: 'Sphinx International' }, results: { outbound: page([]), return: page([]) } },
   ],
   ...extra,
@@ -118,7 +118,9 @@ describe('FlightsTab (ITN-26)', () => {
 
   it('hides the return date for a one-way search', async () => {
     mount();
-    await userEvent.selectOptions(await screen.findByLabelText('Trip type'), 'ONE_WAY');
+    // The same Round trip / One way choice as the main flight search (row 10).
+    expect(await screen.findByRole('radio', { name: 'Round trip' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'One way' }));
     expect(screen.queryByLabelText(/Return date/)).not.toBeInTheDocument();
   });
 
@@ -129,16 +131,30 @@ describe('FlightsTab (ITN-26)', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('lists outbound and return flights for each airport of the city', async () => {
+  it('picks a round trip per airport with the same two steps as the main search, then books it as one booking (row 10)', async () => {
     query = searched;
     mount();
     const cairo = await screen.findByRole('region', { name: 'Cairo International (CAI)' });
-    expect(within(cairo).getAllByRole('article')).toHaveLength(2);
-    expect(within(cairo).getByRole('heading', { name: 'Outbound' })).toBeInTheDocument();
-    expect(within(cairo).getByRole('heading', { name: 'Return' })).toBeInTheDocument();
+    // Step 1: outbound only.
+    expect(within(cairo).getByRole('heading', { name: 'Step 1 · Outbound flights' })).toBeInTheDocument();
+    expect(within(cairo).getAllByRole('article')).toHaveLength(1);
     expect(cairo).toHaveTextContent('$400.00 for 2 passengers');
-    expect(screen.getByRole('region', { name: 'Sphinx International (SPX)' })).toHaveTextContent('No flights found.');
+    expect(screen.getByRole('region', { name: 'Sphinx International (SPX)' })).toHaveTextContent('No flights found');
     expect(searches()[0]).toBe(`/api/itineraries/a1/flights?${searched}&page=1&limit=10`);
+
+    // Step 2: the return, after the outbound lands.
+    await userEvent.click(within(cairo).getByRole('button', { name: 'Economy fare on DA1' }));
+    expect(within(cairo).getByRole('heading', { name: 'Step 2 · Return flights' })).toBeInTheDocument();
+    await userEvent.click(within(cairo).getByRole('button', { name: 'Economy fare on DA2' }));
+
+    // One booking for both legs, on the same booking page as the main search.
+    expect(within(cairo).getByRole('heading', { name: 'Your trip' })).toBeInTheDocument();
+    expect(within(cairo).getByRole('link', { name: 'Continue to booking' })).toHaveAttribute(
+      'href',
+      '/flights/1/book?cabinClass=ECONOMY&passengers=2&returnId=2&returnCabinClass=ECONOMY',
+    );
+    // Saving still works while picking.
+    expect(within(cairo).getAllByRole('button', { name: /Save flight DA. to this itinerary/ }).length).toBeGreaterThan(0);
   });
 
   it('shows a one-way answer as a single list', async () => {
@@ -147,7 +163,7 @@ describe('FlightsTab (ITN-26)', () => {
     mount();
     const cairo = await screen.findByRole('region', { name: 'Cairo International (CAI)' });
     expect(within(cairo).getAllByRole('article')).toHaveLength(1);
-    expect(within(cairo).queryByRole('heading', { name: 'Return' })).not.toBeInTheDocument();
+    expect(within(cairo).queryByRole('heading', { name: /Return/ })).not.toBeInTheDocument();
   });
 
   it("puts the backend's airport error on the airport box and shows other reasons in a banner", async () => {
@@ -204,6 +220,7 @@ describe('FlightsTab (ITN-26)', () => {
     query = searched;
     mount();
     expect(await screen.findByRole('link', { name: 'View details of Demo Air flight DA1' })).toHaveAttribute('href', '/flights/1?passengers=2');
+    await userEvent.click(screen.getByRole('button', { name: 'Economy fare on DA1' }));
     expect(screen.getByRole('link', { name: 'View details of Demo Air flight DA2' })).toHaveAttribute('href', '/flights/2?passengers=2');
   });
 
@@ -230,6 +247,7 @@ describe('FlightsTab (ITN-26)', () => {
       expect(JSON.parse(String(saves()[0][1].body))).toEqual({ flightId: '1' });
       expect(await screen.findByRole('button', { name: 'Remove flight DA1 from this itinerary' })).toBeInTheDocument();
       // the return flight is a different flight and stays unsaved
+      await userEvent.click(screen.getByRole('button', { name: 'Economy fare on DA1' }));
       expect(screen.getByRole('button', { name: 'Save flight DA2 to this itinerary' })).toBeEnabled();
       const list = screen.getByRole('list', { name: 'Saved flights' });
       expect(within(list).getByText('DA1 LHR to CAI', { selector: 'strong' })).toBeInTheDocument();

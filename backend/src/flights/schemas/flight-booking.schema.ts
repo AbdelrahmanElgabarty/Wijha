@@ -68,6 +68,10 @@ export class FlightBookingSegment {
   @Prop({ type: Number, required: true, min: 0 })
   infantFareCents: number;
 
+  /** Fare per child (2-11) when held: half the cabin fare (Q1). Absent on bookings made before that rule, whose children paid the full fare. */
+  @Prop({ type: Number, required: false, min: 0 })
+  childFareCents?: number;
+
   @Prop({ type: Number, required: true, min: 0, default: 0 })
   baggageFeeCents: number;
 }
@@ -132,6 +136,10 @@ export class FlightBooking {
 
   @Prop({ type: Number, required: true, min: 0 })
   infantFareCents: number;
+
+  /** Fare per child (2-11) when held: half the cabin fare (Q1). Absent on bookings made before that rule, whose children paid the full fare. */
+  @Prop({ type: Number, required: false, min: 0 })
+  childFareCents?: number;
 
   /** Amount to pay, integer cents in the platform currency. */
   @Prop({ type: Number, required: true, min: 0 })
@@ -206,6 +214,7 @@ export function getFlightBookingSegments(
     | 'seats'
     | 'farePerPassengerCents'
     | 'infantFareCents'
+    | 'childFareCents'
     | 'baggageFeeCents'
   >,
 ): FlightBookingSegment[] {
@@ -218,6 +227,7 @@ export function getFlightBookingSegments(
       seats: booking.seats,
       farePerPassengerCents: booking.farePerPassengerCents,
       infantFareCents: booking.infantFareCents,
+      ...(typeof booking.childFareCents === 'number' ? { childFareCents: booking.childFareCents } : {}),
       baggageFeeCents: booking.baggageFeeCents,
     },
   ];

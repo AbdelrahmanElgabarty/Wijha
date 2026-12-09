@@ -46,7 +46,8 @@ export function FlightBookingItinerary({ segments, currency }: { segments: Booki
             </div>
           </dl>
           <p className={styles.segmentFare}>
-            Adult/child fare {formatMoney(segment.farePerPassengerCents, currency)}
+            Adult fare {formatMoney(segment.farePerPassengerCents, currency)}
+            {' · '}child fare {formatMoney(segment.childFareCents, currency)}
             {' · '}infant fare {formatMoney(segment.infantFareCents, currency)}
             {' · '}extra bags {formatMoney(segment.baggageFeeCents, currency)}
           </p>

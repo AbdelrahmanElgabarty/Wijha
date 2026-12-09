@@ -86,7 +86,8 @@
     },
     "testEnvironment": "node",
     "setupFiles": [
-      "<rootDir>/../test/helpers/mongo-launch-timeout.ts"
+      "<rootDir>/../test/helpers/mongo-launch-timeout.ts",
+      "<rootDir>/../test/helpers/await-model-indexes.ts"
     ],
     "testTimeout": 60000
   }

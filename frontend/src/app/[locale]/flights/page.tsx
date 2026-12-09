@@ -4,8 +4,9 @@ import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { Spinner } from '@/components/Spinner';
 import { FlightSearch } from '@/features/flights/FlightSearch';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Flights | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Flights | ${SITE_NAME}` };
 
 export default function FlightsPage() {
   return (

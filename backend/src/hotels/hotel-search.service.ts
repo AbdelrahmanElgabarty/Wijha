@@ -6,7 +6,7 @@ import { ReferenceDataService } from '../reference-data/reference-data.service';
 import { HotelSearchQueryDto, HotelSortBy, HotelSortOrder } from './dto/hotel-search-query.dto';
 import { HotelSearchItemDto, HotelSearchPageDto } from './dto/hotel-search-response.dto';
 import { FreeRoom, HotelAvailabilityService, PartlyFreeRoom } from './hotel-availability.service';
-import { cheapestNightlyCombination, mergeRanges, nightsBetween, todayUtc } from './hotel-availability.rules';
+import { cheapestNightlyCombination, distinctRanges, nightsBetween, todayUtc } from './hotel-availability.rules';
 import { Hotel } from './schemas/hotel.schema';
 
 interface FieldError {
@@ -50,7 +50,7 @@ interface SearchMatch {
  *
  * Partly free hotels (Q4, spec change agreed 2026-12-08, only with `includePartlyFree=true`): a hotel with no room free
  * for the whole stay but at least one room free for some nights is listed after every bookable hotel, with
- * `partlyFree: true`, the merged nights some room is free (`freeRanges`) and no stay price (`cheapestTotalCents: null`).
+ * `partlyFree: true`, each room's own free range, without duplicates (`freeRanges`) and no stay price (`cheapestTotalCents: null`).
  * The price filters use its cheapest partly free room per night; the rating filter applies as usual; the guest count is
  * not checked (nothing can be booked for these dates anyway, the hotel page explains the free dates).
  *
@@ -151,7 +151,7 @@ export class HotelSearchService {
             cheapestTotalCents: null,
             currency: PLATFORM_CURRENCY,
             partlyFree: true,
-            freeRanges: mergeRanges(rooms.flatMap((room) => room.freeRanges)),
+            freeRanges: distinctRanges(rooms.flatMap((room) => room.freeRanges)),
           },
         });
       }

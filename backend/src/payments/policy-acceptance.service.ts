@@ -121,7 +121,8 @@ export class PolicyAcceptanceService {
     return policies;
   }
 
-  private parseBookingType(value: string): BookingType {
+  /** `:type` from the URL, upper-cased; 400 for anything but FLIGHT or HOTEL. Also used by the release-hold route. */
+  parseBookingType(value: string): BookingType {
     const type = value?.toUpperCase();
     if (type !== BookingType.FLIGHT && type !== BookingType.HOTEL) {
       throw new BadRequestException({

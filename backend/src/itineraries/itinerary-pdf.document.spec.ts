@@ -1,4 +1,4 @@
-import { pdfPageCount, pdfPageFills, pdfText } from '../../test/helpers/pdf-text';
+import { pdfPageCount, pdfPageFills, pdfStreamTexts, pdfText } from '../../test/helpers/pdf-text';
 import { BudgetSummaryDto } from './dto/budget-summary.dto';
 import { ItineraryDayDto } from './dto/itinerary-day.dto';
 import {
@@ -279,7 +279,7 @@ describe('itinerary PDF document (ITN-28)', () => {
       expect(pages).toBeGreaterThan(3);
       const text = pdfText(buffer);
       for (let page = 1; page <= pages; page += 1) expect(text).toContain(`Page ${page} of ${pages}`);
-      expect(text.split('Travel Planning and Booking Platform  ·  Created on 19 Nov 2026').length - 1).toBe(pages);
+      expect(text.split('Wijha  ·  Created on 19 Nov 2026').length - 1).toBe(pages);
       expect(text).toContain('Activity 30.4');
     });
 
@@ -299,6 +299,37 @@ describe('itinerary PDF document (ITN-28)', () => {
       );
       expect(pdfPageCount(buffer)).toBeGreaterThan(1);
       expect(pdfText(buffer).split('\n').filter((line) => line === 'ACTIVITY').length).toBe(pdfPageCount(buffer));
+    });
+
+    it('keeps "Cost of the day" on the same page as the last row of its table, however full the page is', async () => {
+      // Each count moves the end of the table a little further down the page, so some of them end it right at the
+      // bottom, where the cost line alone would fall onto the next page.
+      let pageBreaks = 0;
+      for (let count = 14; count <= 40; count += 1) {
+        const buffer = await renderPdf(
+          data({
+            days: [
+              {
+                dayNumber: 1,
+                date: '2026-12-20',
+                cityName: 'Cairo',
+                notes: '',
+                activities: Array.from({ length: count }, (_, j) => ({
+                  name: `Stop ${j + 1}`, description: '', time: '10:00', cost: '1.00 USD',
+                })),
+                otherCosts: [],
+                costs: [`${count}.00 USD`],
+              },
+            ],
+          }),
+        );
+        if (pdfPageCount(buffer) > 1) pageBreaks += 1;
+        const pages = pdfStreamTexts(buffer).map((text) => text.split('\n'));
+        const withCost = pages.filter((lines) => lines.some((line) => line.startsWith('Cost of the day: ')));
+        expect(withCost).toHaveLength(1);
+        expect(withCost[0]).toContain(`Stop ${count}`);
+      }
+      expect(pageBreaks).toBeGreaterThan(0);
     });
 
     it('renders the dark theme: the dark background on every page of a long itinerary, the same text', async () => {

@@ -1,6 +1,6 @@
 {
   "common": {
-    "siteName": "Travel Planning and Booking Platform",
+    "homeTitle": "{site}: travel planning and booking platform",
     "siteDescription": "Plan trips, book flights and hotels, and share itineraries.",
     "cancel": "Cancel",
     "working": "Working…",
@@ -15,7 +15,7 @@
     "continue": "Continue",
     "email": "Email",
     "password": "Password",
-    "pageTitle": "{page} | Travel Planning and Booking Platform"
+    "pageTitle": "{page} | {site}"
   },
   "nav": {
     "home": "Home",
@@ -39,10 +39,14 @@
     "menu": "Menu",
     "primary": "Primary",
     "footer": "Footer",
-    "skipToContent": "Skip to main content"
+    "skipToContent": "Skip to main content",
+    "logoHome": "{site}, home",
+    "accountMenu": "{name}, account menu",
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {count} unread"
   },
   "footer": {
-    "copyright": "© {year} Travel Planning and Booking Platform"
+    "copyright": "© {year} {site}"
   },
   "theme": {
     "system": "System",

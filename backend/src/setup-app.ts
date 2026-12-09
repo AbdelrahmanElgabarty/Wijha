@@ -22,8 +22,8 @@ export function setupApp(app: INestApplication, frontendUrl = 'http://localhost:
  */
 export function buildSwaggerDocument(app: INestApplication) {
   const config = new DocumentBuilder()
-    .setTitle('Travel Planning and Booking Platform API')
-    .setDescription('GIU Software Project I - Travel Planning and Booking Platform: accounts, flights, hotels, itineraries and budgets, blog, payments, notifications and administration. Log in first (POST /api/auth/login) so the auth cookie is set.')
+    .setTitle('Wijha API')
+    .setDescription('GIU Software Project I - Wijha, a travel planning and booking platform: accounts, flights, hotels, itineraries and budgets, blog, payments, notifications and administration. Log in first (POST /api/auth/login) so the auth cookie is set.')
     .setVersion('1.0')
     .addCookieAuth(ACCESS_TOKEN_COOKIE)
     .build();

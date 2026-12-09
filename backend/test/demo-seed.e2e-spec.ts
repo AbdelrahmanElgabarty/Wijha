@@ -146,6 +146,24 @@ describe('demo seed (live-test plan row 6), real AppModule', () => {
       expect(await db.collection('hotelReviews').countDocuments()).toBe(DEMO_REVIEWS.length);
     }, SEED_TIMEOUT_MS);
 
+    it('renames a room that still has its older demo name in place, without creating a second room', async () => {
+      const demoHotel = DEMO_HOTELS.find((candidate) => candidate.rooms.some((entry) => entry.name === 'B1'))!;
+      const hotel = await db.collection('hotels').findOne({ name: demoHotel.name });
+      const room = await db.collection('rooms').findOne({ hotelId: hotel!._id, nameKey: 'b1' });
+      expect(room).not.toBeNull();
+      await db.collection('rooms').updateOne({ _id: room!._id }, { $set: { name: 'B1 Single Room', nameKey: 'b1 single room' } });
+      const roomsBefore = await db.collection('rooms').countDocuments();
+
+      const summary = await runDemoSeed(app, PASSWORD, NOW);
+
+      expect(summary).toMatchObject({ rooms: 0, roomsRenamed: 1 });
+      expect(await db.collection('rooms').countDocuments()).toBe(roomsBefore);
+      const after = await db.collection('rooms').findOne({ _id: room!._id });
+      expect(after).toMatchObject({ name: 'B1', nameKey: 'b1' });
+      expect(after!.availability).toEqual(room!.availability);
+      expect(await db.collection('rooms').countDocuments({ hotelId: hotel!._id, nameKey: 'b1 single room' })).toBe(0);
+    }, SEED_TIMEOUT_MS);
+
     it('the reviews went through the review rules: completed stays and hotel averages', async () => {
       const stays = await db.collection('hotelBookings').find({}).toArray();
       expect(stays).toHaveLength(DEMO_REVIEWS.length);

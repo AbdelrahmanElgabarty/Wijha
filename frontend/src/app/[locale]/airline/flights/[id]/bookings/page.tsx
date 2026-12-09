@@ -5,8 +5,9 @@ import { FlightBookings } from '@/features/airline/components/FlightBookings';
 import { flightRosterKey, type FlightRosterPage } from '@/features/airline/api';
 import { ApiError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Flight bookings | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Flight bookings | ${SITE_NAME}` };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

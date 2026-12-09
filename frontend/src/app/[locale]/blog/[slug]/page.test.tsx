@@ -99,7 +99,7 @@ describe('/blog/[slug] (BLG-02)', () => {
   it('has metadata for sharing: title, description, canonical, Open Graph article and Twitter card', async () => {
     fetchMock.mockResolvedValue(json(post));
     const meta = await generateMetadata(params());
-    expect(meta.title).toBe('Three days in Cairo | Blog | Travel Planning and Booking Platform');
+    expect(meta.title).toBe('Three days in Cairo | Blog | Wijha');
     expect(meta.description).toBe('We started at the pyramids. Then koshary. Day two: <b>the Nile</b>.');
     expect(meta.alternates).toEqual({ canonical: '/blog/p1' });
     expect(meta.openGraph).toMatchObject({

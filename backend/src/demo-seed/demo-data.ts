@@ -265,11 +265,37 @@ export const DEMO_FLIGHT_DAYS = 60;
 /** Rooms are bookable from today for this many days. */
 export const DEMO_AVAILABILITY_DAYS = 180;
 
+/**
+ * Rooms were first seeded with the room type in their name ("B1 Single Room"), which the pages print again after the
+ * type. They are named without it now; the seed renames an old-named room in place (new name -> the name it had),
+ * so a database seeded before keeps its rooms, availability and bookings instead of getting the new rooms beside them.
+ */
+export const DEMO_FORMER_ROOM_NAMES: Readonly<Record<string, string>> = {
+  '101': '101 Standard Double',
+  '102': '102 Standard Twin',
+  '201': '201 Family Room',
+  '301': '301 Suite',
+  B1: 'B1 Single Room',
+  B2: 'B2 Double Room',
+  B3: 'B3 Triple Room',
+  Executive: 'Executive Room',
+  'Superior (city view)': 'Superior King',
+  'Superior (garden view)': 'Superior Twin',
+  'Executive Lounge': 'Executive Suite',
+  S1: 'Studio',
+  'One-Bedroom': 'One-Bedroom Apartment',
+  'Two-Bedroom': 'Two-Bedroom Apartment',
+  'Deluxe (city view)': 'Deluxe King',
+  'Deluxe (garden view)': 'Deluxe Twin',
+  Junior: 'Junior Suite',
+  Presidential: 'Presidential Suite',
+};
+
 const standardRooms = (base: number): DemoRoom[] => [
-  { name: '101 Standard Double', type: 'Double', beds: 1, maxOccupancy: 2, pricePerNightCents: base },
-  { name: '102 Standard Twin', type: 'Twin', beds: 2, maxOccupancy: 2, pricePerNightCents: base + 1_000 },
-  { name: '201 Family Room', type: 'Family', beds: 3, maxOccupancy: 4, pricePerNightCents: base * 2 },
-  { name: '301 Suite', type: 'Suite', beds: 2, maxOccupancy: 3, pricePerNightCents: base * 3 },
+  { name: '101', type: 'Double', beds: 1, maxOccupancy: 2, pricePerNightCents: base },
+  { name: '102', type: 'Twin', beds: 2, maxOccupancy: 2, pricePerNightCents: base + 1_000 },
+  { name: '201', type: 'Family', beds: 3, maxOccupancy: 4, pricePerNightCents: base * 2 },
+  { name: '301', type: 'Suite', beds: 2, maxOccupancy: 3, pricePerNightCents: base * 3 },
 ];
 
 const flexible = [
@@ -338,9 +364,9 @@ export const DEMO_HOTELS: DemoHotel[] = cities.flatMap(({ cityId, city, area, bu
       checkOutTime: '11:00',
       cancellationTiers: flexible,
       rooms: [
-        { name: 'B1 Single Room', type: 'Single', beds: 1, maxOccupancy: 1, pricePerNightCents: roundTo500(budget * 0.45) },
-        { name: 'B2 Double Room', type: 'Double', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 0.6) },
-        { name: 'B3 Triple Room', type: 'Triple', beds: 3, maxOccupancy: 3, pricePerNightCents: roundTo500(budget * 0.8) },
+        { name: 'B1', type: 'Single', beds: 1, maxOccupancy: 1, pricePerNightCents: roundTo500(budget * 0.45) },
+        { name: 'B2', type: 'Double', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 0.6) },
+        { name: 'B3', type: 'Triple', beds: 3, maxOccupancy: 3, pricePerNightCents: roundTo500(budget * 0.8) },
       ],
     },
     {
@@ -354,10 +380,10 @@ export const DEMO_HOTELS: DemoHotel[] = cities.flatMap(({ cityId, city, area, bu
       checkOutTime: '12:00',
       cancellationTiers: moderate,
       rooms: [
-        { name: 'Superior King', type: 'King', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 1.4) },
-        { name: 'Superior Twin', type: 'Twin', beds: 2, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 1.4) },
-        { name: 'Executive Room', type: 'King', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 2) },
-        { name: 'Executive Suite', type: 'Suite', beds: 2, maxOccupancy: 3, pricePerNightCents: roundTo500(budget * 3.2) },
+        { name: 'Superior (city view)', type: 'King', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 1.4) },
+        { name: 'Superior (garden view)', type: 'Twin', beds: 2, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 1.4) },
+        { name: 'Executive', type: 'King', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 2) },
+        { name: 'Executive Lounge', type: 'Suite', beds: 2, maxOccupancy: 3, pricePerNightCents: roundTo500(budget * 3.2) },
       ],
     },
     {
@@ -371,9 +397,9 @@ export const DEMO_HOTELS: DemoHotel[] = cities.flatMap(({ cityId, city, area, bu
       checkOutTime: '11:00',
       cancellationTiers: longStay,
       rooms: [
-        { name: 'Studio', type: 'Studio', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 1.1) },
-        { name: 'One-Bedroom Apartment', type: 'Apartment', beds: 2, maxOccupancy: 4, pricePerNightCents: roundTo500(budget * 1.7) },
-        { name: 'Two-Bedroom Apartment', type: 'Apartment', beds: 3, maxOccupancy: 6, pricePerNightCents: roundTo500(budget * 2.5) },
+        { name: 'S1', type: 'Studio', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 1.1) },
+        { name: 'One-Bedroom', type: 'Apartment', beds: 2, maxOccupancy: 4, pricePerNightCents: roundTo500(budget * 1.7) },
+        { name: 'Two-Bedroom', type: 'Apartment', beds: 3, maxOccupancy: 6, pricePerNightCents: roundTo500(budget * 2.5) },
       ],
     },
     {
@@ -387,10 +413,10 @@ export const DEMO_HOTELS: DemoHotel[] = cities.flatMap(({ cityId, city, area, bu
       checkOutTime: '12:00',
       cancellationTiers: strict,
       rooms: [
-        { name: 'Deluxe King', type: 'King', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 3) },
-        { name: 'Deluxe Twin', type: 'Twin', beds: 2, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 3) },
-        { name: 'Junior Suite', type: 'Suite', beds: 2, maxOccupancy: 3, pricePerNightCents: roundTo500(budget * 5) },
-        { name: 'Presidential Suite', type: 'Suite', beds: 3, maxOccupancy: 4, pricePerNightCents: roundTo500(budget * 12) },
+        { name: 'Deluxe (city view)', type: 'King', beds: 1, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 3) },
+        { name: 'Deluxe (garden view)', type: 'Twin', beds: 2, maxOccupancy: 2, pricePerNightCents: roundTo500(budget * 3) },
+        { name: 'Junior', type: 'Suite', beds: 2, maxOccupancy: 3, pricePerNightCents: roundTo500(budget * 5) },
+        { name: 'Presidential', type: 'Suite', beds: 3, maxOccupancy: 4, pricePerNightCents: roundTo500(budget * 12) },
       ],
     },
   ]),

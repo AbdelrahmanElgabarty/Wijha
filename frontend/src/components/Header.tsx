@@ -6,11 +6,14 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { toFriendlyError } from '@/lib/apiError';
-import { ACCOUNT_LINKS, FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
+import { SITE_NAME } from '@/lib/brand';
+import { accountLinksFor, FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
 import { useAuth } from './AuthProvider';
 import { LanguagePicker } from './LanguagePicker';
+import { Logo } from './Logo';
 import { ThemeSwitch } from './ThemeSwitch';
 import { useToast } from './ToastProvider';
+import { UserMenu } from './UserMenu';
 
 const NAV_ID = 'primary-nav';
 
@@ -25,12 +28,12 @@ function isCurrent(pathname: string, href: string): boolean {
 }
 
 /**
- * GEN-14: site name and primary navigation. Under 40rem the links sit behind a Menu button
- * (aria-expanded / aria-controls) that closes on Escape and when the route changes.
+ * GEN-14: the logo, the main destinations, and for a signed-in person the bell and the account menu (UserMenu).
+ * Under 56.25rem the destinations sit behind a Menu button (aria-expanded / aria-controls) that closes on Escape and
+ * when the route changes; the logo, bell and account menu stay in the bar.
  */
 export function Header() {
   const t = useTranslations('nav');
-  const tc = useTranslations('common');
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
@@ -80,15 +83,25 @@ export function Header() {
   // Nothing role-specific until we know who this is; with a temporary password only the way out.
   const mainLinks: NavLink[] = loading ? NEUTRAL_NAV_LINKS : forced ? [] : navLinksFor(user?.role ?? null);
 
+  const signedIn = !loading && !!user && !forced;
+
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Link className="site-name" href="/">
-          {tc('siteName')}
+        <Link className="site-logo" href="/" aria-label={t('logoHome', { site: SITE_NAME })}>
+          <Logo />
         </Link>
         <div className="site-header-tools">
           <LanguagePicker />
-          <ThemeSwitch />
+          {signedIn ? (
+            <>
+              {/* GEN-01: the notification bell, for every signed-in role. */}
+              <NotificationBell />
+              <UserMenu name={user.name} links={accountLinksFor(user.role)} onLogout={() => void onLogout()} />
+            </>
+          ) : (
+            <ThemeSwitch />
+          )}
           <button
             ref={button}
             type="button"
@@ -97,26 +110,19 @@ export function Header() {
             aria-controls={NAV_ID}
             onClick={() => setOpenOn(open ? null : pathname)}
           >
-            {t('menu')}
+            <svg className="site-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span className="visually-hidden">{t('menu')}</span>
           </button>
         </div>
         <nav id={NAV_ID} aria-label={t('primary')} className={open ? 'site-nav site-nav-open' : 'site-nav'}>
           {mainLinks.length > 0 ? <ul className="site-nav-list">{renderLinks(mainLinks)}</ul> : null}
-          {loading ? null : (
+          {loading || signedIn ? null : (
             <ul className="site-nav-list site-nav-account">
               {user ? (
                 <>
-                  {forced ? null : (
-                    // GEN-01: the notification bell, for every signed-in role.
-                    <li>
-                      <NotificationBell />
-                    </li>
-                  )}
-                  {renderLinks(
-                    forced
-                      ? [{ key: 'changePassword', href: FORCED_PASSWORD_PATH }]
-                      : ACCOUNT_LINKS,
-                  )}
+                  {renderLinks([{ key: 'changePassword', href: FORCED_PASSWORD_PATH }])}
                   <li>
                     <button type="button" className="site-nav-link site-nav-button" onClick={() => void onLogout()}>
                       {t('logout')}

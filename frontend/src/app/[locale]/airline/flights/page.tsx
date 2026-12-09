@@ -4,8 +4,9 @@ import { RequireRole } from '@/components/RequireRole';
 import { MyFlightsList } from '@/features/airline/components/MyFlightsList';
 import { myFlightsKey, type MyFlightsPage } from '@/features/airline/api';
 import { serverApi } from '@/lib/serverApi';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'My flights | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `My flights | ${SITE_NAME}` };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

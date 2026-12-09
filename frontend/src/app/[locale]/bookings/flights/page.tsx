@@ -9,8 +9,9 @@ import { RequireRole } from '@/components/RequireRole';
 import { ApiError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 import { FlightBookingsList } from '@/features/flights/bookings/FlightBookingsList';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'My flight bookings | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `My flight bookings | ${SITE_NAME}` };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

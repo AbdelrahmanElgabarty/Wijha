@@ -58,11 +58,18 @@ export class FlightBookingSegmentResponseDto {
   })
   seats: number;
 
-  @ApiProperty({ example: 45000, description: 'Fare per adult/child in cents' })
+  @ApiProperty({ example: 45000, description: 'Fare per adult (and per child on bookings made before the half child fare) in cents' })
   farePerPassengerCents: number;
 
   @ApiProperty({ example: 4500, description: 'Fare per infant in cents' })
   infantFareCents: number;
+
+  @ApiProperty({
+    example: 22500,
+    description:
+      'Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.',
+  })
+  childFareCents: number;
 
   @ApiProperty({
     example: 3000,
@@ -90,10 +97,17 @@ export class FlightBookingResponseDto {
     description: 'Seats held: adults + children (infants take none)',
   })
   seats: number;
-  @ApiProperty({ example: 45000, description: 'Fare per adult/child in cents' })
+  @ApiProperty({ example: 45000, description: 'Fare per adult (and per child on bookings made before the half child fare) in cents' })
   farePerPassengerCents: number;
   @ApiProperty({ example: 4500, description: 'Fare per infant in cents' })
   infantFareCents: number;
+
+  @ApiProperty({
+    example: 22500,
+    description:
+      'Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.',
+  })
+  childFareCents: number;
   @ApiProperty({ example: 139500, description: 'Total to pay in cents' })
   totalCents: number;
   @ApiProperty({
@@ -156,6 +170,7 @@ export function toFlightBookingResponse(
     seats: doc.seats,
     farePerPassengerCents: doc.farePerPassengerCents,
     infantFareCents: doc.infantFareCents,
+    childFareCents: doc.childFareCents ?? doc.farePerPassengerCents,
     totalCents: doc.totalCents,
     baggageFeeCents: doc.baggageFeeCents ?? 0,
     currency: doc.currency,
@@ -177,6 +192,7 @@ export function toFlightBookingSegmentResponse(
     seats: segment.seats,
     farePerPassengerCents: segment.farePerPassengerCents,
     infantFareCents: segment.infantFareCents,
+    childFareCents: segment.childFareCents ?? segment.farePerPassengerCents,
     baggageFeeCents: segment.baggageFeeCents,
   };
 }

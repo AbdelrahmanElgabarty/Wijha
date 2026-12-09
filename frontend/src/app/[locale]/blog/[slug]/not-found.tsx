@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Post not found | Blog | Travel Planning and Booking Platform',
+  title: `Post not found | Blog | ${SITE_NAME}`,
   robots: { index: false },
 };
 

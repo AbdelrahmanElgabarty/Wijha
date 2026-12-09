@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Hotel not found | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Hotel not found | ${SITE_NAME}` };
 
 /** An unknown or deactivated hotel gets a hotel-specific not-found, like the flight page, not the generic one. */
 export default function HotelNotFound() {

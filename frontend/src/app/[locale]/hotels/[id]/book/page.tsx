@@ -6,8 +6,9 @@ import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 import { HotelBookingClient } from '@/features/hotels/HotelBookingClient';
 import { stayDateError } from '@/features/hotels/hotelDetails';
+import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: 'Choose hotel rooms | Travel Planning and Booking Platform' };
+export const metadata: Metadata = { title: `Choose hotel rooms | ${SITE_NAME}` };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

@@ -20,6 +20,7 @@ import { formatMoney } from '@/lib/formatMoney';
 import { reviewOfBooking } from '@/api/hotelReviews';
 import { HotelReservationCancellation } from './HotelReservationCancellation';
 import { HotelStayReview } from './review/HotelStayReview';
+import { roomTitle } from './hotelDetails';
 import styles from './hotel-reservations.module.css';
 
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
@@ -174,8 +175,11 @@ export function HotelReservationDetails({
       ) : null}
 
       {currentStatus === 'EXPIRED' ? (
-        <Alert variant="warning" title="This reservation has expired">
-          <p><StatusBadge status={currentStatus} /> The payment hold has ended and the rooms were released.</p>
+        <Alert variant="warning" title="Not paid, no longer held">
+          <p>
+            <StatusBadge status={currentStatus} /> This reservation was not paid: the time to pay ran out, or you cancelled it at
+            checkout. The rooms were released and nothing was charged.
+          </p>
         </Alert>
       ) : null}
 
@@ -237,7 +241,7 @@ export function HotelReservationDetails({
           <ul className={styles.roomList}>
             {booking.rooms.map((room) => (
               <li className={styles.room} key={room.roomId}>
-                <p className={styles.roomName}>{room.type} room {room.name}</p>
+                <p className={styles.roomName}>{roomTitle(room)}</p>
                 <p className={styles.roomPrice}>{formatMoney(room.totalCents, booking.currency)}</p>
                 <p className={styles.roomInfo}>
                   {room.adults} {plural(room.adults, 'adult')} · {room.children}{' '}

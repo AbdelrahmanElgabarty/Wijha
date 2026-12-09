@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { RoomDetail } from '@/features/hotels/rooms/RoomDetail';
+import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
-  title: 'Room | Hotel | Travel Planning and Booking Platform',
+  title: `Room | Hotel | ${SITE_NAME}`,
   robots: { index: false },
 };
 
