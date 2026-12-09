@@ -66,6 +66,24 @@ export function freeRangesInStay(
   return ranges;
 }
 
+/**
+ * Q4 in the hotel search: the union of several half-open ranges, sorted, with overlapping or touching ranges joined
+ * ([8, 10) and [10, 12) become [8, 12)). Used to say on which nights a hotel has at least one room free.
+ */
+export function mergeRanges(ranges: DateRange[]): DateRange[] {
+  const sorted = [...ranges].sort((a, b) => a.startDate.localeCompare(b.startDate) || a.endDate.localeCompare(b.endDate));
+  const merged: DateRange[] = [];
+  for (const range of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && range.startDate <= last.endDate) {
+      if (range.endDate > last.endDate) last.endDate = range.endDate;
+    } else {
+      merged.push({ startDate: range.startDate, endDate: range.endDate });
+    }
+  }
+  return merged;
+}
+
 export interface RoomChoice {
   maxOccupancy: number;
   pricePerNightCents: number;

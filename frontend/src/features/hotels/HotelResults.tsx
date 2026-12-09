@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
+import { stayRangeText } from './hotelDetails';
 import styles from './hotels.module.css';
 
 export interface HotelResultsProps {
@@ -42,8 +43,43 @@ export function hotelPageHref(id: string, stay: { checkIn?: string; checkOut?: s
   return withQuery(`/hotels/${encodeURIComponent(id)}`, { checkIn: stay.checkIn || undefined, checkOut: stay.checkOut || undefined });
 }
 
+/** Q4: a hotel with no room free for the whole stay, only for some nights. No price: nothing can be booked for these dates. */
+function PartlyFreeHotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: HotelCardProps['stay'] }) {
+  const titleId = `hotel-${hotel.id}`;
+  const href = hotelPageHref(hotel.id, stay);
+  const ranges = hotel.freeRanges.map(stayRangeText).join(', ');
+  return (
+    <article className={`card ${styles.hotelCard}`} aria-labelledby={titleId}>
+      <div className={styles.hotelHeading}>
+        <div>
+          <h3 id={titleId} className={styles.hotelName}>
+            <Link href={href}>{hotel.name}</Link>
+          </h3>
+          <p className={styles.hotelPlace}>
+            {hotel.cityName}, {hotel.countryName}
+          </p>
+        </div>
+        <p className={styles.stars} aria-label={`${hotel.starRating} out of 5 stars`}>
+          <span aria-hidden="true">{stars(hotel.starRating)}</span>
+        </p>
+      </div>
+      <p className={styles.freeRoomsShort}>
+        <span className="status-badge status-badge-warning">Partly free: {ranges}</span>
+      </p>
+      <p className={styles.priceNote}>No room is free for all your dates. Open the hotel to see which rooms are free when, or search those dates.</p>
+      <p className={styles.hotelLinkRow}>
+        <Link className="btn btn-secondary" href={href} aria-label={`See the free dates at ${hotel.name}`}>
+          See free dates
+        </Link>
+      </p>
+    </article>
+  );
+}
+
 function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
-  const perNight = hotel.nights > 0 ? Math.round(hotel.cheapestTotalCents / hotel.nights) : hotel.cheapestTotalCents;
+  if (hotel.partlyFree || hotel.cheapestTotalCents === null) return <PartlyFreeHotelCard hotel={hotel} stay={stay} />;
+  const total = hotel.cheapestTotalCents;
+  const perNight = hotel.nights > 0 ? Math.round(total / hotel.nights) : total;
   const titleId = `hotel-${hotel.id}`;
   const href = hotelPageHref(hotel.id, stay);
   const short = hotel.enoughRooms === false;
@@ -83,7 +119,7 @@ function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
           <dt>
             Total for {hotel.nights} {plural(hotel.nights, 'night')}
           </dt>
-          <dd>{formatMoney(hotel.cheapestTotalCents, hotel.currency)}</dd>
+          <dd>{formatMoney(total, hotel.currency)}</dd>
         </div>
       </dl>
 
@@ -108,7 +144,8 @@ function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
  * backend as integer cents and are shown with `formatMoney`.
  */
 export function HotelResults({ filters }: HotelResultsProps) {
-  const list = usePaginated<HotelSearchItem>('/api/hotels/search', filters);
+  // Q4: the main search also lists hotels that are free for only part of the stay, after the bookable ones.
+  const list = usePaginated<HotelSearchItem>('/api/hotels/search', { ...filters, includePartlyFree: true });
   const { data, items, error, isLoading, isValidating, page, setPage, revalidate } = list;
   const friendly = error ? toFriendlyError(error) : null;
 

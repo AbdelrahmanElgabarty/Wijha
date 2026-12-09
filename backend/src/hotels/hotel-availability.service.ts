@@ -99,10 +99,19 @@ export class HotelAvailabilityService {
    * range, no blocked range, no reservation or live hold). Two queries, like findFreeRooms. Order: price, name, id.
    */
   async findPartlyFreeRooms(hotelId: string, checkIn: string, checkOut: string): Promise<PartlyFreeRoom[]> {
-    if (!Types.ObjectId.isValid(hotelId)) return [];
+    return this.findPartlyFreeRoomsOfHotels([hotelId], checkIn, checkOut);
+  }
+
+  /**
+   * The same question for several hotels at once (Q4 in the hotel search): still two queries however many hotels,
+   * one on `rooms` and one RoomReservations.findReservedRanges call. Order: hotel as given, then price, name, id.
+   */
+  async findPartlyFreeRoomsOfHotels(hotelIds: string[], checkIn: string, checkOut: string): Promise<PartlyFreeRoom[]> {
+    const validIds = [...new Set(hotelIds)].filter((id) => Types.ObjectId.isValid(id));
+    if (validIds.length === 0) return [];
     const candidates = await this.rooms
       .find({
-        hotelId: new Types.ObjectId(hotelId),
+        hotelId: { $in: validIds.map((id) => new Types.ObjectId(id)) },
         isActive: true,
         availability: { $elemMatch: rangeOverlaps(checkIn, checkOut) },
       })
@@ -133,8 +142,13 @@ export class HotelAvailabilityService {
         freeRanges: freeRanges.map(({ startDate, endDate }) => ({ startDate, endDate })),
       });
     }
+    const order = new Map(validIds.map((id, index) => [id, index]));
     return partly.sort(
-      (a, b) => a.pricePerNightCents - b.pricePerNightCents || a.name.localeCompare(b.name) || a.roomId.localeCompare(b.roomId),
+      (a, b) =>
+        (order.get(a.hotelId) ?? 0) - (order.get(b.hotelId) ?? 0) ||
+        a.pricePerNightCents - b.pricePerNightCents ||
+        a.name.localeCompare(b.name) ||
+        a.roomId.localeCompare(b.roomId),
     );
   }
 }

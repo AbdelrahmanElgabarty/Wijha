@@ -2,6 +2,7 @@ import {
   cheapestNightlyCombination,
   coversStay,
   freeRangesInStay,
+  mergeRanges,
   nightsBetween,
   rangeOverlaps,
   stayTotalCents,
@@ -116,6 +117,30 @@ describe('freeRangesInStay (Q4, partly free rooms)', () => {
 
   it('works across a month and year end', () => {
     expect(freeRangesInStay([r('2027-12-31', '2028-01-05')], [], '2027-12-30', '2028-01-02')).toEqual([r('2027-12-31', '2028-01-02')]);
+  });
+});
+
+describe('mergeRanges (Q4, partly free hotels in the search)', () => {
+  const r = (startDate: string, endDate: string) => ({ startDate, endDate });
+
+  it('joins overlapping and touching ranges and sorts them', () => {
+    expect(mergeRanges([r('2027-03-10', '2027-03-12'), r('2027-03-08', '2027-03-10'), r('2027-03-11', '2027-03-13')])).toEqual([
+      r('2027-03-08', '2027-03-13'),
+    ]);
+  });
+
+  it('keeps a gap of one night as two ranges, and contains no duplicate', () => {
+    expect(mergeRanges([r('2027-03-12', '2027-03-14'), r('2027-03-08', '2027-03-11'), r('2027-03-08', '2027-03-11')])).toEqual([
+      r('2027-03-08', '2027-03-11'),
+      r('2027-03-12', '2027-03-14'),
+    ]);
+  });
+
+  it('returns [] for no range and never changes its input', () => {
+    const input = [r('2027-03-10', '2027-03-12'), r('2027-03-11', '2027-03-15')];
+    mergeRanges(input);
+    expect(input).toEqual([r('2027-03-10', '2027-03-12'), r('2027-03-11', '2027-03-15')]);
+    expect(mergeRanges([])).toEqual([]);
   });
 });
 

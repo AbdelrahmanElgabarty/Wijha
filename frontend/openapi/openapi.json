@@ -3600,6 +3600,16 @@
                 "desc"
               ]
             }
+          },
+          {
+            "name": "includePartlyFree",
+            "required": false,
+            "in": "query",
+            "description": "Q4: also list hotels with no room free for the whole stay but at least one room free for part of it (partlyFree: true, with their free dates and no stay price). They come after every bookable hotel. Off by default, so other callers are unchanged.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -16042,11 +16052,24 @@
           "cheapestTotalCents": {
             "type": "number",
             "example": 48000,
-            "description": "Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A \"from\" price, not a booking."
+            "description": "Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A \"from\" price, not a booking. Null only when partlyFree is true: no room can be booked for the whole stay, so there is no stay price.",
+            "nullable": true
           },
           "currency": {
             "type": "string",
             "example": "USD"
+          },
+          "partlyFree": {
+            "type": "boolean",
+            "example": false,
+            "description": "Q4, only with includePartlyFree=true: no room is free for the whole stay, but some are free for part of it. Listed after every bookable hotel; freeRooms is 0, enoughRooms false, cheapestTotalCents null."
+          },
+          "freeRanges": {
+            "description": "When partlyFree is true: the nights at least one room of the hotel is free inside the searched stay, as merged [startDate, endDate) ranges in date order. Empty otherwise.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreeDateRangeDto"
+            }
           }
         },
         "required": [
@@ -16061,6 +16084,8 @@
           "enoughRooms",
           "nights",
           "cheapestTotalCents",
+          "partlyFree",
+          "freeRanges",
           "currency"
         ]
       },
