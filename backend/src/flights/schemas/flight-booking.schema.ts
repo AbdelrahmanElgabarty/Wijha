@@ -96,6 +96,38 @@ const FlightSeatSelectionSchema =
   SchemaFactory.createForClass(FlightSeatSelection);
 
 /**
+ * FLT-27: a flight change with a different fare that is not finished yet. The replacement's seats are
+ * HELD (not booked) while it waits, at most HOLD_MINUTES; the booking itself stays CONFIRMED on its old
+ * flight with its old seats until the change is applied. A higher fare waits for its payment
+ * (`paymentIntentId`); a lower fare waits only for its refund to be sent. The sweep releases it once
+ * `expiresAt` has passed.
+ */
+@Schema({ _id: false })
+export class FlightPendingChange {
+  @Prop({ type: String, required: true })
+  changeId: string;
+
+  /** The booking's only segment as it will be on the replacement flight (fares already repriced). */
+  @Prop({ type: FlightBookingSegmentSchema, required: true })
+  segment: FlightBookingSegment;
+
+  @Prop({ type: Number, required: true, min: 0 })
+  newTotalCents: number;
+
+  /** Positive: the traveler pays this; negative: this is refunded. Never 0 (that change is immediate). */
+  @Prop({ type: Number, required: true })
+  differenceCents: number;
+
+  /** Higher fare only: the PaymentIntent for the difference. */
+  @Prop({ type: String })
+  paymentIntentId?: string;
+
+  @Prop({ type: Date, required: true })
+  expiresAt: Date;
+}
+const FlightPendingChangeSchema = SchemaFactory.createForClass(FlightPendingChange);
+
+/**
  * A flight booking (collection `flightBookings`). FLT-22 creates it as PENDING_PAYMENT with the seats held;
  * the status only ever changes through BookingLifecycle (docs/contracts.md section 5).
  * A round trip is one booking with one or two independently priced, inventory-backed segments (FLT-12).
@@ -193,6 +225,14 @@ export class FlightBooking {
   /** FLT-26: when the traveler asked to cancel; written with the amount above. */
   @Prop({ type: Date })
   cancellationRequestedAt?: Date;
+
+  /** FLT-27: a fare-changing flight change waiting for its payment or refund; absent otherwise. */
+  @Prop({ type: FlightPendingChangeSchema })
+  pendingChange?: FlightPendingChange;
+
+  /** FLT-27: every fare-changing change already applied, so a repeated webhook is a no-op. */
+  @Prop({ type: [String], default: undefined })
+  appliedChangeIds?: string[];
 }
 
 export type FlightBookingDocument = HydratedDocument<FlightBooking>;
@@ -239,6 +279,8 @@ export const FlightBookingSchema = SchemaFactory.createForClass(FlightBooking);
 FlightBookingSchema.index({ userId: 1, createdAt: -1 });
 // The hold-expiry sweep: PENDING_PAYMENT bookings whose hold ran out, in _id order (cursor).
 FlightBookingSchema.index({ status: 1, holdExpiresAt: 1, _id: 1 });
+// FLT-27: the sweep that releases flight changes whose payment window ran out.
+FlightBookingSchema.index({ 'pendingChange.expiresAt': 1 }, { sparse: true });
 // FLT-23: two confirmed bookings can never share a reference; unconfirmed/legacy bookings are excluded.
 FlightBookingSchema.index(
   { bookingReference: 1 },

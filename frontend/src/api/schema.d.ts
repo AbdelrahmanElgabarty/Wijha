@@ -1441,8 +1441,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a confirmed one-way flight booking - FLT-27
-         * @description Moves a CONFIRMED one-way booking to another flight with no price difference. The body is a single `flightId`; the booking cabin, route and passenger/seat counts are kept. The replacement must be a different SCHEDULED flight on the same route, in the same cabin and on the same airline, with enough available seats; the booked flight must not have departed. The booking total is recomputed from the stored passenger counts and the stored segment baggage fee (kept as is, never repriced on the replacement) plus the replacement cabin fare. Only an unchanged total is accepted: a higher or lower fare answers 409 with the difference and changes nothing, because charging/refunding a difference needs a Payments-owned contract that is documented but not implemented yet. In one MongoDB transaction the replacement is re-read with the transaction session and must still be SCHEDULED and before departure (so a flight cancelled after the first check cannot receive the booking), the replacement cabin gets the booked seats using the same atomic availability guard as a hold, the booking is updated only while it is still CONFIRMED on the old flight, and the old booked seats are returned. A failed change or a concurrent winner rolls the whole transaction back, so old seats are never released on failure and are never released twice. The booking id, unique booking reference, passengers, payment reference and CONFIRMED status are preserved; no second booking, payment or refund is created. Round-trip bookings answer 409 until the product rule for them is agreed. Another traveler and an unknown id both answer 404; only role USER can call it.
+         * Preview or change a confirmed one-way flight booking, paying or refunding the fare difference - FLT-27
+         * @description Moves a CONFIRMED one-way booking to another SCHEDULED flight on the same route, in the same cabin and on the same airline, before the booked flight departs. The cabin, route, passengers and baggage fee are kept; the new total is the stored passenger counts and segment baggage fee plus the replacement cabin fare (children under the rule the booking was made with). `confirm: false` previews `currentTotalCents`, `newTotalCents` and `differenceCents` and changes nothing. A confirmed change with a different fare must send the previewed `expectedDifferenceCents` (another value answers 409 with the current one). Same fare: one MongoDB transaction books the replacement seats, moves the booking and returns the old seats (`outcome: CHANGED`). Higher fare: one transaction holds the replacement seats for at most the booking hold time and stores `pendingChange`; a Stripe PaymentIntent is opened for the difference only and returned in `payment` (`outcome: PAYMENT_REQUIRED`). The booking stays on its old flight with its old seats until the signed Stripe webhook confirms the payment, then moves in one transaction. When the time runs out, the seats are released and the PaymentIntent cancelled; a payment that still succeeds afterwards is refunded automatically. Asking again for the same flight while it waits returns the same payment. Lower fare: the same hold, then the difference is refunded to the card and the booking moves (`outcome: CHANGED`, with `refund`). If the refund cannot be sent the booking is not changed (503) and asking again for the same flight continues it. Seats chosen on the old flight do not carry over. Round-trip bookings answer 409. While Stripe is processing a payment of the booking the change answers 409. Another traveler and an unknown id both answer 404; only role USER can call it.
          */
         patch: operations["FlightBookingsController_changeFlight"];
         trace?: never;
@@ -4828,6 +4828,10 @@ export interface components {
             seatSelections?: components["schemas"]["SeatSelectionDto"][];
             /** @description Latest refund for this booking, read through RefundsService.getLatestForBooking; null when no refund was issued. Present on every booking that is no longer pending payment. */
             refund?: components["schemas"]["FlightBookingRefundDto"] | null;
+            /** @description FLT-27: present while a flight change with a different fare is waiting for its payment or refund. */
+            pendingChange?: components["schemas"]["FlightPendingChangeDto"];
+            /** @description FLT-27: fare differences paid or refunded by flight changes, oldest first. Absent when there are none. The cancellation refund is `refund`, never listed here. */
+            fareChanges?: components["schemas"]["FlightFareChangeDto"][];
         };
         ChangeFlightBookingDto: {
             /**
@@ -4835,6 +4839,17 @@ export interface components {
              * @example 674a1b2c3d4e5f6a7b8c9d0e
              */
             flightId: string;
+            /**
+             * @description false previews the change without changing anything. true (the default, so an equal-fare change keeps working with only flightId) makes the change.
+             * @default true
+             * @example true
+             */
+            confirm: boolean;
+            /**
+             * @description Required when confirm is true and the fare differs: the exact differenceCents of the preview (positive to pay, negative to be refunded). A different current difference answers 409 and changes nothing.
+             * @example 4500
+             */
+            expectedDifferenceCents?: number;
         };
         SeatMapSeatDto: {
             /** @example 12A */
@@ -6253,6 +6268,96 @@ export interface components {
              * @enum {string}
              */
             status: "EXPIRED";
+        };
+        FlightPendingChangeDto: {
+            /**
+             * @description The replacement flight.
+             * @example 674a1b2c3d4e5f6a7b8c9d0e
+             */
+            replacementFlightId: string;
+            /**
+             * @description Positive: still to pay; negative: to be refunded. Integer cents.
+             * @example 4500
+             */
+            differenceCents: number;
+            /**
+             * @description The booking total once the change is applied.
+             * @example 49500
+             */
+            newTotalCents: number;
+            /**
+             * @description The replacement seats are held until then; after it the change is released and nothing is charged.
+             * @example 2026-11-18T10:10:00.000Z
+             */
+            expiresAt: string;
+        };
+        FlightFareChangeDto: {
+            /**
+             * @example PAYMENT
+             * @enum {string}
+             */
+            kind: "PAYMENT" | "REFUND";
+            /**
+             * @description Integer cents, always positive.
+             * @example 4500
+             */
+            amountCents: number;
+            /** @example USD */
+            currency: string;
+            /**
+             * @description Refunds only: where the refund is.
+             * @example REFUNDED
+             * @enum {string}
+             */
+            refundStatus?: "PENDING" | "REFUNDED" | "FAILED";
+            /** @example 2026-11-18T10:00:00.000Z */
+            createdAt: string;
+        };
+        FlightChangePaymentDto: {
+            /** @example 674a1b2c3d4e5f6a7b8c9d03 */
+            paymentId: string;
+            /**
+             * @description Pass to Stripe.js to confirm the PaymentIntent for the difference.
+             * @example pi_3Q.._secret_abc
+             */
+            clientSecret: string;
+            /**
+             * @description The fare difference to pay, integer cents.
+             * @example 4500
+             */
+            amountCents: number;
+            /** @example USD */
+            currency: string;
+            /**
+             * @description Pay before this; afterwards the replacement seats are released and the booking stays on its flight.
+             * @example 2026-11-18T10:10:00.000Z
+             */
+            expiresAt: string;
+        };
+        FlightChangeResponseDto: {
+            /**
+             * @description PREVIEW: nothing changed. CHANGED: the booking is on the replacement flight (any lower-fare refund is sent). PAYMENT_REQUIRED: the replacement seats are held; pay the difference with `payment` and the booking moves once Stripe confirms it.
+             * @example PAYMENT_REQUIRED
+             * @enum {string}
+             */
+            outcome: "PREVIEW" | "CHANGED" | "PAYMENT_REQUIRED";
+            /** @example 45000 */
+            currentTotalCents: number;
+            /** @example 49500 */
+            newTotalCents: number;
+            /**
+             * @description newTotalCents - currentTotalCents: positive to pay, negative to be refunded, 0 for the same fare.
+             * @example 4500
+             */
+            differenceCents: number;
+            /** @example USD */
+            currency: string;
+            /** @description The booking as it is after this call. */
+            booking: components["schemas"]["FlightBookingSummaryResponseDto"];
+            /** @description PAYMENT_REQUIRED only. */
+            payment?: components["schemas"]["FlightChangePaymentDto"];
+            /** @description CHANGED to a lower fare only: the refund of the difference. */
+            refund?: components["schemas"]["FlightBookingRefundDto"];
         };
     };
     responses: never;
@@ -11839,16 +11944,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The updated confirmed booking, with the replacement flight resolved in `flight` and `segments`; the booking id, reference, passengers and total are preserved. */
+            /** @description The outcome, the totals and the booking as it is after the call (with `pendingChange` while a change waits). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FlightBookingSummaryResponseDto"];
+                    "application/json": components["schemas"]["FlightChangeResponseDto"];
                 };
             };
-            /** @description Missing or invalid flightId, or an unknown body field */
+            /** @description Missing or invalid flightId, confirm or expectedDifferenceCents, or an unknown body field */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11884,8 +11989,17 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description The booking is not CONFIRMED, is a round trip, is already on that flight, has departed, the replacement changes the route/airline, is not SCHEDULED (including a replacement cancelled between the first check and the change), has too few seats or cannot carry the booked baggage, the fare changes (the difference is in the message), or another request changed the booking first */
+            /** @description The booking is not CONFIRMED, is a round trip, is already on that flight, has departed, the replacement changes the route/airline, is not SCHEDULED, has too few seats or cannot carry the booked baggage, the fare difference is not the one confirmed (the current one is in the message), a payment is being processed, or another request changed the booking first */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Stripe could not open the payment or send the refund; nothing was changed and the request can be repeated */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

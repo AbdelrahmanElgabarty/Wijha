@@ -102,6 +102,23 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
     expect(screen.getByText('Seat on ZT100: 1A')).toBeInTheDocument();
   });
 
+  it('lists the fare differences paid or refunded by flight changes (FLT-27)', () => {
+    const changed = {
+      ...flightBookingSummary,
+      fareChanges: [
+        { kind: 'PAYMENT' as const, amountCents: 7000, currency: 'USD', createdAt: '2026-12-01T09:00:00.000Z' },
+        { kind: 'REFUND' as const, amountCents: 2000, currency: 'USD', refundStatus: 'PENDING' as const, createdAt: '2026-12-02T09:00:00.000Z' },
+      ],
+    };
+    mockConfirmedBookingApi(changed);
+
+    render(<ConfirmProvider><FlightBookingDetails id="booking-1" initialBooking={changed} /></ConfirmProvider>);
+
+    const list = screen.getByRole('list', { name: 'Fare differences from flight changes' });
+    expect(list).toHaveTextContent(/Paid \$70\.00 fare\s+difference on/);
+    expect(list).toHaveTextContent(/Refunded \$20\.00 fare\s+difference on/);
+  });
+
   it('shows expired list data without offering payment', () => {
     const expired = { ...flightBookingListItem, status: 'EXPIRED' as const, bookingReference: undefined };
     useApiMock.mockReturnValue({

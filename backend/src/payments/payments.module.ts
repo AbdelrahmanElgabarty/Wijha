@@ -37,6 +37,6 @@ import { StripePaymentActivity } from './stripe-payment-activity';
     { provide: STRIPE_GATEWAY, useClass: StripePaymentGateway },
     { provide: PAYMENT_ACTIVITY, useClass: StripePaymentActivity },
   ],
-  exports: [BookingProviderRegistry, BookingLifecycle, PolicyAcceptanceService],
+  exports: [BookingProviderRegistry, BookingLifecycle, PolicyAcceptanceService, PaymentsService],
 })
 export class PaymentsModule {}

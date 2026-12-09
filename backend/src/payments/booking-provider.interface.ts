@@ -91,4 +91,14 @@ export interface BookingProvider {
    * implements it; a type without it is a 409 to Payments, never a crash.
    */
   getPayable?(id: string, userId: string): Promise<Payable | null>;
+
+  /**
+   * FLT-27: the fare difference of the booking's pending change `changeId` was paid with
+   * `paymentRef`: move the booking to the replacement in ONE transaction (held replacement seats
+   * become booked, the old seats are returned). Idempotent: true when the booking is on the
+   * replacement with this change applied afterwards (including when it already was). False, changing
+   * nothing, when that change is no longer pending (released, replaced, or the booking cancelled):
+   * Payments then refunds the payment. Only flights implement it.
+   */
+  applyPaidChange?(id: string, changeId: string, paymentRef: string): Promise<boolean>;
 }

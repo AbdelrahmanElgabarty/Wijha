@@ -19,7 +19,7 @@ import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentResponseDto } from './dto/payment-response.dto';
 import { ReleaseHoldResponseDto } from './dto/release-hold-response.dto';
 import { PolicyAcceptanceService } from './policy-acceptance.service';
-import { Payment, PaymentDocument, PaymentLean } from './schemas/payment.schema';
+import { Payment, PaymentDocument, PaymentLean, PaymentPurpose } from './schemas/payment.schema';
 import { CreatedIntent, STRIPE_GATEWAY, StripeGateway } from './stripe-gateway';
 import { UNCONFIRMED_REFUND_KEY } from '../refunds/schemas/refund.schema';
 
@@ -29,6 +29,15 @@ import { UNCONFIRMED_REFUND_KEY } from '../refunds/schemas/refund.schema';
  * it only ever handles Stripe's own ids, amounts and statuses (docs/contracts.md "store only the
  * Stripe payment ID, amount, currency and status").
  */
+/** FLT-27: what Flights needs to show the traveler the payment step of a flight change. */
+export interface FlightChangePaymentStart {
+  paymentId: string;
+  paymentIntentId: string;
+  clientSecret: string;
+  amountCents: number;
+  currency: string;
+}
+
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
@@ -41,6 +50,117 @@ export class PaymentsService {
     @Inject(STRIPE_GATEWAY) private readonly stripe: StripeGateway,
     private readonly refunds: RefundsService,
   ) {}
+
+  /**
+   * FLT-27: start (or pick up again) the payment for the higher fare of a flight change. The booking
+   * stays CONFIRMED; the replacement seats are held by Flights while this payment is open. The same
+   * `changeId` always gives the same PaymentIntent (Stripe idempotency key and the stored row), so a
+   * retried request never charges twice. The partial unique index on in-flight payments still allows
+   * only one open payment per booking.
+   */
+  async startFlightChangePayment(input: {
+    userId: string;
+    bookingId: string;
+    changeId: string;
+    amountCents: number;
+    currency: string;
+  }): Promise<FlightChangePaymentStart> {
+    const bookingId = new Types.ObjectId(input.bookingId);
+    const existing = await this.payments
+      .findOne({ bookingType: BookingType.FLIGHT, bookingId, purpose: PaymentPurpose.FLIGHT_CHANGE, changeId: input.changeId })
+      .exec();
+    if (existing) {
+      const intent = await this.stripe.retrievePaymentIntent(existing.stripePaymentIntentId).catch(() => null);
+      const waiting = ['requires_payment_method', 'requires_confirmation', 'requires_action'];
+      if (!intent?.clientSecret || !waiting.includes(intent.status)) {
+        throw new ConflictException('The payment for this flight change is already being processed');
+      }
+      return this.toChangeStart(existing, intent.clientSecret);
+    }
+
+    const intent = await this.createPaymentIntentOrThrow(
+      input.amountCents,
+      input.currency,
+      {
+        bookingType: BookingType.FLIGHT,
+        bookingId: input.bookingId,
+        userId: input.userId,
+        purpose: PaymentPurpose.FLIGHT_CHANGE,
+        changeId: input.changeId,
+      },
+      `flight-change-${input.changeId}`,
+    );
+    const created = await this.savePayment(intent.id, {
+      bookingType: BookingType.FLIGHT,
+      bookingId,
+      userId: new Types.ObjectId(input.userId),
+      stripePaymentIntentId: intent.id,
+      amountCents: input.amountCents,
+      currency: input.currency,
+      status: PaymentStatus.REQUIRES_PAYMENT,
+      purpose: PaymentPurpose.FLIGHT_CHANGE,
+      changeId: input.changeId,
+    });
+    return this.toChangeStart(created, intent.clientSecret);
+  }
+
+  /**
+   * FLT-27: give up the payment of a flight change (it ran out of time, the traveler chose another
+   * flight, or cancelled the booking). The PaymentIntent is cancelled at Stripe FIRST, so it can never
+   * be paid afterwards. Throws 409 when Stripe already took the money (processing or succeeded): the
+   * change then goes through when its webhook arrives, so the caller must leave it alone.
+   */
+  async abandonFlightChangePayment(bookingId: string, changeId: string): Promise<void> {
+    const payment = await this.payments
+      .findOne({ bookingType: BookingType.FLIGHT, bookingId: new Types.ObjectId(bookingId), purpose: PaymentPurpose.FLIGHT_CHANGE, changeId })
+      .lean<PaymentLean>()
+      .exec();
+    if (!payment || payment.status === PaymentStatus.CANCELLED) return; // nothing was ever payable
+    if (payment.status === PaymentStatus.SUCCEEDED) {
+      throw new ConflictException('The payment for this flight change is already being processed');
+    }
+    const paymentIntentId = payment.stripePaymentIntentId;
+    try {
+      await this.stripe.cancelPaymentIntent(paymentIntentId);
+    } catch {
+      const intent = await this.stripe.retrievePaymentIntent(paymentIntentId).catch(() => null);
+      if (intent?.status !== 'canceled') {
+        throw new ConflictException('The payment for this flight change is already being processed');
+      }
+    }
+    await this.payments
+      .updateOne(
+        {
+          stripePaymentIntentId: paymentIntentId,
+          status: { $in: [PaymentStatus.REQUIRES_PAYMENT, PaymentStatus.PROCESSING, PaymentStatus.FAILED] },
+        },
+        { $set: { status: PaymentStatus.CANCELLED } },
+      )
+      .exec();
+  }
+
+  /** FLT-27: true while Stripe is still processing a payment of this booking (no change or cancellation then). */
+  async isPaymentProcessing(bookingType: BookingType, bookingId: string): Promise<boolean> {
+    const found = await this.payments
+      .exists({ bookingType, bookingId: new Types.ObjectId(bookingId), status: PaymentStatus.PROCESSING })
+      .exec();
+    return found !== null;
+  }
+
+  /** FLT-27: the fare-difference payments that went through, oldest first, for the booking's details. */
+  async listFlightChangePayments(bookingId: string): Promise<{ amountCents: number; currency: string; createdAt: Date }[]> {
+    const rows = await this.payments
+      .find({
+        bookingType: BookingType.FLIGHT,
+        bookingId: new Types.ObjectId(bookingId),
+        purpose: PaymentPurpose.FLIGHT_CHANGE,
+        status: PaymentStatus.SUCCEEDED,
+      })
+      .sort({ createdAt: 1 })
+      .lean<PaymentLean[]>()
+      .exec();
+    return rows.map((row) => ({ amountCents: row.amountCents, currency: row.currency, createdAt: row.createdAt }));
+  }
 
   async create(user: AuthenticatedUser, dto: CreatePaymentDto): Promise<PaymentResponseDto> {
     const { bookingType, bookingId } = dto;
@@ -219,6 +339,11 @@ export class PaymentsService {
       return;
     }
 
+    if (payment.purpose === PaymentPurpose.FLIGHT_CHANGE) {
+      await this.onFlightChangePaid(payment);
+      return;
+    }
+
     try {
       await this.lifecycle.confirmPaid(payment.bookingType, payment.bookingId.toString(), payment.stripePaymentIntentId);
     } catch (error) {
@@ -232,6 +357,30 @@ export class PaymentsService {
       throw error; // transient failure: stays non-SUCCEEDED so Stripe's retry tries confirmPaid again
     }
 
+    payment.status = PaymentStatus.SUCCEEDED;
+    await payment.save();
+  }
+
+  /**
+   * FLT-27: the fare difference was paid, so Flights moves the booking to the replacement flight. When
+   * the change is gone (it ran out and was released, or the booking was cancelled meanwhile), the
+   * money goes straight back, like a payment for a booking that expired. A transient failure throws,
+   * so the payment stays non-SUCCEEDED and Stripe's retry tries again.
+   */
+  private async onFlightChangePaid(payment: PaymentDocument): Promise<void> {
+    const provider = this.registry.tryGet(payment.bookingType);
+    const applied =
+      payment.changeId && provider?.applyPaidChange
+        ? await provider.applyPaidChange(payment.bookingId.toString(), payment.changeId, payment.stripePaymentIntentId)
+        : false;
+    if (!applied) {
+      await this.issueRefundForUnconfirmedPayment(
+        payment,
+        payment.amountCents,
+        'Payment succeeded for a flight change that was no longer waiting for it',
+      );
+      return;
+    }
     payment.status = PaymentStatus.SUCCEEDED;
     await payment.save();
   }
@@ -347,9 +496,10 @@ export class PaymentsService {
     amountCents: number,
     currency: string,
     metadata: Record<string, string>,
+    idempotencyKey?: string,
   ): Promise<CreatedIntent> {
     try {
-      return await this.stripe.createPaymentIntent(amountCents, currency, metadata);
+      return await this.stripe.createPaymentIntent(amountCents, currency, metadata, idempotencyKey);
     } catch (error) {
       this.logger.error('Stripe createPaymentIntent failed', error instanceof Error ? error.stack : String(error));
       throw new ServiceUnavailableException('The payment provider is temporarily unavailable — please try again shortly');
@@ -375,6 +525,8 @@ export class PaymentsService {
       amountCents: number;
       currency: string;
       status: PaymentStatus;
+      purpose?: PaymentPurpose;
+      changeId?: string;
     },
   ): Promise<PaymentLean> {
     try {
@@ -414,6 +566,19 @@ export class PaymentsService {
     if (!payment) throw new NotFoundException('Payment not found');
     assertOwner(user, { ownerId: payment.userId }, 'Payment not found');
     return payment;
+  }
+
+  private toChangeStart(
+    payment: { _id: Types.ObjectId; stripePaymentIntentId: string; amountCents: number; currency: string },
+    clientSecret: string,
+  ): FlightChangePaymentStart {
+    return {
+      paymentId: payment._id.toString(),
+      paymentIntentId: payment.stripePaymentIntentId,
+      clientSecret,
+      amountCents: payment.amountCents,
+      currency: payment.currency,
+    };
   }
 
   private toResponse(

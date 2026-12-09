@@ -3,6 +3,16 @@ import { HydratedDocument, Types } from 'mongoose';
 import { BookingType, PaymentStatus } from '../../common';
 
 /**
+ * What a payment pays for. BOOKING: the booking itself (PAY-01). FLIGHT_CHANGE: the higher fare of a
+ * flight change (FLT-27), paid while the booking stays CONFIRMED; its success moves the booking instead
+ * of confirming it. Rows written before this field existed have none and are BOOKING payments.
+ */
+export enum PaymentPurpose {
+  BOOKING = 'BOOKING',
+  FLIGHT_CHANGE = 'FLIGHT_CHANGE',
+}
+
+/**
  * PAY-01: one attempt to pay a booking via a Stripe PaymentIntent. "Store only the Stripe
  * payment ID, amount, currency and status" (the ticket's own words) — bookingType/bookingId/
  * userId exist only so Payments can look up and own-scope attempts, not as "Stripe data".
@@ -40,6 +50,14 @@ export class Payment {
     default: PaymentStatus.REQUIRES_PAYMENT,
   })
   status: PaymentStatus;
+
+  /** Absent on rows written before FLT-27, which are all BOOKING payments. */
+  @Prop({ type: String, enum: Object.values(PaymentPurpose) })
+  purpose?: PaymentPurpose;
+
+  /** FLT-27: the flight change this payment pays for (the booking's `pendingChange.changeId`). */
+  @Prop({ type: String })
+  changeId?: string;
 }
 
 export type PaymentDocument = HydratedDocument<Payment>;

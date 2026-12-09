@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Connection, Model, PipelineStage, Types } from 'mongoose';
+import { ClientSession, Connection, Model, PipelineStage, Types } from 'mongoose';
 import {
   assertHoldAllowed,
   AuthenticatedUser,
@@ -42,10 +42,14 @@ import {
   RefundCalculator,
 } from '../payments';
 import { RefundsService, RefundSummary } from '../refunds';
+import { changeRefundKey } from '../refunds/schemas/refund.schema';
+import { PaymentsService } from '../payments/payments.service';
+import { randomUUID } from 'node:crypto';
 import { FlightInventoryService } from './flight-inventory.service';
 import {
   FlightBookingRefundDto,
   FlightBookingSummaryResponseDto,
+  FlightFareChangeDto,
   FlightBookingSummarySegmentDto,
 } from './dto/flight-booking-summary-response.dto';
 import {
@@ -53,7 +57,7 @@ import {
   FlightCancellationTierDto,
 } from './dto/flight-booking-cancel-response.dto';
 import { CancelFlightBookingDto } from './dto/cancel-flight-booking.dto';
-import { ChangeFlightBookingDto } from './dto/change-flight-booking.dto';
+import { ChangeFlightBookingDto, FlightChangeOutcome, FlightChangeResponseDto } from './dto/change-flight-booking.dto';
 import {
   daysBeforeDeparture,
   selectCancellationTier,
@@ -88,6 +92,7 @@ import {
   FlightBooking,
   FlightBookingLean,
   FlightBookingSegment,
+  FlightPendingChange,
   getFlightBookingSegments,
 } from './schemas/flight-booking.schema';
 import { Flight, FlightLean } from './schemas/flight.schema';
@@ -147,6 +152,14 @@ function passengerTypeFor(
   return PassengerType.ADULT;
 }
 
+/** FLT-27: a checked change and its price, before anything is written. */
+interface ChangePlan {
+  segment: FlightBookingSegment;
+  replacement: FlightLean;
+  newTotalCents: number;
+  differenceCents: number;
+}
+
 interface RequestedSegment {
   flightId: string;
   cabinClass: CabinClass;
@@ -188,6 +201,7 @@ export class FlightBookingsService {
     private readonly etickets: FlightETicketService,
     private readonly refunds: RefundsService,
     private readonly notifications: NotificationsService,
+    private readonly payments: PaymentsService,
   ) {}
 
   /** FLT-19: derive passenger types from date of birth and create the pending booking with baggage details. */
@@ -627,6 +641,7 @@ export class FlightBookingsService {
       showsRefund
         ? await this.refunds.getLatestForBooking(BookingType.FLIGHT, booking._id.toString())
         : null;
+    const fareChanges = showsRefund ? await this.fareChanges(booking._id.toString()) : [];
 
     return {
       id: booking._id.toString(),
@@ -659,7 +674,39 @@ export class FlightBookingsService {
       ...(showsRefund
         ? { refund: refund ? this.toRefundResponse(refund) : null }
         : {}),
+      ...(booking.pendingChange
+        ? {
+            pendingChange: {
+              replacementFlightId: booking.pendingChange.segment.flightId.toString(),
+              differenceCents: booking.pendingChange.differenceCents,
+              newTotalCents: booking.pendingChange.newTotalCents,
+              expiresAt: booking.pendingChange.expiresAt.toISOString(),
+            },
+          }
+        : {}),
+      ...(fareChanges.length ? { fareChanges } : {}),
     };
+  }
+
+  /** FLT-27: fare differences paid or refunded by flight changes, oldest first. */
+  private async fareChanges(bookingId: string): Promise<FlightFareChangeDto[]> {
+    const [paid, refunded] = await Promise.all([
+      this.payments.listFlightChangePayments(bookingId),
+      this.refunds.listForBooking(BookingType.FLIGHT, bookingId),
+    ]);
+    const rows: FlightFareChangeDto[] = [
+      ...paid.map((p) => ({ kind: 'PAYMENT' as const, amountCents: p.amountCents, currency: p.currency, createdAt: p.createdAt.toISOString() })),
+      ...refunded
+        .filter((r) => r.refundKey?.startsWith('change-'))
+        .map((r) => ({
+          kind: 'REFUND' as const,
+          amountCents: r.amountCents,
+          currency: r.currency,
+          refundStatus: r.status,
+          createdAt: new Date(r.createdAt).toISOString(),
+        })),
+    ];
+    return rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
   private toRefundResponse(refund: RefundSummary): FlightBookingRefundDto {
@@ -676,39 +723,91 @@ export class FlightBookingsService {
   }
 
   /**
-   * FLT-27: move the owner's CONFIRMED one-way booking to another flight with no price change.
+   * FLT-27: move the owner's CONFIRMED one-way booking to another flight of the same airline, on the
+   * same route and in the same cabin, previewing first and settling any fare difference.
    *
-   * The lead-approved scope is deliberately narrow: the replacement must be a different
-   * SCHEDULED flight on the same route, in the same cabin and on the same airline, and round trips
-   * are rejected until the product rule for them is decided. The replacement total is recomputed
-   * from the booking's stored passenger counts and stored segment baggage fee plus the current
-   * cabin fare; any difference (higher or lower) is a 409 because charging/refunding a difference
-   * needs the Payments contract documented in docs/contracts.md, not implemented yet.
+   * The replacement total is recomputed from the booking's stored passenger counts and stored segment
+   * baggage fee plus the current cabin fare (children under the rule the booking was made with).
+   * `confirm: false` previews it and changes nothing. A confirmed change with a different fare must
+   * carry the previewed `expectedDifferenceCents`, so nothing is charged or refunded unseen.
    *
-   * One transaction re-reads the replacement with its session (so a flight cancelled after the
-   * pre-check aborts the change), reserves the replacement's booked seats with the same atomic
-   * availability filter as a hold, conditionally updates the booking only while it is still
-   * CONFIRMED on the old flight, and returns the old booked seats. A failure or concurrent winner
-   * rolls the whole transaction back, so the old seats are never released on a failed change. The
-   * booking id, reference, passengers, payment reference and status are preserved; no second
-   * booking is made.
+   * - Same fare: one transaction reserves the replacement's booked seats, moves the booking only while
+   *   it is still CONFIRMED on the old flight and returns the old seats (as before).
+   * - Higher fare: one transaction HOLDS the replacement seats and stores `pendingChange` (at most
+   *   HOLD_MINUTES). Payments then opens a PaymentIntent for the difference only. The booking keeps its
+   *   old flight and seats until Stripe's webhook confirms the payment (`applyPaidChange`); the sweep
+   *   releases the held seats and cancels the intent when the time runs out.
+   * - Lower fare: the same hold, then the difference is refunded (refund key `change-<changeId>`), then
+   *   a second transaction moves the booking. A refund that fails leaves the booking on its old flight;
+   *   asking again for the same flight picks the change up where it stopped.
+   *
+   * Round trips stay out of scope (409). A payment Stripe is still processing blocks a change (409).
    */
   async changeFlight(
     user: AuthenticatedUser,
     id: string,
     dto: ChangeFlightBookingDto,
     now: Date = new Date(),
-  ): Promise<FlightBookingSummaryResponseDto> {
+  ): Promise<FlightChangeResponseDto> {
     if (!Types.ObjectId.isValid(dto.flightId)) {
       throw new NotFoundException('Flight not found');
     }
-    const booking = await this.loadOwnedBooking(user, id);
+    const confirm = dto.confirm !== false;
+    let booking = await this.loadOwnedBooking(user, id);
     if (booking.status !== BookingStatus.CONFIRMED) {
-      throw new ConflictException(
-        'Only a confirmed flight booking can be changed',
-      );
+      throw new ConflictException('Only a confirmed flight booking can be changed');
     }
 
+    // The same change asked for again while it is still waiting: pick it up instead of starting over.
+    const waiting = booking.pendingChange;
+    if (waiting && waiting.segment.flightId.equals(dto.flightId) && waiting.expiresAt.getTime() > now.getTime()) {
+      const figures = {
+        currentTotalCents: booking.totalCents,
+        newTotalCents: waiting.newTotalCents,
+        differenceCents: waiting.differenceCents,
+      };
+      if (!confirm) return this.changeResponse('PREVIEW', booking, figures, now);
+      if (dto.expectedDifferenceCents !== waiting.differenceCents) {
+        throw this.fareDifferenceChanged(waiting.differenceCents);
+      }
+      return this.continuePendingChange(user, booking, waiting, now);
+    }
+
+    const plan = await this.planChange(booking, dto.flightId, now);
+    const figures = {
+      currentTotalCents: booking.totalCents,
+      newTotalCents: plan.newTotalCents,
+      differenceCents: plan.differenceCents,
+    };
+    if (!confirm) return this.changeResponse('PREVIEW', booking, figures, now);
+    if (plan.differenceCents !== 0 && dto.expectedDifferenceCents !== plan.differenceCents) {
+      throw this.fareDifferenceChanged(plan.differenceCents);
+    }
+    if (await this.payments.isPaymentProcessing(BookingType.FLIGHT, id)) {
+      throw new ConflictException('A payment for this booking is still being processed; try again in a moment');
+    }
+
+    // Another change was waiting (another flight, or its time ran out): end it first.
+    if (waiting) {
+      await this.settlePendingChange(id, waiting);
+      booking = await this.loadOwnedBooking(user, id);
+      if (booking.status !== BookingStatus.CONFIRMED) {
+        throw new ConflictException('Only a confirmed flight booking can be changed');
+      }
+    }
+
+    if (plan.differenceCents === 0) {
+      const updated = await this.applyEqualFareChange(booking, plan, now);
+      return this.changeResponse('CHANGED', updated, figures, now);
+    }
+
+    const pending = await this.holdReplacement(booking, plan, now);
+    const held = await this.loadOwnedBooking(user, id);
+    return this.continuePendingChange(user, held, pending, now);
+  }
+
+  /** FLT-27: every read-only check of a change, and its price. Seats are only checked when they are taken. */
+  private async planChange(booking: FlightBookingLean, flightId: string, now: Date): Promise<ChangePlan> {
     const segments = getFlightBookingSegments(booking);
     if (segments.length !== 1) {
       throw new ConflictException(
@@ -717,57 +816,60 @@ export class FlightBookingsService {
     }
     const [segment] = segments;
     if (!segment) {
-      throw new InternalServerErrorException(
-        'The flight booking has no outbound segment',
-      );
+      throw new InternalServerErrorException('The flight booking has no outbound segment');
     }
 
-    const replacementId = new Types.ObjectId(dto.flightId);
+    const replacementId = new Types.ObjectId(flightId);
     if (replacementId.equals(segment.flightId)) {
-      throw new ConflictException(
-        'The replacement flight must be different from the booked flight',
-      );
+      throw new ConflictException('The replacement flight must be different from the booked flight');
     }
 
-    const oldFlight = await this.flights
-      .findById(segment.flightId)
-      .lean<FlightLean>()
-      .exec();
+    const oldFlight = await this.flights.findById(segment.flightId).lean<FlightLean>().exec();
     if (!oldFlight) {
       throw new NotFoundException('A booked flight segment was not found');
     }
     if (now.getTime() >= oldFlight.departureAt.getTime()) {
-      throw new ConflictException(
-        'A flight booking cannot be changed at or after its departure',
-      );
+      throw new ConflictException('A flight booking cannot be changed at or after its departure');
     }
 
-    const replacement = await this.inventory.loadBookableFlight(dto.flightId, now);
+    const replacement = await this.inventory.loadBookableFlight(flightId, now);
     if (replacement.airlineId.toString() !== segment.airlineId.toString()) {
-      throw new ConflictException(
-        'The replacement flight must be operated by the same airline',
-      );
+      throw new ConflictException('The replacement flight must be operated by the same airline');
     }
     if (
       replacement.departureAirport !== oldFlight.departureAirport ||
       replacement.arrivalAirport !== oldFlight.arrivalAirport
     ) {
-      throw new ConflictException(
-        'The replacement flight must use the same route',
-      );
+      throw new ConflictException('The replacement flight must use the same route');
     }
 
+    const cabin = await this.inventory.findCabin(replacement._id, segment.cabinClass);
+    if (!cabin) {
+      throw new NotFoundException('The replacement flight has no such cabin');
+    }
+    this.assertCarriesBaggage(booking, cabin.maxBagWeightKg);
+    const newTotalCents = this.replacementTotal(booking, segment, cabin.priceCents);
+    return {
+      segment,
+      replacement,
+      newTotalCents,
+      differenceCents: fareDifferenceCents(booking.totalCents, newTotalCents),
+    };
+  }
+
+  /** The same-fare change: one transaction, as before FLT-27's fare differences. */
+  private async applyEqualFareChange(
+    booking: FlightBookingLean,
+    plan: ChangePlan,
+    now: Date,
+  ): Promise<FlightBookingLean> {
+    const { segment, replacement } = plan;
     let updated: FlightBookingLean | undefined;
     await this.connection.transaction(async (session) => {
       updated = undefined;
-
       // FLT-06 could cancel the replacement after the pre-check and before this transaction. Re-read
       // it with the transaction's session so a cancelled/departed flight aborts everything.
-      await this.inventory.loadBookableFlightInSession(
-        replacement._id,
-        now,
-        session,
-      );
+      await this.inventory.loadBookableFlightInSession(replacement._id, now, session);
 
       const cabin = await this.inventory.reserveBookedSeats(
         replacement._id,
@@ -775,66 +877,13 @@ export class FlightBookingsService {
         segment.seats,
         session,
       );
-      if (!cabin) {
-        if (
-          !(await this.inventory.cabinExists(
-            replacement._id,
-            segment.cabinClass,
-            session,
-          ))
-        ) {
-          throw new NotFoundException(
-            'The replacement flight has no such cabin',
-          );
-        }
-        throw new ConflictException(
-          'Not enough seats left on the replacement flight',
-        );
-      }
+      if (!cabin) throw await this.noSeatsOrCabin(replacement._id, segment.cabinClass, session);
+      this.assertCarriesBaggage(booking, cabin.maxBagWeightKg);
 
-      for (const passenger of booking.passengers ?? []) {
-        for (const bag of passenger.extraBags) {
-          if (bag.weightKg > cabin.maxBagWeightKg) {
-            throw new ConflictException(
-              `The replacement flight's cabin cannot carry the booked baggage (maximum ${cabin.maxBagWeightKg} kg per bag)`,
-            );
-          }
-        }
-      }
+      const newTotalCents = this.replacementTotal(booking, segment, cabin.priceCents);
+      if (newTotalCents !== booking.totalCents) throw this.fareChangedMeanwhile();
 
-      const newTotalCents = replacementTotalCents(
-        segment,
-        cabin.priceCents,
-        booking.passengerCounts,
-      );
-      if (!Number.isSafeInteger(newTotalCents)) {
-        throw new InternalServerErrorException(
-          'The replacement flight has invalid pricing',
-        );
-      }
-      const difference = fareDifferenceCents(booking.totalCents, newTotalCents);
-      if (difference !== 0) {
-        throw new ConflictException({
-          message: `Only a flight change with no price difference is supported; this replacement changes the booking total by ${difference} cents`,
-          details: [
-            {
-              field: 'flightId',
-              message: `The replacement changes the booking total by ${difference} cents; choose a flight with an unchanged total`,
-            },
-          ],
-        });
-      }
-
-      const newSegment: FlightBookingSegment = {
-        ...segment,
-        flightId: replacement._id,
-        airlineId: replacement.airlineId,
-        farePerPassengerCents: cabin.priceCents,
-        infantFareCents: infantFareCents(cabin.priceCents),
-        // A booking keeps the child-fare rule it was made under (see ChildFareRule).
-        ...(childFareRuleOf(segment) === 'HALF' ? { childFareCents: childFareCents(cabin.priceCents) } : {}),
-      };
-
+      const newSegment = this.replacementSegment(segment, replacement, cabin.priceCents);
       const changed = await this.model
         .findOneAndUpdate(
           {
@@ -842,6 +891,7 @@ export class FlightBookingsService {
             userId: booking.userId,
             status: BookingStatus.CONFIRMED,
             flightId: segment.flightId,
+            pendingChange: { $exists: false },
           },
           {
             $set: {
@@ -862,34 +912,306 @@ export class FlightBookingsService {
         )
         .lean<FlightBookingLean>()
         .exec();
-      if (!changed) {
-        throw new ConflictException(
-          'The flight booking was changed by another request; nothing was changed',
-        );
-      }
+      if (!changed) throw this.changedByAnotherRequest();
 
       updated = changed;
-      await this.inventory.returnBookedSeats(
-        segment.flightId,
-        segment.cabinClass,
-        segment.seats,
-        session,
-      );
+      await this.inventory.returnBookedSeats(segment.flightId, segment.cabinClass, segment.seats, session);
     });
 
     if (!updated) {
-      throw new InternalServerErrorException(
-        'The change transaction completed without a booking',
+      throw new InternalServerErrorException('The change transaction completed without a booking');
+    }
+    return updated;
+  }
+
+  /**
+   * FLT-27, higher or lower fare: one transaction holds the replacement's seats (the same atomic
+   * availability guard as a booking hold) and stores the pending change, only while the booking is
+   * still CONFIRMED on its old flight with no other change waiting. The old seats stay booked.
+   */
+  private async holdReplacement(
+    booking: FlightBookingLean,
+    plan: ChangePlan,
+    now: Date,
+  ): Promise<FlightPendingChange> {
+    const { segment, replacement } = plan;
+    const changeId = randomUUID();
+    const expiresAt = new Date(now.getTime() + HOLD_MINUTES * 60_000);
+    let pending: FlightPendingChange | undefined;
+    await this.connection.transaction(async (session) => {
+      pending = undefined;
+      await this.inventory.loadBookableFlightInSession(replacement._id, now, session);
+      const cabin = await this.inventory.holdSeats(replacement._id, segment.cabinClass, segment.seats, session);
+      if (!cabin) throw await this.noSeatsOrCabin(replacement._id, segment.cabinClass, session);
+      this.assertCarriesBaggage(booking, cabin.maxBagWeightKg);
+
+      const newTotalCents = this.replacementTotal(booking, segment, cabin.priceCents);
+      if (newTotalCents !== plan.newTotalCents) throw this.fareChangedMeanwhile();
+
+      const next: FlightPendingChange = {
+        changeId,
+        segment: this.replacementSegment(segment, replacement, cabin.priceCents),
+        newTotalCents,
+        differenceCents: plan.differenceCents,
+        expiresAt,
+      };
+      const stored = await this.model
+        .findOneAndUpdate(
+          {
+            _id: booking._id,
+            userId: booking.userId,
+            status: BookingStatus.CONFIRMED,
+            flightId: segment.flightId,
+            pendingChange: { $exists: false },
+          },
+          { $set: { pendingChange: next } },
+          { new: true, session },
+        )
+        .lean<FlightBookingLean>()
+        .exec();
+      if (!stored?.pendingChange) throw this.changedByAnotherRequest();
+      pending = stored.pendingChange;
+    });
+    if (!pending) {
+      throw new InternalServerErrorException('The change transaction completed without a pending change');
+    }
+    return pending;
+  }
+
+  /**
+   * FLT-27: take a held change one step further. Higher fare: open (or reopen) its payment. Lower
+   * fare: send the refund of the difference (idempotent by its key), then move the booking.
+   */
+  private async continuePendingChange(
+    user: AuthenticatedUser,
+    booking: FlightBookingLean,
+    pending: FlightPendingChange,
+    now: Date,
+  ): Promise<FlightChangeResponseDto> {
+    const bookingId = booking._id.toString();
+    const figures = {
+      currentTotalCents: booking.totalCents,
+      newTotalCents: pending.newTotalCents,
+      differenceCents: pending.differenceCents,
+    };
+
+    if (pending.differenceCents > 0) {
+      let start;
+      try {
+        start = await this.payments.startFlightChangePayment({
+          userId: user.userId,
+          bookingId,
+          changeId: pending.changeId,
+          amountCents: pending.differenceCents,
+          currency: booking.currency,
+        });
+      } catch (error) {
+        // Stripe could not open the payment: do not keep seats nobody can pay for.
+        if (error instanceof ServiceUnavailableException) {
+          await this.bookingProvider.releasePendingChange(bookingId, pending.changeId);
+        }
+        throw error;
+      }
+      if (!pending.paymentIntentId) {
+        await this.model
+          .updateOne(
+            { _id: booking._id, 'pendingChange.changeId': pending.changeId },
+            { $set: { 'pendingChange.paymentIntentId': start.paymentIntentId } },
+          )
+          .exec();
+      }
+      const fresh = (await this.model.findById(booking._id).lean<FlightBookingLean>().exec()) ?? booking;
+      return this.changeResponse('PAYMENT_REQUIRED', fresh, figures, now, {
+        payment: {
+          paymentId: start.paymentId,
+          clientSecret: start.clientSecret,
+          amountCents: start.amountCents,
+          currency: start.currency,
+          expiresAt: pending.expiresAt.toISOString(),
+        },
+      });
+    }
+
+    const refund = await this.refundFareDifference(bookingId, pending);
+    const applied = await this.bookingProvider.applyPendingChange(bookingId, pending.changeId);
+    if (!applied) {
+      this.logger.error(`Flight change ${pending.changeId} of booking ${bookingId} was refunded but could not be applied`);
+      throw new ConflictException('The flight booking was changed by another request; the fare difference was refunded');
+    }
+    const changed = await this.loadOwnedBooking(user, bookingId);
+    return this.changeResponse('CHANGED', changed, figures, now, { refund: this.toRefundResponse(refund) });
+  }
+
+  /** FLT-27, lower fare: refund the difference once (the key makes a retry find the same refund). */
+  private async refundFareDifference(bookingId: string, pending: FlightPendingChange): Promise<RefundSummary> {
+    const refundKey = changeRefundKey(pending.changeId);
+    try {
+      return await this.refunds.issue({
+        bookingType: BookingType.FLIGHT,
+        bookingId,
+        amountCents: -pending.differenceCents,
+        reason: 'Flight changed to a lower fare',
+        refundKey,
+      });
+    } catch (error) {
+      if (error instanceof ConflictException) {
+        const issued = (await this.refunds.listForBooking(BookingType.FLIGHT, bookingId)).find(
+          (r) => r.refundKey === refundKey,
+        );
+        if (issued) return issued;
+        // Nothing of this change was refunded and it cannot be: let the seats go.
+        await this.bookingProvider.releasePendingChange(bookingId, pending.changeId);
+        throw error;
+      }
+      this.logger.error(
+        `Refund of flight change ${pending.changeId} failed`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new ServiceUnavailableException(
+        'The refund of the fare difference could not be sent, so the booking was not changed. Try the same change again in a moment.',
       );
     }
-    return this.summaryResponse(
-      updated,
-      updated.totalCents,
-      updated.currency,
-      updated.status,
-      updated.holdExpiresAt ?? null,
-      now,
+  }
+
+  /**
+   * FLT-27: end a waiting change. Higher fare: its payment is cancelled at Stripe first (409 when Stripe
+   * already took the money: its webhook then applies the change) and the held seats are released.
+   * Lower fare: when its refund was already sent, the change is finished instead of released.
+   */
+  private async settlePendingChange(bookingId: string, pending: FlightPendingChange): Promise<void> {
+    if (pending.differenceCents > 0) {
+      await this.payments.abandonFlightChangePayment(bookingId, pending.changeId);
+      await this.bookingProvider.releasePendingChange(bookingId, pending.changeId);
+      return;
+    }
+    const refundKey = changeRefundKey(pending.changeId);
+    const refunded = (await this.refunds.listForBooking(BookingType.FLIGHT, bookingId)).some(
+      (r) => r.refundKey === refundKey,
     );
+    if (refunded) {
+      await this.bookingProvider.applyPendingChange(bookingId, pending.changeId);
+    } else {
+      await this.bookingProvider.releasePendingChange(bookingId, pending.changeId);
+    }
+  }
+
+  /**
+   * FLT-27: every minute, end the flight changes whose payment window ran out, so their held seats go
+   * back on sale. A change whose payment Stripe is processing is left alone (its webhook decides).
+   */
+  @Cron(CronExpression.EVERY_MINUTE)
+  async releaseExpiredChanges(now: Date = new Date()): Promise<number> {
+    const expired = await this.model
+      .find({ 'pendingChange.expiresAt': { $lte: now } })
+      .sort({ 'pendingChange.expiresAt': 1 })
+      .limit(100)
+      .lean<FlightBookingLean[]>()
+      .exec();
+    let settled = 0;
+    for (const booking of expired) {
+      if (!booking.pendingChange) continue;
+      try {
+        await this.settlePendingChange(booking._id.toString(), booking.pendingChange);
+        settled += 1;
+      } catch (error) {
+        if (error instanceof ConflictException) continue;
+        this.logger.error(
+          `Could not release the expired flight change of booking ${booking._id.toString()}`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    }
+    return settled;
+  }
+
+  private replacementTotal(booking: FlightBookingLean, segment: FlightBookingSegment, fareCents: number): number {
+    const total = replacementTotalCents(segment, fareCents, booking.passengerCounts);
+    if (!Number.isSafeInteger(total)) {
+      throw new InternalServerErrorException('The replacement flight has invalid pricing');
+    }
+    return total;
+  }
+
+  private replacementSegment(
+    segment: FlightBookingSegment,
+    replacement: FlightLean,
+    fareCents: number,
+  ): FlightBookingSegment {
+    return {
+      ...segment,
+      flightId: replacement._id,
+      airlineId: replacement.airlineId,
+      farePerPassengerCents: fareCents,
+      infantFareCents: infantFareCents(fareCents),
+      // A booking keeps the child-fare rule it was made under (see ChildFareRule).
+      ...(childFareRuleOf(segment) === 'HALF' ? { childFareCents: childFareCents(fareCents) } : {}),
+    };
+  }
+
+  private assertCarriesBaggage(booking: FlightBookingLean, maxBagWeightKg: number): void {
+    for (const passenger of booking.passengers ?? []) {
+      for (const bag of passenger.extraBags) {
+        if (bag.weightKg > maxBagWeightKg) {
+          throw new ConflictException(
+            `The replacement flight's cabin cannot carry the booked baggage (maximum ${maxBagWeightKg} kg per bag)`,
+          );
+        }
+      }
+    }
+  }
+
+  private async noSeatsOrCabin(
+    flightId: Types.ObjectId,
+    cabinClass: CabinClass,
+    session: ClientSession,
+  ): Promise<HttpException> {
+    if (!(await this.inventory.cabinExists(flightId, cabinClass, session))) {
+      return new NotFoundException('The replacement flight has no such cabin');
+    }
+    return new ConflictException('Not enough seats left on the replacement flight');
+  }
+
+  private fareDifferenceChanged(differenceCents: number): ConflictException {
+    return new ConflictException({
+      message: `The fare difference of this change is ${differenceCents} cents; preview the change again and confirm that amount`,
+      details: [
+        {
+          field: 'expectedDifferenceCents',
+          message: `The current fare difference is ${differenceCents} cents`,
+        },
+      ],
+    });
+  }
+
+  private fareChangedMeanwhile(): ConflictException {
+    return new ConflictException('The fare of the replacement flight changed; preview the change again');
+  }
+
+  private changedByAnotherRequest(): ConflictException {
+    return new ConflictException('The flight booking was changed by another request; nothing was changed');
+  }
+
+  private async changeResponse(
+    outcome: FlightChangeOutcome,
+    booking: FlightBookingLean,
+    figures: { currentTotalCents: number; newTotalCents: number; differenceCents: number },
+    now: Date,
+    extra: Pick<FlightChangeResponseDto, 'payment' | 'refund'> = {},
+  ): Promise<FlightChangeResponseDto> {
+    return {
+      outcome,
+      ...figures,
+      currency: booking.currency,
+      booking: await this.summaryResponse(
+        booking,
+        booking.totalCents,
+        booking.currency,
+        booking.status,
+        booking.holdExpiresAt ?? null,
+        now,
+      ),
+      ...extra,
+    };
   }
 
   /**
@@ -930,6 +1252,16 @@ export class FlightBookingsService {
     const preview = await this.cancellationContext(booking, now);
     if (!dto.confirm) {
       return this.toCancellationResponse(preview, false, null);
+    }
+    // FLT-27: a flight change still waiting for its payment ends first (409 while Stripe is
+    // processing it), so the cancellation refund is computed from the booking as it really is.
+    if (booking.pendingChange) {
+      await this.settlePendingChange(booking._id.toString(), booking.pendingChange);
+      const settled = await this.loadOwnedBooking(user, id);
+      const recheck = await this.cancellationContext(settled, now);
+      if (recheck.refundAmountCents !== dto.expectedRefundAmountCents) {
+        throw this.refundAmountChanged(recheck.refundAmountCents);
+      }
     }
     if (dto.expectedRefundAmountCents !== preview.refundAmountCents) {
       throw this.refundAmountChanged(preview.refundAmountCents);

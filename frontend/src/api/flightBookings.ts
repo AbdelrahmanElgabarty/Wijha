@@ -34,10 +34,22 @@ export const flightBookingSeatSelectionKey = (id: string) => `${flightBookingKey
 export const flightBookingChangeKey = (id: string) => `${flightBookingKey(id)}/change-flight`;
 export type FlightBookingChangeBody = BodyOf<'/api/flight-bookings/{id}/change-flight', 'patch'>;
 
-/** FLT-27: move a confirmed one-way booking to another flight (same airline, route, cabin and fare). */
-export function changeFlightBooking(id: string, flightId: string): Promise<FlightBookingDetails> {
-  const body: FlightBookingChangeBody = { flightId };
-  return api<FlightBookingDetails>(flightBookingChangeKey(id), { method: 'PATCH', body });
+export type FlightBookingChange = ResponseOf<'/api/flight-bookings/{id}/change-flight', 'patch'>;
+
+/** FLT-27: what moving a confirmed one-way booking to `flightId` would cost or give back. Changes nothing. */
+export function previewFlightChange(id: string, flightId: string): Promise<FlightBookingChange> {
+  const body: FlightBookingChangeBody = { flightId, confirm: false };
+  return api<FlightBookingChange>(flightBookingChangeKey(id), { method: 'PATCH', body });
+}
+
+/**
+ * FLT-27: move a confirmed one-way booking to another flight of the same airline, route and cabin.
+ * `expectedDifferenceCents` is the previewed difference (0 for the same fare); a higher fare answers
+ * PAYMENT_REQUIRED with the payment to confirm, a lower fare is refunded and answers CHANGED.
+ */
+export function changeFlightBooking(id: string, flightId: string, expectedDifferenceCents = 0): Promise<FlightBookingChange> {
+  const body: FlightBookingChangeBody = { flightId, confirm: true, expectedDifferenceCents };
+  return api<FlightBookingChange>(flightBookingChangeKey(id), { method: 'PATCH', body });
 }
 
 export function listFlightBookings(query: FlightBookingsQuery = {}): Promise<FlightBookingsPage> {

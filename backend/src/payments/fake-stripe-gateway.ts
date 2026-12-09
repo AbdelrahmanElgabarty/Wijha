@@ -18,6 +18,11 @@ export class FakeStripeGateway implements StripeGateway {
   readonly intents = new Map<string, FakeIntent>();
   readonly refunds = new Map<string, FakeRefund>();
   private readonly refundsByIdempotencyKey = new Map<string, string>();
+  private readonly intentsByIdempotencyKey = new Map<string, string>();
+  /** Test helper: the metadata each fake PaymentIntent was created with. */
+  readonly intentMetadata = new Map<string, Record<string, string>>();
+  /** Test helper: makes the next `createPaymentIntent` call throw (Stripe unreachable). */
+  failNextIntent = false;
   private nextId = 1;
   private nextRefundId = 1;
   /** Overrides the status the next `createRefund` call returns; default is 'succeeded'. */
@@ -25,9 +30,23 @@ export class FakeStripeGateway implements StripeGateway {
   /** Queued event for the next `constructWebhookEvent` call; null = verify fails (bad signature). */
   private nextEvent: Stripe.Event | 'INVALID_SIGNATURE' | null = null;
 
-  async createPaymentIntent(amountCents: number, currency: string): Promise<CreatedIntent> {
+  async createPaymentIntent(
+    amountCents: number,
+    currency: string,
+    metadata: Record<string, string> = {},
+    idempotencyKey?: string,
+  ): Promise<CreatedIntent> {
+    if (this.failNextIntent) {
+      this.failNextIntent = false;
+      throw new Error('Stripe unavailable');
+    }
+    // Mirrors real Stripe: a repeated idempotency key returns the SAME PaymentIntent.
+    const known = idempotencyKey ? this.intentsByIdempotencyKey.get(idempotencyKey) : undefined;
+    if (known) return { id: known, clientSecret: `${known}_secret`, status: this.intents.get(known)!.status };
     const id = `pi_fake_${this.nextId++}`;
     this.intents.set(id, { status: 'requires_payment_method', amountCents, currency });
+    this.intentMetadata.set(id, metadata);
+    if (idempotencyKey) this.intentsByIdempotencyKey.set(idempotencyKey, id);
     return { id, clientSecret: `${id}_secret`, status: 'requires_payment_method' };
   }
 
