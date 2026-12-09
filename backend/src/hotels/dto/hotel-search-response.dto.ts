@@ -56,7 +56,7 @@ export class HotelSearchItemDto {
   @ApiProperty({
     type: [FreeDateRangeDto],
     description:
-      'When partlyFree is true: the nights at least one room of the hotel is free inside the searched stay, as merged [startDate, endDate) ranges in date order. Empty otherwise.',
+      'When partlyFree is true: the free [startDate, endDate) range of each partly free room inside the searched stay (one per room, exact duplicates listed once), in date order. Ranges of different rooms may overlap; they are not joined. Empty otherwise.',
   })
   freeRanges: FreeDateRangeDto[];
 

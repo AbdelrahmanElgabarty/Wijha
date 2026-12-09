@@ -165,7 +165,7 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
                       <span className="flight-cabin-name">{CABIN_LABELS[cabin.cabinClass]}</span>
                       <span className="flight-cabin-price">
                         {formatMoney(cabin.priceCents, flight.currency)}{' '}
-                        <span className="field-hint">per passenger</span>
+                        <span className="field-hint">per adult</span>
                       </span>
                       <span className="flight-cabin-seats">{seatsText(cabin.availableSeats)}</span>
                       <span className="flight-details-baggage">
@@ -173,7 +173,7 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
                       </span>
                       {passengers > 1 ? (
                         <span className="flight-cabin-total">
-                          {formatMoney(cabin.priceCents * passengers, flight.currency)} for {passengers} passengers
+                          {formatMoney(cabin.priceCents * passengers, flight.currency)} for {passengers} passengers at the adult fare
                         </span>
                       ) : null}
                       {isBookable(flight.status) && cabin.availableSeats > 0 && cabin.availableSeats < passengers ? (

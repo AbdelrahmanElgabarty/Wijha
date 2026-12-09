@@ -33,6 +33,7 @@ import {
   DEMO_TRAVELLERS,
   demoModeratorEmail,
   demoTravellerEmail,
+  DEMO_FORMER_ROOM_NAMES,
 } from './demo-data';
 
 /** What one run created; everything that already existed is left alone and counted as skipped. */
@@ -40,6 +41,8 @@ export interface DemoSeedSummary {
   airlines: number;
   hotels: number;
   rooms: number;
+  /** Rooms that carried an older demo name and were renamed in place (see DEMO_FORMER_ROOM_NAMES). */
+  roomsRenamed: number;
   availabilityRanges: number;
   flights: number;
   cabins: number;
@@ -94,6 +97,7 @@ export async function runDemoSeed(
     airlines: 0,
     hotels: 0,
     rooms: 0,
+    roomsRenamed: 0,
     availabilityRanges: 0,
     flights: 0,
     cabins: 0,
@@ -232,6 +236,24 @@ export async function runDemoSeed(
         .select('_id availability')
         .lean()
         .exec();
+      const formerName = DEMO_FORMER_ROOM_NAMES[demoRoom.name];
+      if (!room && formerName) {
+        // A database seeded before the rename: give the old room its new name (rooms cannot be renamed through the app,
+        // HTL-05), so it keeps its availability and bookings and no second room is created beside it.
+        const renamed = await roomModel
+          .findOneAndUpdate(
+            { hotelId, nameKey: formerName.toLowerCase() },
+            { $set: { name: demoRoom.name, nameKey: demoRoom.name.toLowerCase() } },
+            { new: true },
+          )
+          .select('_id availability')
+          .lean()
+          .exec();
+        if (renamed) {
+          room = renamed;
+          summary.roomsRenamed += 1;
+        }
+      }
       if (!room) {
         await rooms.create(hotelId.toString(), demoRoom, actor);
         summary.rooms += 1;
@@ -433,7 +455,7 @@ if (require.main === module) {
       const summary = await runDemoSeed(app, password);
       process.stdout.write(
         `Demo seed done on ${databaseHost(uri)}.\n` +
-          `Created: ${summary.airlines} airlines, ${summary.hotels} hotels, ${summary.rooms} rooms, ` +
+          `Created: ${summary.airlines} airlines, ${summary.hotels} hotels, ${summary.rooms} rooms (${summary.roomsRenamed} renamed), ` +
           `${summary.availabilityRanges} availability ranges, ${summary.flights} flights, ${summary.cabins} cabins, ` +
           `${summary.reviewStays} past stays and ${summary.reviews} guest reviews.\n`,
       );

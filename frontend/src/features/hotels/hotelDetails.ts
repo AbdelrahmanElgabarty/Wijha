@@ -38,6 +38,30 @@ export function stayRangeText(range: { startDate: string; endDate: string }): st
   return `${day(range.startDate)} – ${day(range.endDate)}`;
 }
 
+/** Most free ranges the search card lists before it says "and more". */
+export const MAX_CARD_RANGES = 2;
+
+/** Q4 in the search: the first two free ranges, then "and more" when there are others ("8 Jan – 10 Jan, 9 Jan – 12 Jan, and more"). */
+export function freeRangesText(ranges: Array<{ startDate: string; endDate: string }>): string {
+  const shown = ranges.slice(0, MAX_CARD_RANGES).map(stayRangeText).join(', ');
+  return ranges.length > MAX_CARD_RANGES ? `${shown}, and more` : shown;
+}
+
+/**
+ * "Double room 101", or just the name when it already says the type ("B1 Single Room", "Deluxe King"), so the type is
+ * never repeated ("Single room B1 Single Room").
+ */
+export function roomTitle(room: { type: string; name: string }): string {
+  const type = room.type.trim().toLowerCase();
+  const words = room.name.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  return type !== '' && words.includes(type) ? room.name : `${room.type} room ${room.name}`;
+}
+
+/** "Up to 1 guest" / "Up to 2 guests". */
+export function guestLimitText(maxOccupancy: number): string {
+  return `Up to ${maxOccupancy} ${maxOccupancy === 1 ? 'guest' : 'guests'}`;
+}
+
 export function hotelStars(rating: number): string {
   const filled = Math.max(0, Math.min(5, Math.round(rating)));
   return '★'.repeat(filled) + '☆'.repeat(5 - filled);

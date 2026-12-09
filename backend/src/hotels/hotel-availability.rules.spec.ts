@@ -2,7 +2,7 @@ import {
   cheapestNightlyCombination,
   coversStay,
   freeRangesInStay,
-  mergeRanges,
+  distinctRanges,
   nightsBetween,
   rangeOverlaps,
   stayTotalCents,
@@ -120,27 +120,29 @@ describe('freeRangesInStay (Q4, partly free rooms)', () => {
   });
 });
 
-describe('mergeRanges (Q4, partly free hotels in the search)', () => {
+describe('distinctRanges (Q4, partly free hotels in the search)', () => {
   const r = (startDate: string, endDate: string) => ({ startDate, endDate });
 
-  it('joins overlapping and touching ranges and sorts them', () => {
-    expect(mergeRanges([r('2027-03-10', '2027-03-12'), r('2027-03-08', '2027-03-10'), r('2027-03-11', '2027-03-13')])).toEqual([
-      r('2027-03-08', '2027-03-13'),
+  it('keeps each room range as it is: overlapping and touching ranges are not joined', () => {
+    expect(distinctRanges([r('2027-03-10', '2027-03-12'), r('2027-03-08', '2027-03-10'), r('2027-03-09', '2027-03-12')])).toEqual([
+      r('2027-03-08', '2027-03-10'),
+      r('2027-03-09', '2027-03-12'),
+      r('2027-03-10', '2027-03-12'),
     ]);
   });
 
-  it('keeps a gap of one night as two ranges, and contains no duplicate', () => {
-    expect(mergeRanges([r('2027-03-12', '2027-03-14'), r('2027-03-08', '2027-03-11'), r('2027-03-08', '2027-03-11')])).toEqual([
+  it('lists a range that several rooms share once, in date order', () => {
+    expect(distinctRanges([r('2027-03-12', '2027-03-14'), r('2027-03-08', '2027-03-11'), r('2027-03-08', '2027-03-11')])).toEqual([
       r('2027-03-08', '2027-03-11'),
       r('2027-03-12', '2027-03-14'),
     ]);
   });
 
   it('returns [] for no range and never changes its input', () => {
-    const input = [r('2027-03-10', '2027-03-12'), r('2027-03-11', '2027-03-15')];
-    mergeRanges(input);
-    expect(input).toEqual([r('2027-03-10', '2027-03-12'), r('2027-03-11', '2027-03-15')]);
-    expect(mergeRanges([])).toEqual([]);
+    const input = [r('2027-03-11', '2027-03-15'), r('2027-03-10', '2027-03-12')];
+    distinctRanges(input);
+    expect(input).toEqual([r('2027-03-11', '2027-03-15'), r('2027-03-10', '2027-03-12')]);
+    expect(distinctRanges([])).toEqual([]);
   });
 });
 

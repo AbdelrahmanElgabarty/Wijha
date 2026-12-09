@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
-import { stayRangeText } from './hotelDetails';
+import { freeRangesText } from './hotelDetails';
 import styles from './hotels.module.css';
 
 export interface HotelResultsProps {
@@ -47,7 +47,7 @@ export function hotelPageHref(id: string, stay: { checkIn?: string; checkOut?: s
 function PartlyFreeHotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: HotelCardProps['stay'] }) {
   const titleId = `hotel-${hotel.id}`;
   const href = hotelPageHref(hotel.id, stay);
-  const ranges = hotel.freeRanges.map(stayRangeText).join(', ');
+  const ranges = freeRangesText(hotel.freeRanges);
   return (
     <article className={`card ${styles.hotelCard}`} aria-labelledby={titleId}>
       <div className={styles.hotelHeading}>

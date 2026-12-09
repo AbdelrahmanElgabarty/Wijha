@@ -6741,6 +6741,12 @@ Verification: unit tests (DTO rules for every new item, first-seed order pinned,
 Date: 2026-12-09
 Student: Ahmed Sanad
 Tool: Claude Code (Sonnet 5.5)
+Related Requirement: HTL-11, HTL-15, Q4 (partly free label), GEN-14 (header), live-test findings on the partly free search card
+Prompt:
+Fix the partly free hotel card and three small issues Ahmed found: show each room's own free range without duplicates (at most two, then "and more") instead of one merged range; say "Up to 1 guest" in the singular; stop demo rooms from repeating their type ("Single room B1 Single Room"); and stop the signed-in header wrapping at 1440 px with the theme button on the first row.
+How the output was used:
+Backend: hotel search lists each partly free room's own range (exact duplicates once, in date order) instead of a joined range; the API description and the OpenAPI snapshot say so. Frontend: freeRangesText caps the card at two ranges plus "and more"; guestLimitText and roomTitle (type is not printed again when the name already says it) are used on the room lists and reservation pages; the demo seed names rooms without the type word; on screens from 64rem the header gets 90rem of room and tighter links.
+Verification: unit tests for the range de-duplication, the label cap, the guest wording, the room title, the seed names and the header rules; hotel e2e specs; full backend unit suite and full frontend suite; checked in headless Edge at 1440 px for a traveller, an admin and a guest (one row, theme button on the first row; at 1280 px the traveller header still wraps its theme button). The search card label itself was not checked in a browser.
 Related Requirement: FLT-27, ITN-28, GEN-10 (live-test fix plan row 30: pages for APIs that had no UI), plus the itinerary PDF "Cost of the day" review nit after #334
 Prompt:
 Build the three row-30 pages in one PR: change flight on a confirmed one-way booking (PATCH /api/flight-bookings/{id}/change-flight), Download PDF on /explore/[id] (GET /api/itineraries/public/{id}/pdf, passing the site theme, with the printable light link like #334), and admin-only delete with a confirmation on posts, comments and /explore/[id] (DELETE /api/admin/content/{type}/{id}). Also keep the PDF's "Cost of the day" line on the same page as the last row of its table, with a test.
@@ -6777,3 +6783,23 @@ Row 16: reopening checkout after a payment started must not leave the traveller 
 How the output was used:
 Row 16: #286 already handed back a waiting PaymentIntent; this adds the missing case where Stripe cancelled the intent but its webhook never arrived (the record is marked CANCELLED and a new intent starts), and the checkout page now explains a payment the bank is already processing with a link to the booking status instead of the old dead-end hint. Row 17: new POST /api/bookings/:type/:id/release-hold (owner only, PENDING_PAYMENT only) cancels a waiting PaymentIntent at Stripe first, refuses with 409 if Stripe is already processing or has taken the card, then moves the booking to EXPIRED through BookingLifecycle so the seats or room are freed in the same write. Checkout shows a Cancel booking button with a confirmation dialog and a "Booking cancelled, nothing was charged" screen. The flight and hotel booking detail pages now word an EXPIRED booking so it is true for both a run-out hold and a Cancel at checkout ("Not paid, no longer held ... nothing was charged"). OpenAPI snapshot and generated types updated.
 Verification: backend unit tests (release with and without a payment, Stripe succeeded, record processing, stranger 404, second release 409, cancelled-intent resume), e2e on a real in-memory MongoDB (seats freed, intent cancelled, booking EXPIRED, paying afterwards refused; Stripe succeeded keeps the seats; 404 and 400), frontend Checkout tests (confirm, keep, processing 409, new in-progress message) and EXPIRED wording tests on both detail pages. Full backend unit and e2e and frontend suites run on D:. Not checked in a browser or against real Stripe test mode.
+================================================
+Date: 2026-12-09
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: HTL-03, HTL-05 (demo rooms), FLT-12 (child half fare wording), live-test findings
+Prompt:
+Two follow-ups on the partly free PR from the review chat: (1) the demo seed matches rooms by name, so after the rooms were renamed (type word removed) a rerun on an already seeded Atlas database would add the renamed rooms next to the old ones; handle the old names too. (2) Since children pay half, flight cards that say "per passenger" and "for N passengers" mislead; reword to say per adult.
+How the output was used:
+Seed: new DEMO_FORMER_ROOM_NAMES table (new name -> the name it had); when a demo room is not found by its new name but one with its former name exists in the same hotel, the seed renames that room in place (name and nameKey), so its availability and any bookings stay and no second room appears; the run summary counts roomsRenamed. Rooms cannot be renamed through the API (HTL-05), so this is the one direct write, same as the seed's past stays. Wording: flight result cards, flight details, trip results and the change-flight panel say "per adult", and the totals say "for N passengers at the adult fare".
+Verification: unit test that every former name maps to a seeded name and is not itself a seeded name; e2e on a real in-memory MongoDB renames a room back to its old name, reruns the seed, and checks the same room id has the new name, the same availability, no extra room and no room under the old name; flight frontend tests updated. Full frontend suite (1700), tsc, eslint, backend tsc, backend demo-seed unit and e2e run on D:. Not run against the real Atlas database.
+================================================
+Date: 2026-12-09
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: test reliability (develop CI failure on itinerary-saved-items e2e, saved-hotels duplicate 409)
+Prompt:
+Develop CI failed once on test/itinerary-saved-items.e2e-spec.ts: the second identical POST to saved-hotels answered 201 instead of 409. The review chat suspected the test racing the background build of the unique index. Check that, and fix it test-only, centrally if possible, with the same init() wait for other specs that rely on a unique index.
+How the output was used:
+Confirmed by a guard spec: right after Test.createTestingModule().compile() the unique index of itinerarySavedItems does not exist yet (the spec failed 4 of 4 runs without the fix). New shared setup file test/helpers/await-model-indexes.ts wraps compile() so it also waits for init() of every model on every ready connection; it is registered for the unit run (package.json) and the e2e run (test/jest-e2e.json). That covers every spec built with a Nest test module, not only the saved-items one. New test/model-indexes.e2e-spec.ts keeps the guard. No product code changed. Specs that use raw mongoose.connect are not covered.
+Verification: guard spec passes with the helper and fails without it (4 of 4); full backend unit (1437) and e2e (2193) suites, tsc and eslint on the new files run on D:.

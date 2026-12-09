@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { formatMoney } from '@/lib/formatMoney';
 import { toFriendlyError } from '@/lib/apiError';
 import { isEmailNotVerified, VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
+import { guestLimitText, roomTitle } from './hotelDetails';
 import { PartlyFreeRooms } from './PartlyFreeRooms';
 import styles from './hotel-details.module.css';
 
@@ -214,9 +215,9 @@ export function HotelRoomSelection({
             <article className={`card ${styles.roomCard}`} key={room.roomId}>
               <div className={styles.roomHeading}>
                 <div>
-                  <h3>{room.type} room {room.name}</h3>
+                  <h3>{roomTitle(room)}</h3>
                   <p className={styles.muted}>
-                    {room.beds} {room.beds === 1 ? 'bed' : 'beds'} · Up to {room.maxOccupancy} guests
+                    {room.beds} {room.beds === 1 ? 'bed' : 'beds'} · {guestLimitText(room.maxOccupancy)}
                   </p>
                 </div>
                 {mode === 'booking' ? (
