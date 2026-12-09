@@ -44,6 +44,7 @@ function segment(
     seats: 1,
     farePerPassengerCents: 45000,
     infantFareCents: 4500,
+    childFareCents: 22500,
     baggageFeeCents: 0,
     flight,
   };
@@ -63,6 +64,7 @@ function booking(
     seats: 1,
     farePerPassengerCents: 45000,
     infantFareCents: 4500,
+    childFareCents: 22500,
     totalCents: 45000,
     baggageFeeCents: 0,
     currency: 'USD',

@@ -11,8 +11,10 @@ import { MAX_PASSENGERS } from './searchParams';
 
 export const WIZARD_STEPS = ['Passenger details', 'Baggage', 'Summary'] as const;
 
-/** The backend pays an infant INFANT_FARE_PERCENT of the adult/child fare (backend/src/common/constants.ts). */
+/** The backend prices an infant at INFANT_FARE_PERCENT of the adult fare (backend/src/common/constants.ts). */
 export const INFANT_FARE_PERCENT = 10;
+/** The backend prices a child (2-11) at CHILD_FARE_PERCENT of the adult fare (Q1, FLT-12(b) spec change). */
+export const CHILD_FARE_PERCENT = 50;
 
 export type PassengerType = 'ADULT' | 'CHILD' | 'INFANT';
 
@@ -219,11 +221,17 @@ export function baggageFeeCents(drafts: readonly PassengerDraft[], limits: Bagga
   return totalBagCount(drafts) * limits.pricePerBagCents;
 }
 
-/** One segment's fare: adults and children pay the cabin fare, infants pay a percentage of it. */
+/** A child's fare: half the adult fare, rounded to the nearest cent like the backend. */
+export function childFareCents(farePerPassengerCents: number): number {
+  return Math.round((farePerPassengerCents * CHILD_FARE_PERCENT) / 100);
+}
+
+/** One segment's fare: adults pay the cabin fare, children half of it and infants a tenth. */
 export function segmentFareTotalCents(farePerPassengerCents: number, counts: PassengerCounts): number {
-  const seated = counts.adults + counts.children;
   const infantFare = Math.round((farePerPassengerCents * INFANT_FARE_PERCENT) / 100);
-  return seated * farePerPassengerCents + counts.infants * infantFare;
+  return (
+    counts.adults * farePerPassengerCents + counts.children * childFareCents(farePerPassengerCents) + counts.infants * infantFare
+  );
 }
 
 /** Everything to pay: both segments' fares plus every passenger's extra bags. */

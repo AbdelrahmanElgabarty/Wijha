@@ -19210,7 +19210,7 @@
           "farePerPassengerCents": {
             "type": "number",
             "example": 45000,
-            "description": "Fare per adult/child in cents"
+            "description": "Fare per adult (and per child on bookings made before the half child fare) in cents"
           },
           "infantFareCents": {
             "type": "number",
@@ -19224,6 +19224,11 @@
           },
           "flight": {
             "$ref": "#/components/schemas/FlightResponseDto"
+          },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -19232,6 +19237,7 @@
           "seats",
           "farePerPassengerCents",
           "infantFareCents",
+          "childFareCents",
           "baggageFeeCents",
           "flight"
         ]
@@ -19966,7 +19972,7 @@
           "farePerPassengerCents": {
             "type": "number",
             "example": 45000,
-            "description": "Fare per adult/child in cents"
+            "description": "Fare per adult (and per child on bookings made before the half child fare) in cents"
           },
           "infantFareCents": {
             "type": "number",
@@ -19977,6 +19983,11 @@
             "type": "number",
             "example": 3000,
             "description": "Extra-baggage fees for this segment in cents"
+          },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -19985,6 +19996,7 @@
           "seats",
           "farePerPassengerCents",
           "infantFareCents",
+          "childFareCents",
           "baggageFeeCents"
         ]
       },
@@ -20033,7 +20045,7 @@
           "farePerPassengerCents": {
             "type": "number",
             "example": 45000,
-            "description": "Fare per adult/child in cents"
+            "description": "Fare per adult (and per child on bookings made before the half child fare) in cents"
           },
           "infantFareCents": {
             "type": "number",
@@ -20079,6 +20091,11 @@
           "createdAt": {
             "type": "string",
             "example": "2026-11-07T12:00:00.000Z"
+          },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -20090,6 +20107,7 @@
           "seats",
           "farePerPassengerCents",
           "infantFareCents",
+          "childFareCents",
           "totalCents",
           "baggageFeeCents",
           "currency",

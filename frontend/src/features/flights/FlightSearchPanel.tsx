@@ -111,7 +111,7 @@ export function FlightSearchPanel({
             Choose where you are flying from and to, then pick a date. Add a return date for a round trip, or leave it empty
             for a one-way flight.
           </p>
-          <p className="field-hint">Times are shown in each airport&apos;s own time zone and fares are per passenger.</p>
+          <p className="field-hint">Times are shown in each airport&apos;s own time zone and fares are per adult (children 2–11 pay half, infants 10%).</p>
         </section>
       ) : error ? (
         <FlightResultsError error={error} onRetry={() => void mutate()} />
@@ -526,7 +526,7 @@ function TripSummary({
         <span>{formatMoney(total, outbound.currency)}</span>
       </p>
       <p className="field-hint">
-        Fares are per passenger. The final total is confirmed at booking, where passenger types are entered.
+        Fares are per adult: children 2–11 pay half and infants 10%. The final total is confirmed at booking, where passenger types are entered.
       </p>
       {bookingHref ? (
         <p className="flight-selection-actions">

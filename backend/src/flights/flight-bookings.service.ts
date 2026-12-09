@@ -94,6 +94,8 @@ import { Flight, FlightLean } from './schemas/flight.schema';
 import { toFlightResponse } from './dto/flight-response.dto';
 import {
   bookingTotalCents,
+  childFareCents,
+  childFareRuleOf,
   infantFareCents,
   PassengerCountsInput,
   seatsNeeded,
@@ -829,6 +831,8 @@ export class FlightBookingsService {
         airlineId: replacement.airlineId,
         farePerPassengerCents: cabin.priceCents,
         infantFareCents: infantFareCents(cabin.priceCents),
+        // A booking keeps the child-fare rule it was made under (see ChildFareRule).
+        ...(childFareRuleOf(segment) === 'HALF' ? { childFareCents: childFareCents(cabin.priceCents) } : {}),
       };
 
       const changed = await this.model
@@ -847,6 +851,7 @@ export class FlightBookingsService {
               cabinClass: segment.cabinClass,
               farePerPassengerCents: cabin.priceCents,
               infantFareCents: infantFareCents(cabin.priceCents),
+              ...(newSegment.childFareCents !== undefined ? { childFareCents: newSegment.childFareCents } : {}),
               baggageFeeCents: segment.baggageFeeCents,
               totalCents: newTotalCents,
             },
@@ -1466,6 +1471,7 @@ export class FlightBookingsService {
 
         const fare = cabin.priceCents;
         const infantFare = infantFareCents(fare);
+        const childFare = childFareCents(fare);
         segments.push({
           flightId: requested.flight._id,
           airlineId: requested.flight.airlineId,
@@ -1473,6 +1479,7 @@ export class FlightBookingsService {
           seats,
           farePerPassengerCents: fare,
           infantFareCents: infantFare,
+          childFareCents: childFare,
           baggageFeeCents: requested.baggageFeeCents,
         });
         totalCents += bookingTotalCents(
@@ -1512,6 +1519,7 @@ export class FlightBookingsService {
             seats,
             farePerPassengerCents: outbound.farePerPassengerCents,
             infantFareCents: outbound.infantFareCents,
+            childFareCents: outbound.childFareCents,
             baggageFeeCents,
             totalCents,
             currency: PLATFORM_CURRENCY,
