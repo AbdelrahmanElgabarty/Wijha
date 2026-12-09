@@ -84,3 +84,8 @@ export const LEGACY_REFUND_INDEX = 'stripePaymentIntentId_1';
 export const CANCELLATION_REFUND_KEY = 'cancellation';
 export const UNCONFIRMED_REFUND_KEY = 'unconfirmed';
 export const changeRefundKey = (changeId: string): string => `change-${changeId}`;
+/**
+ * The refund of a flight-change payment that arrived after its change had ended. Its own key, not
+ * `unconfirmed`: it starts with `change-`, so it is never read as the booking's cancellation refund.
+ */
+export const lateChangeRefundKey = (changeId: string): string => `change-${changeId}-unconfirmed`;

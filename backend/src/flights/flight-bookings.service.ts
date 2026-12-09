@@ -1032,6 +1032,12 @@ export class FlightBookingsService {
       });
     }
 
+    // Check the flights BEFORE any money moves: a refund for a change that cannot happen is not taken back.
+    if (!(await this.bookingProvider.pendingChangeOpen(bookingId, pending.changeId))) {
+      await this.releaseClosedLowerFareChange(bookingId, pending);
+      throw new ConflictException('The replacement flight is no longer open for booking; nothing was changed or refunded');
+    }
+    await this.markRefundRequested(booking._id, pending);
     const refund = await this.refundFareDifference(bookingId, pending);
     const applied = await this.bookingProvider.applyPendingChange(bookingId, pending.changeId);
     if (!applied) {
@@ -1040,6 +1046,33 @@ export class FlightBookingsService {
     }
     const changed = await this.loadOwnedBooking(user, bookingId);
     return this.changeResponse('CHANGED', changed, figures, now, { refund: this.toRefundResponse(refund) });
+  }
+
+  /**
+   * FLT-27, lower fare whose replacement (or booked flight) closed before the refund was recorded: the change
+   * is released and nothing more is refunded. When Stripe was already asked once, its answer is unknown (it may
+   * have refunded and only the row failed), so this is logged for a person to check rather than refunded again.
+   */
+  private async releaseClosedLowerFareChange(bookingId: string, pending: FlightPendingChange): Promise<void> {
+    await this.bookingProvider.releasePendingChange(bookingId, pending.changeId);
+    if (pending.refundRequestedAt) {
+      this.logger.error(
+        `Flight change ${pending.changeId} of booking ${bookingId} was released because a flight closed after its refund ` +
+          `was sent to Stripe; check Stripe for refund key ${changeRefundKey(pending.changeId)}`,
+      );
+    }
+  }
+
+  /** FLT-27, lower fare: remember that the refund is about to go to Stripe (see `refundRequestedAt`). */
+  private async markRefundRequested(bookingId: Types.ObjectId, pending: FlightPendingChange): Promise<void> {
+    if (pending.refundRequestedAt) return;
+    pending.refundRequestedAt = new Date();
+    await this.model
+      .updateOne(
+        { _id: bookingId, 'pendingChange.changeId': pending.changeId },
+        { $set: { 'pendingChange.refundRequestedAt': pending.refundRequestedAt } },
+      )
+      .exec();
   }
 
   /** FLT-27, lower fare: refund the difference once (the key makes a retry find the same refund). */
@@ -1076,7 +1109,10 @@ export class FlightBookingsService {
   /**
    * FLT-27: end a waiting change. Higher fare: its payment is cancelled at Stripe first (409 when Stripe
    * already took the money: its webhook then applies the change) and the held seats are released.
-   * Lower fare: when its refund was already sent, the change is finished instead of released.
+   * Lower fare: when its refund was already sent, the change is finished instead of released. When the
+   * refund was asked of Stripe but its row is missing (Stripe answered, then saving the row failed), it is
+   * asked again with the same key, so Stripe returns that same refund and the row is written; then the change
+   * is finished. Only a change whose refund never went to Stripe is released.
    */
   private async settlePendingChange(bookingId: string, pending: FlightPendingChange): Promise<void> {
     if (pending.differenceCents > 0) {
@@ -1088,7 +1124,14 @@ export class FlightBookingsService {
     const refunded = (await this.refunds.listForBooking(BookingType.FLIGHT, bookingId)).some(
       (r) => r.refundKey === refundKey,
     );
-    if (refunded) {
+    if (!refunded && pending.refundRequestedAt) {
+      if (!(await this.bookingProvider.pendingChangeOpen(bookingId, pending.changeId))) {
+        await this.releaseClosedLowerFareChange(bookingId, pending);
+        return;
+      }
+      await this.refundFareDifference(bookingId, pending); // 503 when Stripe fails again: retried later
+      await this.bookingProvider.applyPendingChange(bookingId, pending.changeId);
+    } else if (refunded) {
       await this.bookingProvider.applyPendingChange(bookingId, pending.changeId);
     } else {
       await this.bookingProvider.releasePendingChange(bookingId, pending.changeId);

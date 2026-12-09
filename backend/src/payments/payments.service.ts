@@ -21,7 +21,7 @@ import { ReleaseHoldResponseDto } from './dto/release-hold-response.dto';
 import { PolicyAcceptanceService } from './policy-acceptance.service';
 import { Payment, PaymentDocument, PaymentLean, PaymentPurpose } from './schemas/payment.schema';
 import { CreatedIntent, STRIPE_GATEWAY, StripeGateway } from './stripe-gateway';
-import { UNCONFIRMED_REFUND_KEY } from '../refunds/schemas/refund.schema';
+import { lateChangeRefundKey, UNCONFIRMED_REFUND_KEY } from '../refunds/schemas/refund.schema';
 
 /**
  * PAY-01: create/retry a Stripe PaymentIntent for a PENDING_PAYMENT booking, read one back, and
@@ -414,7 +414,11 @@ export class PaymentsService {
         reason,
         // Only this payment: the booking may have older, confirmed payments (FLT-27 change payments).
         paymentIntentId: payment.stripePaymentIntentId,
-        refundKey: UNCONFIRMED_REFUND_KEY,
+        // A change payment's refund must never count as the booking's cancellation refund.
+        refundKey:
+          payment.purpose === PaymentPurpose.FLIGHT_CHANGE && payment.changeId
+            ? lateChangeRefundKey(payment.changeId)
+            : UNCONFIRMED_REFUND_KEY,
       });
     } catch (error) {
       if (error instanceof ConflictException) return; // already issued by a prior attempt — fine

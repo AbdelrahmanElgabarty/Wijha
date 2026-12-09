@@ -122,6 +122,14 @@ export class FlightPendingChange {
   @Prop({ type: String })
   paymentIntentId?: string;
 
+  /**
+   * Lower fare: set just before the difference is sent to Stripe. A change that has it but no refund row
+   * may have been refunded at Stripe already, so it is finished (refund re-issued with the same key), never
+   * released.
+   */
+  @Prop({ type: Date })
+  refundRequestedAt?: Date;
+
   @Prop({ type: Date, required: true })
   expiresAt: Date;
 }

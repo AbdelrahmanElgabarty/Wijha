@@ -1,7 +1,7 @@
 import { ConflictException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { randomBytes } from 'node:crypto';
-import { Connection, Model, Types } from 'mongoose';
+import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { BookingStatus, BookingType, FlightStatus, NotificationType } from '../common';
 import { effectiveFlightStatus } from './utils/flight-status';
 import { AirlinesService } from '../airlines';
@@ -261,8 +261,23 @@ export class FlightBookingProvider implements BookingProvider, UpcomingBookingsC
   async applyPendingChange(id: string, changeId: string, paymentRef?: string): Promise<boolean> {
     if (!Types.ObjectId.isValid(id)) return false;
     let applied = false;
+    let closed = false;
     await this.connection.transaction(async (session) => {
       applied = false;
+      closed = false;
+      // The airline may have cancelled the replacement (FLT-06 only cancels bookings ON that flight) or
+      // the old flight may have left while the payment was waiting: then the change is released instead,
+      // and a paid difference goes back through the caller (onFlightChangePaid refunds it).
+      const current = await this.model
+        .findOne({ _id: id, status: BookingStatus.CONFIRMED, 'pendingChange.changeId': changeId })
+        .session(session)
+        .lean<FlightBookingLean>()
+        .exec();
+      if (!current?.pendingChange) return;
+      if (!(await this.changeFlightsOpen(current, session))) {
+        closed = await this.releaseInSession(id, changeId, session);
+        return;
+      }
       const before = await this.model
         .findOneAndUpdate(
           { _id: id, status: BookingStatus.CONFIRMED, 'pendingChange.changeId': changeId },
@@ -293,6 +308,10 @@ export class FlightBookingProvider implements BookingProvider, UpcomingBookingsC
       applied = true;
     });
     if (applied) return true;
+    if (closed) {
+      this.logger.warn(`Flight change ${changeId} of booking ${id} was released: a flight is no longer scheduled`);
+      return false;
+    }
     const already = await this.model.exists({ _id: id, appliedChangeIds: changeId }).exec();
     if (already && paymentRef) {
       this.logger.log(`Flight change ${changeId} of booking ${id} was already applied (payment ${paymentRef})`);
@@ -307,17 +326,46 @@ export class FlightBookingProvider implements BookingProvider, UpcomingBookingsC
   async releasePendingChange(id: string, changeId: string): Promise<boolean> {
     let released = false;
     await this.connection.transaction(async (session) => {
-      released = false;
-      const before = await this.model
-        .findOneAndUpdate({ _id: id, 'pendingChange.changeId': changeId }, { $unset: { pendingChange: '' } }, { session })
-        .lean<FlightBookingLean>()
-        .exec();
-      if (!before?.pendingChange) return;
-      const held = before.pendingChange.segment;
-      await this.inventory.releaseHeldSeats(held.flightId, held.cabinClass, held.seats, session);
-      released = true;
+      released = await this.releaseInSession(id, changeId, session);
     });
     return released;
+  }
+
+  /**
+   * FLT-27: true while both the booked flight and the replacement of the pending change `changeId` are
+   * still scheduled and have not left. False when that change is no longer pending.
+   */
+  async pendingChangeOpen(id: string, changeId: string): Promise<boolean> {
+    if (!Types.ObjectId.isValid(id)) return false;
+    const booking = await this.model
+      .findOne({ _id: id, status: BookingStatus.CONFIRMED, 'pendingChange.changeId': changeId })
+      .lean<FlightBookingLean>()
+      .exec();
+    return !!booking?.pendingChange && (await this.changeFlightsOpen(booking));
+  }
+
+  private async changeFlightsOpen(booking: FlightBookingLean, session?: ClientSession): Promise<boolean> {
+    if (!booking.pendingChange) return false;
+    const [old] = getFlightBookingSegments(booking);
+    const ids = [booking.pendingChange.segment.flightId, ...(old ? [old.flightId] : [])];
+    const legs = await this.flights
+      .find({ _id: { $in: ids } })
+      .select('status departureAt')
+      .session(session ?? null)
+      .lean<Pick<Flight, 'status' | 'departureAt'>[]>()
+      .exec();
+    return legs.length === new Set(ids.map(String)).size && legs.every((leg) => effectiveFlightStatus(leg) === FlightStatus.SCHEDULED);
+  }
+
+  private async releaseInSession(id: string, changeId: string, session: ClientSession): Promise<boolean> {
+    const before = await this.model
+      .findOneAndUpdate({ _id: id, 'pendingChange.changeId': changeId }, { $unset: { pendingChange: '' } }, { session })
+      .lean<FlightBookingLean>()
+      .exec();
+    if (!before?.pendingChange) return false;
+    const held = before.pendingChange.segment;
+    await this.inventory.releaseHeldSeats(held.flightId, held.cabinClass, held.seats, session);
+    return true;
   }
 
   /**
