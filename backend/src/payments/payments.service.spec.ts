@@ -441,7 +441,7 @@ describe('PaymentsService', () => {
       ).resolves.toBeUndefined();
 
       expect(refunds.issued).toEqual([
-        { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID, amountCents: 25_000, reason: expect.any(String) },
+        { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID, amountCents: 25_000, reason: expect.any(String), paymentIntentId: 'pi_fake_1', refundKey: 'unconfirmed' },
       ]);
     });
 
@@ -503,7 +503,7 @@ describe('PaymentsService', () => {
       expect(updated.status).toBe(PaymentStatus.SUCCEEDED); // money was genuinely collected, stays visible
       expect(updated.amountCents).toBe(1); // corrected to what Stripe actually charged
       expect(refunds.issued).toEqual([
-        { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID, amountCents: 1, reason: expect.any(String) },
+        { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID, amountCents: 1, reason: expect.any(String), paymentIntentId: 'pi_fake_1', refundKey: 'unconfirmed' },
       ]);
     });
 

@@ -21,6 +21,7 @@ import { ReleaseHoldResponseDto } from './dto/release-hold-response.dto';
 import { PolicyAcceptanceService } from './policy-acceptance.service';
 import { Payment, PaymentDocument, PaymentLean } from './schemas/payment.schema';
 import { CreatedIntent, STRIPE_GATEWAY, StripeGateway } from './stripe-gateway';
+import { UNCONFIRMED_REFUND_KEY } from '../refunds/schemas/refund.schema';
 
 /**
  * PAY-01: create/retry a Stripe PaymentIntent for a PENDING_PAYMENT booking, read one back, and
@@ -262,6 +263,9 @@ export class PaymentsService {
         bookingId: payment.bookingId.toString(),
         amountCents: refundAmountCents,
         reason,
+        // Only this payment: the booking may have older, confirmed payments (FLT-27 change payments).
+        paymentIntentId: payment.stripePaymentIntentId,
+        refundKey: UNCONFIRMED_REFUND_KEY,
       });
     } catch (error) {
       if (error instanceof ConflictException) return; // already issued by a prior attempt — fine

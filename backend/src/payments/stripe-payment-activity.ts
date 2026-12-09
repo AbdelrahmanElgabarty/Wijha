@@ -6,6 +6,7 @@ import { RefundsService } from '../refunds';
 import { PaymentActivity, PrepareExpiryResult } from './payment-activity';
 import { Payment } from './schemas/payment.schema';
 import { STRIPE_GATEWAY, StripeGateway } from './stripe-gateway';
+import { UNCONFIRMED_REFUND_KEY } from '../refunds/schemas/refund.schema';
 
 /**
  * PAY-01's real `PaymentActivity`: implements docs/contracts.md section 8's pause rule.
@@ -85,6 +86,8 @@ export class StripePaymentActivity implements PaymentActivity {
         bookingId: payment.bookingId.toString(),
         amountCents: payment.amountCents,
         reason: 'Payment succeeded for a booking that had already expired',
+        paymentIntentId: payment.stripePaymentIntentId,
+        refundKey: UNCONFIRMED_REFUND_KEY,
       });
     } catch (error) {
       if (error instanceof ConflictException) return; // already refunded
