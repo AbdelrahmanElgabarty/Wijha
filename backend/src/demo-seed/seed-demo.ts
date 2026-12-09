@@ -8,13 +8,16 @@ import { Model, Types } from 'mongoose';
 import { AirlinesService } from '../airlines/airlines.service';
 import { Airline } from '../airlines/schemas/airline.schema';
 import { BCRYPT_SALT_ROUNDS } from '../auth/auth.service';
-import { AccountStatus, AuthenticatedUser, localToUtc, Role, utcToLocal } from '../common';
+import { AccountStatus, AuthenticatedUser, BookingStatus, localToUtc, PLATFORM_CURRENCY, Role, utcToLocal } from '../common';
 import { FlightCabinsService } from '../flights/flight-cabins.service';
 import { FlightsService } from '../flights/flights.service';
 import { Cabin } from '../flights/schemas/cabin.schema';
 import { Flight } from '../flights/schemas/flight.schema';
+import { HotelReviewsService } from '../hotels/hotel-reviews.service';
 import { HotelsService } from '../hotels/hotels.service';
 import { RoomsService } from '../hotels/rooms.service';
+import { HotelBooking } from '../hotels/schemas/hotel-booking.schema';
+import { HotelReview } from '../hotels/schemas/hotel-review.schema';
 import { Hotel } from '../hotels/schemas/hotel.schema';
 import { Room } from '../hotels/schemas/room.schema';
 import { ReferenceDataService } from '../reference-data/reference-data.service';
@@ -25,8 +28,11 @@ import {
   DEMO_FLIGHT_DAYS,
   DEMO_FLIGHT_EVERY_DAYS,
   DEMO_HOTELS,
+  DEMO_REVIEWS,
   DEMO_ROUTES,
+  DEMO_TRAVELLERS,
   demoModeratorEmail,
+  demoTravellerEmail,
 } from './demo-data';
 
 /** What one run created; everything that already existed is left alone and counted as skipped. */
@@ -37,8 +43,13 @@ export interface DemoSeedSummary {
   availabilityRanges: number;
   flights: number;
   cabins: number;
+  /** Past, paid stays made for the reviews (a review needs a completed stay). */
+  reviewStays: number;
+  reviews: number;
   moderatorsCreated: string[];
   moderatorsExisting: string[];
+  travellersCreated: string[];
+  travellersExisting: string[];
 }
 
 export class DemoSeedConfigurationError extends Error {}
@@ -61,6 +72,8 @@ export function demoPassword(env: Record<string, unknown>): { password: string; 
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Flight routes seeded side by side: enough to hide the database round trips, few enough not to strain it. */
+const ROUTES_IN_PARALLEL = 4;
 
 function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
@@ -68,8 +81,9 @@ function addDays(date: string, days: number): string {
 
 /**
  * Creates the demo data through the app's own services, so every rule (flight number prefix, local times, room
- * overlap, policies) is the one the app enforces. Idempotent: an airline, hotel, room, flight or cabin that already
- * exists is skipped, availability is only extended, and an existing moderator account is never changed.
+ * overlap, policies, review rules) is the one the app enforces. Besides the demo accounts (written like the admin
+ * seeder writes its account), the only direct writes are the past stays behind the reviews (see below). Idempotent: an airline, hotel, room, flight, cabin, stay or review that already exists is
+ * skipped, availability is only extended, and an existing moderator or traveller account is never changed.
  */
 export async function runDemoSeed(
   app: INestApplicationContext,
@@ -83,8 +97,12 @@ export async function runDemoSeed(
     availabilityRanges: 0,
     flights: 0,
     cabins: 0,
+    reviewStays: 0,
+    reviews: 0,
     moderatorsCreated: [],
     moderatorsExisting: [],
+    travellersCreated: [],
+    travellersExisting: [],
   };
   const users = app.get<Model<User>>(getModelToken(User.name));
   const airlineModel = app.get<Model<Airline>>(getModelToken(Airline.name));
@@ -92,6 +110,9 @@ export async function runDemoSeed(
   const roomModel = app.get<Model<Room>>(getModelToken(Room.name));
   const flightModel = app.get<Model<Flight>>(getModelToken(Flight.name));
   const cabinModel = app.get<Model<Cabin>>(getModelToken(Cabin.name));
+  const bookingModel = app.get<Model<HotelBooking>>(getModelToken(HotelBooking.name));
+  const reviewModel = app.get<Model<HotelReview>>(getModelToken(HotelReview.name));
+  const hotelReviews = app.get(HotelReviewsService);
   const airlines = app.get(AirlinesService);
   const flights = app.get(FlightsService);
   const cabins = app.get(FlightCabinsService);
@@ -103,37 +124,51 @@ export async function runDemoSeed(
 
   await assertReferenceData(referenceData);
 
+  /** A demo account: found by email and checked, or created. An existing account is never changed. */
+  const account = async (
+    email: string,
+    name: string,
+    link: { airlineId: Types.ObjectId } | { hotelId: Types.ObjectId } | 'traveller',
+  ): Promise<Types.ObjectId> => {
+    const role =
+      link === 'traveller' ? Role.USER : 'airlineId' in link ? Role.AIRLINE_MODERATOR : Role.HOTEL_MODERATOR;
+    const [created, existingList] =
+      link === 'traveller'
+        ? [summary.travellersCreated, summary.travellersExisting]
+        : [summary.moderatorsCreated, summary.moderatorsExisting];
+    const existing = await users.findOne({ email }).select('role airlineId hotelId').lean().exec();
+    if (existing) {
+      const expected = link === 'traveller' ? undefined : 'airlineId' in link ? link.airlineId : link.hotelId;
+      const linked = link === 'traveller' ? undefined : 'airlineId' in link ? existing.airlineId : existing.hotelId;
+      if (existing.role !== role || (expected && (!linked || !linked.equals(expected)))) {
+        throw new DemoSeedConfigurationError(`${email} already belongs to another account; nothing was changed for it.`);
+      }
+      existingList.push(email);
+      return existing._id;
+    }
+    const user = await users.create({
+      name,
+      email,
+      passwordHash,
+      role,
+      status: AccountStatus.ACTIVE,
+      emailVerified: true,
+      mustChangePassword: false,
+      // Schema marker required by the User schema, set at creation like the admin seeder. It is NOT user consent.
+      consentAcceptedAt: now,
+      ...(link === 'traveller' ? {} : link),
+    });
+    created.push(email);
+    return user._id;
+  };
+
   const moderator = async (
     email: string,
     name: string,
     link: { airlineId: Types.ObjectId } | { hotelId: Types.ObjectId },
   ): Promise<AuthenticatedUser> => {
     const role = 'airlineId' in link ? Role.AIRLINE_MODERATOR : Role.HOTEL_MODERATOR;
-    const existing = await users.findOne({ email }).select('role airlineId hotelId').lean().exec();
-    let id: Types.ObjectId;
-    if (existing) {
-      const linked = 'airlineId' in link ? existing.airlineId : existing.hotelId;
-      if (existing.role !== role || !linked || !linked.equals('airlineId' in link ? link.airlineId : link.hotelId)) {
-        throw new DemoSeedConfigurationError(`${email} already belongs to another account; nothing was changed for it.`);
-      }
-      summary.moderatorsExisting.push(email);
-      id = existing._id;
-    } else {
-      const created = await users.create({
-        name,
-        email,
-        passwordHash,
-        role,
-        status: AccountStatus.ACTIVE,
-        emailVerified: true,
-        mustChangePassword: false,
-        // Schema marker required by the User schema, set at creation like the admin seeder. It is NOT user consent.
-        consentAcceptedAt: now,
-        ...link,
-      });
-      summary.moderatorsCreated.push(email);
-      id = created._id;
-    }
+    const id = await account(email, name, link);
     return 'airlineId' in link
       ? { userId: id.toString(), role, airlineId: link.airlineId.toString() }
       : { userId: id.toString(), role, hotelId: link.hotelId.toString() };
@@ -164,6 +199,7 @@ export async function runDemoSeed(
 
   // Hotels, their moderators, policies, rooms and availability.
   const admin: AuthenticatedUser = { userId: new Types.ObjectId().toString(), role: Role.ADMIN };
+  const hotelIds: Types.ObjectId[] = [];
   for (const [index, demo] of DEMO_HOTELS.entries()) {
     let hotel = await hotelModel.findOne({ nameKey: demo.name.toLowerCase() }).select('_id').lean().exec();
     if (!hotel) {
@@ -182,6 +218,7 @@ export async function runDemoSeed(
       hotel = await hotelModel.findOne({ nameKey: demo.name.toLowerCase() }).select('_id').lean().exec();
     }
     const hotelId = hotel!._id;
+    hotelIds.push(hotelId);
     const actor = await moderator(demoModeratorEmail('hotel', index), `${demo.name} moderator`, { hotelId });
     await hotels.updatePolicies(hotelId.toString(), {
       cancellationTiers: demo.cancellationTiers,
@@ -215,57 +252,143 @@ export async function runDemoSeed(
     }
   }
 
-  // Flights and cabins: each route both ways, every DEMO_FLIGHT_EVERY_DAYS days from tomorrow.
-  for (const route of DEMO_ROUTES) {
+  // Flights and cabins: each route both ways, every `everyDays` days from tomorrow. A few routes run side by side,
+  // and what already exists is read once per route (not once per flight), so a rerun on Atlas stays quick.
+  let nextRoute = 0;
+  let routeFailed = false;
+  const seedRoutes = async (): Promise<void> => {
+    while (!routeFailed && nextRoute < DEMO_ROUTES.length) {
+      try {
+        await seedRoute(DEMO_ROUTES[nextRoute++]);
+      } catch (error) {
+        routeFailed = true; // the other workers finish their current route, then stop
+        throw error;
+      }
+    }
+  };
+  const seedRoute = async (route: (typeof DEMO_ROUTES)[number]): Promise<void> => {
     const actor = airlineActors[route.airline];
+    const airlineId = new Types.ObjectId(actor.airlineId);
     const code = DEMO_AIRLINES[route.airline].code;
+    const [fromAirport, toAirport] = await Promise.all([
+      referenceData.findAirportById(route.from),
+      referenceData.findAirportById(route.to),
+    ]);
     const legs = [
-      { number: route.number, from: route.from, to: route.to, time: route.outboundTime },
-      { number: route.number + 1, from: route.to, to: route.from, time: route.returnTime },
+      { number: route.number, from: fromAirport!, to: toAirport!, time: route.outboundTime },
+      { number: route.number + 1, from: toAirport!, to: fromAirport!, time: route.returnTime },
     ];
-    for (let day = 1; day <= DEMO_FLIGHT_DAYS; day += DEMO_FLIGHT_EVERY_DAYS) {
-      const date = addDays(today, day);
+    const dates: string[] = [];
+    for (let day = 1; day <= DEMO_FLIGHT_DAYS; day += route.everyDays ?? DEMO_FLIGHT_EVERY_DAYS) {
+      dates.push(addDays(today, day));
+    }
+    const flightNumbers = legs.map((leg) => `${code}${leg.number}`);
+    const existingFlights = await flightModel
+      .find({ airlineId, flightNumber: { $in: flightNumbers }, departureLocalDate: { $in: dates } })
+      .select('_id flightNumber departureLocalDate')
+      .lean()
+      .exec();
+    const flightIds = new Map(existingFlights.map((flight) => [`${flight.flightNumber}|${flight.departureLocalDate}`, flight._id]));
+    const existingCabins = await cabinModel
+      .find({ flightId: { $in: existingFlights.map((flight) => flight._id) } })
+      .select('flightId cabinClass')
+      .lean()
+      .exec();
+    const cabinKeys = new Set(existingCabins.map((cabin) => `${cabin.flightId.toString()}|${cabin.cabinClass}`));
+
+    for (const date of dates) {
       for (const leg of legs) {
         const flightNumber = `${code}${leg.number}`;
-        let flight = await flightModel
-          .findOne({ airlineId: new Types.ObjectId(actor.airlineId), flightNumber, departureLocalDate: date })
-          .select('_id')
-          .lean()
-          .exec();
-        if (!flight) {
-          const [departure, arrival] = await Promise.all([
-            referenceData.findAirportById(leg.from),
-            referenceData.findAirportById(leg.to),
-          ]);
+        let flightId = flightIds.get(`${flightNumber}|${date}`);
+        if (!flightId) {
           const departureLocalTime = `${date}T${leg.time}`;
-          const departureUtc = localToUtc(departureLocalTime, departure!.time_zone);
-          if (!departureUtc) throw new DemoSeedConfigurationError(`${flightNumber}: ${departureLocalTime} does not exist in ${departure!.time_zone}.`);
+          const departureUtc = localToUtc(departureLocalTime, leg.from.time_zone);
+          if (!departureUtc) throw new DemoSeedConfigurationError(`${flightNumber}: ${departureLocalTime} does not exist in ${leg.from.time_zone}.`);
           const arrivalLocalTime = utcToLocal(
             new Date(departureUtc.getTime() + route.durationMinutes * 60_000),
-            arrival!.time_zone,
+            leg.to.time_zone,
           ).slice(0, 16);
-          await flights.create(actor, {
+          const created = await flights.create(actor, {
             flightNumber,
-            departureAirport: leg.from,
-            arrivalAirport: leg.to,
+            departureAirport: leg.from.iata_code,
+            arrivalAirport: leg.to.iata_code,
             departureLocalTime,
             arrivalLocalTime,
           }, now);
           summary.flights += 1;
-          flight = await flightModel
-            .findOne({ airlineId: new Types.ObjectId(actor.airlineId), flightNumber, departureLocalDate: date })
-            .select('_id')
-            .lean()
-            .exec();
+          flightId = new Types.ObjectId(created.id);
         }
         for (const cabin of route.cabins) {
-          const exists = await cabinModel.exists({ flightId: flight!._id, cabinClass: cabin.cabinClass });
-          if (exists) continue;
-          await cabins.create(actor, flight!._id.toString(), cabin);
+          if (cabinKeys.has(`${flightId.toString()}|${cabin.cabinClass}`)) continue;
+          await cabins.create(actor, flightId.toString(), cabin);
           summary.cabins += 1;
         }
       }
     }
+  };
+  // Wait for every worker before reporting a failure, so nothing still writes after the seed has stopped.
+  const outcomes = await Promise.allSettled(Array.from({ length: ROUTES_IN_PARALLEL }, () => seedRoutes()));
+  const failure = outcomes.find((outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected');
+  if (failure) throw failure.reason;
+
+  // Guest reviews. A review needs a completed stay, and the app cannot book dates in the past, so the seed writes
+  // each stay directly as a reservation that was paid (CONFIRMED, like after a payment) and ended in the past; it
+  // sends nothing and charges nothing. Everything after that goes through the app: reading the booking completes the
+  // stay (BookingLifecycle), and HotelReviewsService checks the review rules and updates the hotel's average rating.
+  const travellerIds: Types.ObjectId[] = [];
+  for (const [index, name] of DEMO_TRAVELLERS.entries()) {
+    travellerIds.push(await account(demoTravellerEmail(index), name, 'traveller'));
+  }
+  for (const demo of DEMO_REVIEWS) {
+    const hotelId = hotelIds[demo.hotel];
+    const userId = travellerIds[demo.traveller];
+    const paymentRef = `demo-seed-review:${hotelId.toString()}:${demo.traveller}`;
+    let bookingId = (await bookingModel.findOne({ userId, hotelId, paymentRef }).select('_id').lean().exec())?._id;
+    if (!bookingId) {
+      const room = await roomModel
+        .findOne({ hotelId })
+        .sort({ pricePerNightCents: 1, _id: 1 })
+        .select('_id name type maxOccupancy pricePerNightCents')
+        .lean()
+        .exec();
+      if (!room) throw new DemoSeedConfigurationError(`${DEMO_HOTELS[demo.hotel].name} has no rooms.`);
+      const checkOut = addDays(today, -demo.checkOutDaysAgo);
+      const totalCents = room.pricePerNightCents * demo.nights;
+      const created = await bookingModel.create({
+        userId,
+        hotelId,
+        checkIn: addDays(checkOut, -demo.nights),
+        checkOut,
+        rooms: [
+          {
+            roomId: room._id,
+            adults: 1,
+            children: 0,
+            name: room.name,
+            type: room.type,
+            maxOccupancy: room.maxOccupancy,
+            pricePerNightCents: room.pricePerNightCents,
+            totalCents,
+          },
+        ],
+        nights: demo.nights,
+        totalCents,
+        currency: PLATFORM_CURRENCY,
+        status: BookingStatus.CONFIRMED,
+        paymentRef,
+        bookingReference: `HTL-${randomBytes(8).toString('hex').toUpperCase()}`,
+      });
+      summary.reviewStays += 1;
+      bookingId = created._id;
+    }
+    if (await reviewModel.exists({ bookingId })) continue;
+    await hotelReviews.createForBooking(
+      bookingId.toString(),
+      { userId: userId.toString(), role: Role.USER },
+      { rating: demo.rating, comment: demo.comment },
+      now,
+    );
+    summary.reviews += 1;
   }
 
   return summary;
@@ -298,7 +421,7 @@ if (require.main === module) {
     if (!/^mongodb(\+srv)?:\/\//.test(uri)) throw new DemoSeedConfigurationError('MONGODB_URI is not set in backend/.env.');
     if (!process.argv.includes('--yes')) {
       process.stdout.write(
-        `This adds demo airlines, flights, hotels, rooms and moderator accounts to the database at ${databaseHost(uri)}.\n` +
+        `This adds demo airlines, flights, hotels, rooms, guest reviews and moderator and traveller accounts to the database at ${databaseHost(uri)}.\n` +
           'Nothing was written. Run it again with --yes to go ahead:  npm run seed:demo -- --yes\n',
       );
       return;
@@ -311,10 +434,12 @@ if (require.main === module) {
       process.stdout.write(
         `Demo seed done on ${databaseHost(uri)}.\n` +
           `Created: ${summary.airlines} airlines, ${summary.hotels} hotels, ${summary.rooms} rooms, ` +
-          `${summary.availabilityRanges} availability ranges, ${summary.flights} flights, ${summary.cabins} cabins.\n`,
+          `${summary.availabilityRanges} availability ranges, ${summary.flights} flights, ${summary.cabins} cabins, ` +
+          `${summary.reviewStays} past stays and ${summary.reviews} guest reviews.\n`,
       );
-      if (summary.moderatorsCreated.length > 0) {
-        process.stdout.write(`New moderator accounts (all share one password):\n  ${summary.moderatorsCreated.join('\n  ')}\n`);
+      const newAccounts = [...summary.moderatorsCreated, ...summary.travellersCreated];
+      if (newAccounts.length > 0) {
+        process.stdout.write(`New accounts (all share one password):\n  ${newAccounts.join('\n  ')}\n`);
         process.stdout.write(
           generated
             ? `Password (shown only now, keep it somewhere safe): ${password}\n`
@@ -323,6 +448,9 @@ if (require.main === module) {
       }
       if (summary.moderatorsExisting.length > 0) {
         process.stdout.write(`${summary.moderatorsExisting.length} moderator accounts already existed; their passwords were not changed.\n`);
+      }
+      if (summary.travellersExisting.length > 0) {
+        process.stdout.write(`${summary.travellersExisting.length} traveller accounts already existed; their passwords were not changed.\n`);
       }
     } finally {
       await app.close();

@@ -28,12 +28,21 @@ Create them once through the app or Swagger, in this order (details: README "Dem
 
 ### Demo data (`npm run seed:demo`)
 
-Adds 2 airlines with 60 days of flights (Cairo to and from every seeded airport, economy and business), and 2 hotels in every seeded city, each with 4 rooms bookable for the next 180 days. It also adds one moderator per airline and per hotel (`demo.airline1@example.com`, `demo.hotel1@example.com`, and so on). Every name ends in "(demo)" or contains "Demo".
+Adds, in the 8 seeded cities:
+
+- 8 airlines with 60 days of flights on 30 routes, so every city has 3 to 6 carriers. Cabins are economy plus, depending on the route, premium economy, business and first. The 7 Cairo routes of the first demo seed fly every 2 days, the newer routes every 3 days.
+- 6 hotels per city (48 in all, 2 to 5 stars): a backpackers lodge, an inn, a business hotel, serviced apartments, a palace and a resort. Their rooms (single rooms up to presidential suites) are bookable for the next 180 days.
+- 8 demo travellers (`demo.traveller1@example.com` to `demo.traveller8@example.com`) and 2 to 6 guest reviews per hotel. A review needs a completed stay, and the app cannot book dates in the past. So for each review the seed writes one paid stay that ended in the past directly into `hotelBookings`, with `paymentRef` `demo-seed-review:...`. The review itself then goes through the app's review service, which checks the completed-stay rule and updates the hotel's average rating. These past stays show in the travellers' bookings, in the hotel moderators' reservation lists and in the admin revenue figures.
+- One moderator per airline and per hotel (`demo.airline1@example.com`, `demo.hotel1@example.com`, and so on).
+
+Every name ends in "(demo)" or contains "Demo". The seed sends no emails. The first run on Atlas creates over a thousand flights through the app's own services, so it can take a while.
+
+Order matters: new airlines and hotels are only ever added at the END of the lists in `backend/src/demo-seed/demo-data.ts`. A moderator's email is numbered by position, so reordering would point an existing moderator at another provider.
 
 1. The reference data must be there first (`npm run seed`).
-2. Optional: set `DEMO_SEED_PASSWORD` in `.env` (at least 8 characters with a letter and a digit) to choose the moderators' password. Without it, the seed makes one up and prints it **once**.
+2. Optional: set `DEMO_SEED_PASSWORD` in `.env` (at least 8 characters with a letter and a digit) to choose the password of the accounts it creates (moderators and travellers). Without it, the seed makes one up and prints it **once**, with the list of the new accounts it applies to. Accounts from an earlier run keep their earlier password.
 3. `npm run seed:demo` only prints which database it would write to. `npm run seed:demo -- --yes` writes.
-4. Running it again is safe: what already exists is skipped, room availability is only extended, and existing moderator accounts are never changed.
+4. Running it again is safe: what already exists is skipped (flights, cabins, stays and reviews included), room availability is only extended, and existing moderator and traveller accounts are never changed.
 
 ## 4. Payments (Stripe test mode)
 
