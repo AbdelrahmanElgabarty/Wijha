@@ -34,7 +34,10 @@ describe('/blog (BLG-02, BLG-08, BLG-09)', () => {
     expect(serverApi).toHaveBeenCalledWith('/api/posts');
     expect(screen.getByRole('heading', { level: 1, name: 'Blog' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Three days in Cairo' })).toHaveAttribute('href', '/blog/p1');
-    expect(screen.getByText(/By Mona Adel/)).toHaveTextContent('20 Nov 2026');
+    // Row 35: the author's name links to their page; the line still reads "By Mona Adel · 20 Nov 2026".
+    const author = screen.getByRole('link', { name: 'Mona Adel' });
+    expect(author).toHaveAttribute('href', '/authors/u1');
+    expect(author.parentElement).toHaveTextContent('By Mona Adel · 20 Nov 2026');
     expect(screen.getByText('Koshary, the pyramids and more.')).toBeInTheDocument();
     const tags = within(screen.getByRole('list', { name: 'Tags' }));
     expect(tags.getByRole('link', { name: '#cairo' })).toHaveAttribute('href', '/blog/tag/cairo');
@@ -50,6 +53,13 @@ describe('/blog (BLG-02, BLG-08, BLG-09)', () => {
     expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveValue('cairo');
     expect(screen.getByText(/Showing posts/)).toHaveTextContent('Showing posts matching “koshary” tagged #cairo.');
     expect(screen.getByRole('link', { name: 'Clear search' })).toHaveAttribute('href', '/blog');
+  });
+
+  it('row 34: a tag typed as "#Cairo" filters by the tag cairo', async () => {
+    serverApi.mockResolvedValue(page([post]));
+    await renderPage({ tag: ' #Cairo ' });
+    expect(serverApi).toHaveBeenCalledWith('/api/posts?tag=cairo');
+    expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveValue('cairo');
   });
 
   it('ignores a page number that is not a whole number from 1 up', async () => {

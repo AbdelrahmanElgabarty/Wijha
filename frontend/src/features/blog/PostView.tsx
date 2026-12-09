@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { tagHref, type PostDetail } from '@/api/blog';
+import { authorHref, tagHref, type PostDetail } from '@/api/blog';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { formatInZone } from '@/lib/formatInZone';
@@ -26,7 +26,8 @@ export function PostView({ post }: { post: PostDetail }) {
       <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Blog', href: '/blog' }, { label: post.title }]} />
       <PageHeader title={post.title} />
       <p className={styles.meta}>
-        By {post.author.name} · <time dateTime={date}>{day(date)}</time>
+        {/* Row 35 (BLG-12): the author's name opens their page. */}
+        By <Link href={authorHref(post.author.id)}>{post.author.name}</Link> · <time dateTime={date}>{day(date)}</time>
       </p>
       {post.tags.length > 0 ? (
         <ul className={styles.tags} aria-label="Tags">

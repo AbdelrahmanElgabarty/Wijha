@@ -45,7 +45,10 @@ describe('/blog/[slug] (BLG-02)', () => {
     fetchMock.mockResolvedValue(json(post));
     render(await PostPage(params()));
     expect(screen.getByRole('heading', { level: 1, name: 'Three days in Cairo' })).toBeInTheDocument();
-    expect(screen.getByText(/By Mona Adel/)).toHaveTextContent('20 Nov 2026');
+    // Row 35: the author's name links to their page; the line still reads "By Mona Adel · 20 Nov 2026".
+    const author = screen.getByRole('link', { name: 'Mona Adel' });
+    expect(author).toHaveAttribute('href', '/authors/u1');
+    expect(author.parentElement).toHaveTextContent('By Mona Adel · 20 Nov 2026');
     // Paragraphs split on blank lines; HTML in the text is shown as text, never rendered.
     expect(screen.getByText(/We started at the pyramids/)).toBeInTheDocument();
     expect(screen.getByText('Day two: <b>the Nile</b>.')).toBeInTheDocument();
@@ -65,6 +68,8 @@ describe('/blog/[slug] (BLG-02)', () => {
     fetchMock.mockResolvedValue(json({ ...post, itinerary }));
     const { unmount } = render(await PostPage(params()));
     expect(screen.getByRole('heading', { name: 'Nile week' })).toBeInTheDocument();
+    // #325 follow-up: the card opens the public itinerary.
+    expect(screen.getByRole('link', { name: 'Nile week' })).toHaveAttribute('href', '/explore/i1');
     expect(screen.getByText(/from 01 Mar 2027 · 5 days/)).toBeInTheDocument();
     unmount();
     fetchMock.mockResolvedValue(json(post));

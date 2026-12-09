@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { postHref, tagHref, type PostListRow } from '@/api/blog';
+import { authorHref, postHref, tagHref, type PostListRow } from '@/api/blog';
 import { formatInZone } from '@/lib/formatInZone';
 import styles from './blog.module.css';
 
@@ -13,7 +13,7 @@ function PostCard({ post }: { post: PostListRow }) {
         <Link href={postHref(post.id)}>{post.title}</Link>
       </h2>
       <p className={styles.meta}>
-        By {post.author.name} · <time dateTime={post.publishedAt}>{formatInZone(post.publishedAt, 'UTC', { dateOnly: true })}</time>
+        By <Link href={authorHref(post.author.id)}>{post.author.name}</Link> · <time dateTime={post.publishedAt}>{formatInZone(post.publishedAt, 'UTC', { dateOnly: true })}</time>
       </p>
       {post.excerpt ? <p className={styles.excerpt}>{post.excerpt}</p> : null}
       {post.tags.length > 0 ? (

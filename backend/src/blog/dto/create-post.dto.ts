@@ -7,11 +7,19 @@ import { POST_BODY_MAX_LENGTH, POST_TITLE_MAX_LENGTH } from '../blog.constants';
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 // Trim, lower-case, drop blanks and duplicates ("Beach", " beach ") before validation.
+/**
+ * How a tag is stored and matched: trimmed, lower-case, without a leading "#". Tags are shown as "#cairo", so a typed
+ * "#Cairo" must be the tag "cairo" (live-test plan row 34). Used for saving tags and for every tag filter.
+ */
+export function normalizeTag(value: string): string {
+  return value.trim().replace(/^#+/, '').trim().toLowerCase();
+}
+
 const cleanTags = ({ value }: { value: unknown }) => {
   if (!Array.isArray(value)) return value;
   const seen = new Set<unknown>();
   return value
-    .map((v) => (typeof v === 'string' ? v.trim().toLowerCase() : v))
+    .map((v) => (typeof v === 'string' ? normalizeTag(v) : v))
     .filter((v) => {
       if (v === '') return false;
       if (seen.has(v)) return false;
@@ -42,7 +50,7 @@ export class CreatePostDto {
   @ApiPropertyOptional({
     type: [String],
     maxItems: POST_MAX_TAGS,
-    description: `Trimmed, lower-cased and de-duplicated. Max ${POST_MAX_TAGS} tags of ${TAG_MAX_LENGTH} characters.`,
+    description: `Trimmed, lower-cased, without a leading #, and de-duplicated. Max ${POST_MAX_TAGS} tags of ${TAG_MAX_LENGTH} characters.`,
     example: ['cairo', 'budget'],
   })
   @IsOptional()

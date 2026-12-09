@@ -76,6 +76,8 @@ export function deleteComment(commentId: string): Promise<void> {
 export const postHref = (id: string) => `/blog/${encodeURIComponent(id)}`;
 export const tagHref = (tag: string) => `/blog/tag/${encodeURIComponent(tag)}`;
 export const editPostHref = (id: string) => `/blog/${encodeURIComponent(id)}/edit`;
+/** BLG-12: an author's public page. */
+export const authorHref = (id: string) => `/authors/${encodeURIComponent(id)}`;
 
 // BLG-01, BLG-03, BLG-04, BLG-10: writing and managing my own posts.
 

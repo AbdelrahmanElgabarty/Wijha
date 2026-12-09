@@ -86,6 +86,13 @@ describe('BLG-08 tags on posts and tag listing (e2e)', () => {
       expect(res.body.tags).toEqual(['nile', 'food']);
     });
 
+    it('row 34: a leading "#" is not stored (tags are shown as "#cairo"); a tag that is only "#" is dropped', async () => {
+      const post = await createPost(authorCookie, { tags: ['#Cairo', '##food', 'cairo', '#'] });
+      expect(post.tags).toEqual(['cairo', 'food']);
+      const res = await patch(post.id, authorCookie, { tags: [' # Nile'] }).expect(200);
+      expect(res.body.tags).toEqual(['nile']);
+    });
+
     it('the author can add up to 5 tags of up to 30 characters, and clear them', async () => {
       const post = await createPost(authorCookie);
       const five = ['one', 'two', 'three', 'four', 't'.repeat(30)];
@@ -149,6 +156,14 @@ describe('BLG-08 tags on posts and tag listing (e2e)', () => {
       expect(ids).not.toContain(draftBeach);
       expect(ids).not.toContain(hiddenBeach);
       expect(ids).not.toContain(publishedCity);
+    });
+
+    it('row 34: "#beach" finds the posts tagged beach, on the tag page and in the list filter', async () => {
+      expect((await byTag('#Beach').expect(200)).body.total).toBe(2);
+      const list = await http().get('/api/posts').query({ tag: '#beach' }).expect(200);
+      expect(list.body.items.map((p: { id: string }) => p.id).sort()).toEqual([publishedBeach, secondBeach].sort());
+      // Only "#" is no tag at all.
+      await http().get('/api/posts').query({ tag: '#' }).expect(400);
     });
 
     it('is case-insensitive, trims the tag, and works for a tag with a space', async () => {
