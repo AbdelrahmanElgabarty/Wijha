@@ -57,6 +57,7 @@
 .description,
 .address,
 .reviewComment,
+.reviewHeading strong,
 .reviewReply p {
   overflow-wrap: anywhere;
 }
@@ -295,6 +296,10 @@
   min-width: 0;
   padding-block-end: var(--space-3);
   border-block-end: var(--border-width) solid var(--border);
+}
+
+.review > button {
+  justify-self: start;
 }
 
 .review:last-child {

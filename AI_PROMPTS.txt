@@ -6777,3 +6777,13 @@ Row 16: reopening checkout after a payment started must not leave the traveller 
 How the output was used:
 Row 16: #286 already handed back a waiting PaymentIntent; this adds the missing case where Stripe cancelled the intent but its webhook never arrived (the record is marked CANCELLED and a new intent starts), and the checkout page now explains a payment the bank is already processing with a link to the booking status instead of the old dead-end hint. Row 17: new POST /api/bookings/:type/:id/release-hold (owner only, PENDING_PAYMENT only) cancels a waiting PaymentIntent at Stripe first, refuses with 409 if Stripe is already processing or has taken the card, then moves the booking to EXPIRED through BookingLifecycle so the seats or room are freed in the same write. Checkout shows a Cancel booking button with a confirmation dialog and a "Booking cancelled, nothing was charged" screen. The flight and hotel booking detail pages now word an EXPIRED booking so it is true for both a run-out hold and a Cancel at checkout ("Not paid, no longer held ... nothing was charged"). OpenAPI snapshot and generated types updated.
 Verification: backend unit tests (release with and without a payment, Stripe succeeded, record processing, stranger 404, second release 409, cancelled-intent resume), e2e on a real in-memory MongoDB (seats freed, intent cancelled, booking EXPIRED, paying afterwards refused; Stripe succeeded keeps the seats; 404 and 400), frontend Checkout tests (confirm, keep, processing 409, new in-progress message) and EXPIRED wording tests on both detail pages. Full backend unit and e2e and frontend suites run on D:. Not checked in a browser or against real Stripe test mode.
+================================================
+Date: 2026-12-09
+Student: Mohamed Walid
+Tool: OpenAI Codex
+Related Requirement: GEN-10 / SCRUM-158
+Prompt:
+Complete direct administrator deletion of hotel reviews, reuse #319 and #344, and verify the existing moderation and reporting flows.
+How the output was used:
+The shared admin delete control now handles REVIEW, confirms rating and count changes, and cancels pending requests when the session changes. HotelReviews refreshes server summaries, review pages, hotel details and hotel search caches after deletion.
+Verification: 71 focused and 1,714 full frontend tests passed, plus lint, typecheck and build. All 47 backend report and moderation tests passed. Chromium with a disposable local MongoDB replica set verified direct deletion, rating/count, audit actor, all report actions and keyboard confirmation at 320–1280 px in both themes. The report queue still lacks content previews. Review and itinerary reporting buttons remain open under GEN-09.

@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import type { BodyOf, QueryOf, ResponseOf } from './types';
+import type { BodyOf, paths, QueryOf, ResponseOf } from './types';
 
 export const adminAccountsPath = '/api/admin/accounts';
 export type Account = ResponseOf<typeof adminAccountsPath>['items'][number];
@@ -61,8 +61,8 @@ export function reactivateProvider(type: ProviderType, id: string): Promise<Resp
 }
 
 /** GEN-10 (row 30): content an admin can delete directly, without a report. */
-export type AdminContentType = 'POST' | 'COMMENT' | 'ITINERARY';
+export type AdminContentType = paths['/api/admin/content/{type}/{id}']['delete']['parameters']['path']['type'];
 
-export function deleteContent(type: AdminContentType, id: string): Promise<void> {
-  return api<void>(`/api/admin/content/${type}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export function deleteContent(type: AdminContentType, id: string, signal?: AbortSignal): Promise<void> {
+  return api<void>(`/api/admin/content/${type}/${encodeURIComponent(id)}`, { method: 'DELETE', signal });
 }
