@@ -2362,6 +2362,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bookings/{type}/{id}/release-hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an unpaid booking from checkout and free its seats or room now (row 17)
+         * @description For a booking still waiting for payment. A payment that is still waiting for the card is cancelled at Stripe first, so it can never be charged afterwards. The booking becomes EXPIRED and its seats or room are released at once instead of when the hold runs out. Nothing is charged. A paid booking is cancelled through its own cancel route.
+         */
+        post: operations["BookingPoliciesController_releaseHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6135,6 +6155,21 @@ export interface components {
              * @example 6730a1f2c3d4e5f607182951
              */
             flightId: string;
+        };
+        ReleaseHoldResponseDto: {
+            /**
+             * @example FLIGHT
+             * @enum {string}
+             */
+            bookingType: "FLIGHT" | "HOTEL";
+            /** @example 674a1b2c3d4e5f6a7b8c9d01 */
+            bookingId: string;
+            /**
+             * @description Always EXPIRED: the hold was released and the seats or room are free again. Nothing was charged.
+             * @example EXPIRED
+             * @enum {string}
+             */
+            status: "EXPIRED";
         };
     };
     responses: never;
@@ -15685,6 +15720,73 @@ export interface operations {
             };
             /** @description No such saved flight on this itinerary of mine (someone else’s, unknown, already removed, or a saved hotel) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    BookingPoliciesController_releaseHold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseHoldResponseDto"];
+                };
+            };
+            /** @description :type must be FLIGHT or HOTEL */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Only travelers (role USER) can release their own hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The booking is unknown or belongs to another traveler */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The booking is not waiting for payment any more, or Stripe is already processing its payment */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

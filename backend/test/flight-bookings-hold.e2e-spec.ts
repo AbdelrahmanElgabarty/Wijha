@@ -783,6 +783,59 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
     });
   });
 
+  describe('POST /api/bookings/flight/:id/release-hold (row 17: Cancel on checkout)', () => {
+    const release = (id: string, cookie = traveler) => http().post(`/api/bookings/flight/${id}/release-hold`).set('Cookie', cookie);
+    const startPayment = async (id: string) => {
+      await http().post(`/api/bookings/flight/${id}/accept-policies`).set('Cookie', traveler).expect(201);
+      return (await http().post('/api/payments').set('Cookie', traveler).send({ bookingType: 'FLIGHT', bookingId: id }).expect(201)).body as {
+        id: string;
+      };
+    };
+    const intentOf = async (paymentId: string) =>
+      (await connection.collection('payments').findOne({ _id: new Types.ObjectId(paymentId) }))!;
+
+    it('frees the seats at once, cancels the waiting PaymentIntent and leaves the booking EXPIRED', async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const id = await hold(flightId, { adults: 2 });
+      const payment = await startPayment(id);
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 2 });
+
+      const res = await release(id).expect(201);
+      expect(res.body).toEqual({ bookingType: 'FLIGHT', bookingId: id, status: 'EXPIRED' });
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 0 });
+      const row = await intentOf(payment.id);
+      expect(row.status).toBe('CANCELLED');
+      expect(stripeGateway.intents.get(row.stripePaymentIntentId as string)?.status).toBe('canceled');
+      expect((await bookingModel.findById(id).lean())?.status).toBe(BookingStatus.EXPIRED);
+
+      // Nothing more can happen to it: no second release, no payment.
+      await release(id).expect(409);
+      await http().post('/api/payments').set('Cookie', traveler).send({ bookingType: 'FLIGHT', bookingId: id }).expect(409);
+    });
+
+    it('keeps the hold (409) when Stripe has already taken the card', async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const id = await hold(flightId);
+      const payment = await startPayment(id);
+      stripeGateway.setStatus((await intentOf(payment.id)).stripePaymentIntentId as string, 'succeeded');
+
+      await release(id).expect(409);
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 1 });
+      expect((await bookingModel.findById(id).lean())?.status).toBe(BookingStatus.PENDING_PAYMENT);
+    });
+
+    it("answers 404 for another traveller's booking and 400 for a bad type, holding on to the seats", async () => {
+      const flightId = await createFlight();
+      await addCabin(flightId, 'ECONOMY', 10);
+      const id = await hold(flightId);
+      await release(id, otherTraveler).expect(404);
+      await http().post(`/api/bookings/train/${id}/release-hold`).set('Cookie', traveler).expect(400);
+      expect(await cabinOf(flightId)).toMatchObject({ heldSeats: 1 });
+    });
+  });
+
   describe('POST /api/flight-bookings (FLT-19)', () => {
     const passenger = (
       fullName: string,
