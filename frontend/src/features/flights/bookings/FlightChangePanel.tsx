@@ -99,7 +99,7 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
       <p className="field-hint">
         Move this booking to another {segment.flight.departureAirport} → {segment.flight.arrivalAirport} flight of the same
         airline, in {CABIN_LABELS[segment.cabinClass].toLowerCase()}, at the same fare of{' '}
-        {formatMoney(segment.farePerPassengerCents, booking.currency)} per passenger.
+        {formatMoney(segment.farePerPassengerCents, booking.currency)} per adult.
       </p>
       {!open ? (
         <button type="button" className="btn" onClick={() => setOpen(true)}>Change flight</button>

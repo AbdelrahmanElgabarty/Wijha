@@ -265,6 +265,32 @@ export const DEMO_FLIGHT_DAYS = 60;
 /** Rooms are bookable from today for this many days. */
 export const DEMO_AVAILABILITY_DAYS = 180;
 
+/**
+ * Rooms were first seeded with the room type in their name ("B1 Single Room"), which the pages print again after the
+ * type. They are named without it now; the seed renames an old-named room in place (new name -> the name it had),
+ * so a database seeded before keeps its rooms, availability and bookings instead of getting the new rooms beside them.
+ */
+export const DEMO_FORMER_ROOM_NAMES: Readonly<Record<string, string>> = {
+  '101': '101 Standard Double',
+  '102': '102 Standard Twin',
+  '201': '201 Family Room',
+  '301': '301 Suite',
+  B1: 'B1 Single Room',
+  B2: 'B2 Double Room',
+  B3: 'B3 Triple Room',
+  Executive: 'Executive Room',
+  'Superior (city view)': 'Superior King',
+  'Superior (garden view)': 'Superior Twin',
+  'Executive Lounge': 'Executive Suite',
+  S1: 'Studio',
+  'One-Bedroom': 'One-Bedroom Apartment',
+  'Two-Bedroom': 'Two-Bedroom Apartment',
+  'Deluxe (city view)': 'Deluxe King',
+  'Deluxe (garden view)': 'Deluxe Twin',
+  Junior: 'Junior Suite',
+  Presidential: 'Presidential Suite',
+};
+
 const standardRooms = (base: number): DemoRoom[] => [
   { name: '101', type: 'Double', beds: 1, maxOccupancy: 2, pricePerNightCents: base },
   { name: '102', type: 'Twin', beds: 2, maxOccupancy: 2, pricePerNightCents: base + 1_000 },

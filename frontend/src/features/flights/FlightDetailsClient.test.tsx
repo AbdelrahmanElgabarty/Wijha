@@ -107,7 +107,7 @@ describe('FlightDetailsClient (FLT-17)', () => {
       'href',
       '/flights/flight-1/book?cabinClass=ECONOMY&passengers=2',
     );
-    expect(screen.getByText('$900.00 for 2 passengers')).toBeInTheDocument();
+    expect(screen.getByText('$900.00 for 2 passengers at the adult fare')).toBeInTheDocument();
   });
 
   it('does not offer a sold-out cabin', () => {

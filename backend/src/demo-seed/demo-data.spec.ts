@@ -10,6 +10,7 @@ import { UpdateHotelPoliciesDto } from '../hotels/dto/update-hotel-policies.dto'
 import { HOTEL_REVIEW_MAX_LENGTH } from '../hotels/hotels.constants';
 import {
   DEMO_AIRLINES,
+  DEMO_FORMER_ROOM_NAMES,
   DEMO_HOTELS,
   DEMO_REVIEWS,
   DEMO_ROUTES,
@@ -121,6 +122,18 @@ describe('demo room names', () => {
         expect([hotel.name, room.name, words.includes(room.type.toLowerCase())]).toEqual([hotel.name, room.name, false]);
       }
     }
+  });
+});
+
+describe('former demo room names', () => {
+  const seeded = new Set(DEMO_HOTELS.flatMap((hotel) => hotel.rooms.map((room) => room.name)));
+
+  it('map every renamed room of the seed to the name it had, and nothing else', () => {
+    const renamed = Object.keys(DEMO_FORMER_ROOM_NAMES);
+    for (const name of renamed) expect([name, seeded.has(name)]).toEqual([name, true]);
+    // Every seeded name is either one the old seed already used (not renamed) or has a former name here.
+    expect(new Set(Object.values(DEMO_FORMER_ROOM_NAMES)).size).toBe(renamed.length);
+    for (const former of Object.values(DEMO_FORMER_ROOM_NAMES)) expect([former, seeded.has(former)]).toEqual([former, false]);
   });
 });
 

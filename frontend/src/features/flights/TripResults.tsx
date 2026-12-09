@@ -331,9 +331,9 @@ function SelectionRow({
         {formatInZone(flight.arrivalAt, flight.arrivalTimeZone, { showZone: true })}
       </p>
       <p className="flight-selection-fare">
-        <strong>{formatMoney(cabin.priceCents, flight.currency)}</strong> per passenger ·{' '}
+        <strong>{formatMoney(cabin.priceCents, flight.currency)}</strong> per adult ·{' '}
         {formatMoney(cabin.priceCents * passengers, flight.currency)} for {passengers}{' '}
-        {passengers === 1 ? 'passenger' : 'passengers'}
+        {passengers === 1 ? 'passenger' : 'passengers'} at the adult fare
       </p>
     </div>
   );
