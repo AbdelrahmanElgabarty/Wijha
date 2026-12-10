@@ -4,13 +4,22 @@ import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { swrDefaults } from '@/api/useApi';
+import { ConfirmProvider } from '@/components/ConfirmProvider';
+import { ToastProvider } from '@/components/ToastProvider';
 import type { HotelDetails } from '@/api/hotels';
 import { HotelDetailsClient } from './HotelDetailsClient';
 
-const mocks = vi.hoisted(() => ({ push: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  auth: {
+    user: null as { id: string; role: string; status: string; mustChangePassword?: boolean } | null,
+    loading: false,
+    sessionSignal: new AbortController().signal,
+  },
+}));
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
-vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null }) }));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => mocks.auth }));
 vi.mock('next/image', () => ({
   default: (props: { alt: string }) => <span role="img" aria-label={props.alt} />,
 }));
@@ -73,7 +82,7 @@ const room = {
 
 type Handler = (url: string, init?: RequestInit) => Response | Promise<Response> | undefined;
 
-let handlers: { reviews?: Handler; rooms?: Handler; booking?: Handler; partly?: Handler } = {};
+let handlers: { reviews?: Handler; rooms?: Handler; booking?: Handler; partly?: Handler; deleteReview?: Handler } = {};
 
 const partlyFreeRoom = {
   roomId: 'room-9',
@@ -88,6 +97,10 @@ const partlyFreeRoom = {
 
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
   const path = String(input);
+  if (path.startsWith('/api/admin/content/REVIEW/') && init?.method === 'DELETE') {
+    const handled = handlers.deleteReview?.(path, init);
+    if (handled) return handled;
+  }
   if (path.startsWith('/api/hotels/hotel-1/reviews')) {
     const handled = handlers.reviews?.(path, init);
     if (handled) return handled;
@@ -126,7 +139,11 @@ function deferred<T>() {
 }
 
 function wrapper({ children }: PropsWithChildren) {
-  return <SWRConfig value={{ ...swrDefaults, provider: () => new Map(), dedupingInterval: 0 }}>{children}</SWRConfig>;
+  return (
+    <SWRConfig value={{ ...swrDefaults, provider: () => new Map(), dedupingInterval: 0 }}>
+      <ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider>
+    </SWRConfig>
+  );
 }
 
 function renderHotel() {
@@ -138,6 +155,8 @@ function renderHotel() {
 
 beforeEach(() => {
   mocks.push.mockReset();
+  mocks.auth.user = null;
+  mocks.auth.loading = false;
   fetchMock.mockClear();
   handlers = {};
   vi.stubGlobal('fetch', fetchMock);
@@ -304,4 +323,106 @@ describe('HotelDetailsClient (HTL-02 / HTL-15 / HTL-24)', () => {
     expect(calls).toBe(2);
   });
 
+});
+
+describe('administrator review deletion on hotel details', () => {
+  const admin = { id: 'admin-1', role: 'ADMIN', status: 'ACTIVE' };
+  const remaining = { ...reviewResponse.reviews.items[0]!, id: 'remaining-review', comment: 'Still here.', rating: 2 };
+  const responseFor = (items: typeof reviewResponse.reviews.items, total: number, averageRating: number | null, page = 1) =>
+    Response.json({ averageRating, reviewCount: total, reviews: { items, total, page, limit: 10, totalPages: Math.ceil(total / 10) } });
+
+  beforeEach(() => { mocks.auth.user = admin; });
+
+  async function confirmReview() {
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete review (admin)' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete this review as admin?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete review' }));
+  }
+
+  it.each([
+    ['guest', null, false],
+    ['traveller', { ...admin, role: 'USER' }, false],
+    ['airline moderator', { ...admin, role: 'AIRLINE_MODERATOR' }, false],
+    ['hotel moderator', { ...admin, role: 'HOTEL_MODERATOR' }, false],
+    ['suspended admin', { ...admin, status: 'SUSPENDED' }, false],
+    ['deactivated admin', { ...admin, status: 'DEACTIVATED' }, false],
+    ['admin changing password', { ...admin, mustChangePassword: true }, false],
+    ['loading admin session', admin, true],
+  ] as const)('keeps the control hidden for a %s', async (_label, user, loading) => {
+    mocks.auth.user = user;
+    mocks.auth.loading = loading;
+    renderHotel();
+    expect(await screen.findByText('A lovely stay.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete review (admin)' })).not.toBeInTheDocument();
+  });
+
+  it('sends a cookie-authenticated DELETE to the encoded review ID and renders the refreshed server summary', async () => {
+    const review = { ...reviewResponse.reviews.items[0]!, id: 'review / id' };
+    let deleted = false;
+    handlers.reviews = () => deleted ? responseFor([remaining], 1, 2) : responseFor([review], 2, 3.5);
+    handlers.deleteReview = () => { deleted = true; return new Response(null, { status: 204 }); };
+    renderHotel();
+    await confirmReview();
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/content/REVIEW/review%20%2F%20id', expect.objectContaining({
+      method: 'DELETE', credentials: 'include', body: undefined,
+    }));
+    expect(await screen.findByText('Still here.')).toBeInTheDocument();
+    expect(screen.getByText('2.0 out of 5 · 1 review')).toBeInTheDocument();
+    expect(screen.queryByText('A lovely stay.')).not.toBeInTheDocument();
+    expect(screen.getByText('The review was deleted.')).toBeInTheDocument();
+  });
+
+  it('moves back to the last valid page after deleting the only review on page two', async () => {
+    let deleted = false;
+    handlers.reviews = (url) => url.includes('page=2')
+      ? deleted ? responseFor([], 10, 2, 2) : responseFor(reviewResponse.reviews.items, 11, 2.3, 2)
+      : responseFor([remaining], deleted ? 10 : 11, deleted ? 2 : 2.3);
+    handlers.deleteReview = () => { deleted = true; return new Response(null, { status: 204 }); };
+    renderHotel();
+    expect(await screen.findByText('Still here.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(await screen.findByText('A lovely stay.')).toBeInTheDocument();
+    await confirmReview();
+    expect(await screen.findByText('Still here.')).toBeInTheDocument();
+    expect(screen.getByText('2.0 out of 5 · 10 reviews')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
+  });
+
+  it('shows the no-ratings and no-reviews states after the final deletion', async () => {
+    let deleted = false;
+    handlers.reviews = () => deleted ? responseFor([], 0, null) : Response.json(reviewResponse);
+    handlers.deleteReview = () => { deleted = true; return new Response(null, { status: 204 }); };
+    renderHotel();
+    await confirmReview();
+    expect(await screen.findByText('No reviews yet')).toBeInTheDocument();
+    expect(screen.getByText('No guest ratings yet · 0 reviews')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete review (admin)' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the review visible after a forbidden deletion', async () => {
+    handlers.deleteReview = () => new Response(null, { status: 403 });
+    renderHotel();
+    await confirmReview();
+    expect(await screen.findByText(/don’t have permission/)).toBeInTheDocument();
+    expect(screen.getByText('A lovely stay.')).toBeInTheDocument();
+    expect(screen.queryByText('The review was deleted.')).not.toBeInTheDocument();
+  });
+
+  it('reports deletion success separately from a failed refresh and retries the read', async () => {
+    let deleted = false;
+    let reviewsAvailable = false;
+    handlers.reviews = () => !deleted ? Response.json(reviewResponse)
+      : reviewsAvailable ? responseFor([], 0, null) : new Response(null, { status: 503 });
+    handlers.deleteReview = () => { deleted = true; return new Response(null, { status: 204 }); };
+    renderHotel();
+    await confirmReview();
+    expect(await screen.findByText('The review was deleted, but the page couldn’t refresh.')).toBeInTheDocument();
+    expect(screen.getByText('These reviews may be out of date')).toBeInTheDocument();
+    expect(screen.getByText('A lovely stay.')).toBeInTheDocument();
+    reviewsAvailable = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No reviews yet')).toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/admin/content/'))).toHaveLength(1);
+  });
 });

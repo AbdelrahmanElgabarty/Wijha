@@ -1,8 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { hotelReviewsKey, type HotelDetails, type HotelReviewsResponse } from '@/api/hotels';
+import { useSWRConfig } from 'swr';
+import {
+  getHotelReviews, hotelDetailsKey, hotelReviewsKey, type HotelDetails, type HotelReviewsResponse,
+} from '@/api/hotels';
 import { useApi } from '@/api/useApi';
+import { AdminDeleteButton } from '@/components/AdminDeleteButton';
 import { Alert } from '@/components/Alert';
 import { EmptyState } from '@/components/EmptyState';
 import { Pagination } from '@/components/Pagination';
@@ -16,9 +20,42 @@ const REVIEW_PAGE_SIZE = 10;
 
 export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: HotelDetails }) {
   const [page, setPage] = useState(1);
-  const request = useApi<HotelReviewsResponse>(hotelReviewsKey(hotelId, { page, limit: REVIEW_PAGE_SIZE }));
-  const { data, error, isLoading, mutate } = request;
-  const friendly = error ? toFriendlyError(error) : null;
+  const [refreshError, setRefreshError] = useState<unknown>(null);
+  const { mutate: mutateCache } = useSWRConfig();
+  const query = { page, limit: REVIEW_PAGE_SIZE };
+  const key = hotelReviewsKey(hotelId, query);
+  const { data, error, isLoading, mutate } = useApi<HotelReviewsResponse>(key);
+  const friendly = error || refreshError ? toFriendlyError(error ?? refreshError) : null;
+  const lastPage = Math.max(1, data?.reviews.totalPages ?? 1);
+  if (data && page > lastPage) setPage(lastPage);
+
+  async function refreshReviews() {
+    const reviewsPath = hotelReviewsKey(hotelId);
+    const detailsPath = hotelDetailsKey(hotelId);
+    const searchPath = '/api/hotels/search';
+    const matches = (cachedKey: unknown, path: string) => typeof cachedKey === 'string'
+      && (cachedKey === path || cachedKey.startsWith(`${path}?`));
+    // Reviews shift across pages. A rating change can also affect search filters and ordering.
+    const related = mutateCache(
+      (cachedKey) => (cachedKey !== key && matches(cachedKey, reviewsPath)) || matches(cachedKey, searchPath),
+      undefined, { revalidate: true },
+    );
+    try {
+      const latest = await mutateCache(key, getHotelReviews(hotelId, query), { revalidate: false });
+      if (latest) {
+        await mutateCache<HotelDetails>(
+          (cachedKey) => matches(cachedKey, detailsPath),
+          (cached) => cached && { ...cached, averageRating: latest.averageRating, reviewCount: latest.reviewCount },
+        );
+      }
+      setRefreshError(null);
+    } catch (failure) {
+      setRefreshError(failure);
+      throw failure;
+    } finally {
+      await related;
+    }
+  }
   // The review endpoint is the freshest summary; its null means "no ratings", so don't fall back then.
   const averageRating = data ? data.averageRating : hotel.averageRating;
   const reviewCount = data ? data.reviewCount : hotel.reviewCount;
@@ -59,7 +96,10 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
           variant="error"
           title="These reviews may be out of date"
           hint={friendly.hint}
-          onRetry={friendly.retryable ? () => void mutate() : undefined}
+          onRetry={friendly.retryable ? () => {
+            if (refreshError) void refreshReviews().catch(() => undefined);
+            else void mutate();
+          } : undefined}
         >
           {friendly.message}
         </Alert>
@@ -88,6 +128,14 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
                     <p>{review.reply}</p>
                   </div>
                 ) : null}
+                <AdminDeleteButton
+                  type="REVIEW"
+                  id={review.id}
+                  name={`${review.authorName} · ${review.rating} out of 5 stars`}
+                  small
+                  onDeleted={refreshReviews}
+                  onUncertain={refreshReviews}
+                />
               </li>
             ))}
           </ul>

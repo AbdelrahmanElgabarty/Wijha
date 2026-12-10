@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { deleteContent, type AdminContentType } from '@/api/admin';
 import { useAuth } from '@/components/AuthProvider';
 import { useConfirm } from '@/components/ConfirmProvider';
@@ -8,59 +8,103 @@ import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
 
-const NOUNS: Record<AdminContentType, string> = { POST: 'post', COMMENT: 'comment', ITINERARY: 'itinerary' };
+const NOUNS: Record<AdminContentType, string> = {
+  POST: 'post', COMMENT: 'comment', REVIEW: 'review', ITINERARY: 'itinerary',
+};
 
 const CONSEQUENCES: Record<AdminContentType, string> = {
   POST: 'The post is deleted for everyone, with its comments, likes and images.',
   COMMENT: 'The comment is removed from the post for everyone.',
+  REVIEW: 'The review will be permanently deleted. The hotel’s rating and review count will be recalculated.',
   ITINERARY: 'The itinerary is deleted for everyone, including its author.',
 };
 
-/**
- * GEN-10 (row 30): an admin deletes a post, comment or public itinerary directly, after a confirmation. Shown
- * only to admins; the backend checks the role on every call and audit-logs the delete. `onDeleted` runs after
- * the delete (or when it was already gone), for the page to refresh or move on.
- */
-export function AdminDeleteButton({ type, id, name, onDeleted, small = false }: {
+interface AdminDeleteButtonProps {
   type: AdminContentType;
   id: string;
   /** How the item is named in the dialog, for example the post title. */
   name?: string;
   onDeleted: () => Promise<void> | void;
+  /** Refresh without claiming success when the server may have processed the request. */
+  onUncertain?: () => Promise<void>;
   small?: boolean;
+}
+
+/** GEN-10: delete content directly after confirmation. The backend authorizes and audit-logs the request. */
+export function AdminDeleteButton(props: AdminDeleteButtonProps) {
+  const { user, loading, sessionSignal } = useAuth();
+  if (user?.role !== 'ADMIN') return null;
+  if (props.type === 'REVIEW' && (loading || user.status !== 'ACTIVE' || user.mustChangePassword)) return null;
+
+  return <DeleteControl key={`${user.id}:${props.type}:${props.id}`} {...props} sessionSignal={sessionSignal} />;
+}
+
+function DeleteControl({ type, id, name, onDeleted, onUncertain, small = false, sessionSignal }: AdminDeleteButtonProps & {
+  sessionSignal: AbortSignal;
 }) {
-  const { user } = useAuth();
   const confirm = useConfirm();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  if (user?.role !== 'ADMIN') return null;
+  const locked = useRef(false);
+  const lifetime = useRef<AbortController | null>(null);
   const noun = NOUNS[type];
 
+  useLayoutEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    return () => controller.abort();
+  }, []);
+
   async function remove() {
-    if (busy) return;
-    setBusy(true);
+    const control = lifetime.current;
+    if (locked.current || !control || control.signal.aborted) return;
+    const signal = type === 'REVIEW' ? AbortSignal.any([sessionSignal, control.signal]) : control.signal;
+    if (signal.aborted) return;
+    locked.current = true;
+    let alreadyDeleted = false;
+    let request: Promise<void> | undefined;
+
+    async function apply() {
+      if (signal.aborted) return;
+      setBusy(true);
+      try {
+        if (type === 'REVIEW') await deleteContent(type, id, signal);
+        else await deleteContent(type, id);
+      } catch (error) {
+        if (!(error instanceof ApiError && error.statusCode === 404)) throw error;
+        alreadyDeleted = true;
+      }
+    }
+
     try {
       const confirmed = await confirm({
         title: `Delete this ${noun} as admin?`,
         message: `${name ? `“${name}”: ` : ''}${CONSEQUENCES[type]} This cannot be undone and is recorded in the audit log.`,
         confirmLabel: `Delete ${noun}`,
         destructive: true,
-        onConfirm: async () => {
-          try {
-            await deleteContent(type, id);
-          } catch (error) {
-            // Already gone (someone else deleted it): the result the admin wanted.
-            if (!(error instanceof ApiError && error.statusCode === 404)) throw error;
-          }
-        },
+        onConfirm: () => (request ??= apply()),
       });
-      if (!confirmed) return;
-      toast.success(`The ${noun} was deleted.`);
-      await onDeleted();
+      if (!confirmed || signal.aborted) return;
+      toast.success(type === 'REVIEW' && alreadyDeleted ? 'The review was already gone.' : `The ${noun} was deleted.`);
+      try {
+        await onDeleted();
+      } catch {
+        toast.error(alreadyDeleted
+          ? `The ${noun} is gone, but the page couldn’t refresh.`
+          : `The ${noun} was deleted, but the page couldn’t refresh.`);
+      }
     } catch (error) {
-      toast.error(`We couldn’t delete the ${noun}. ${toFriendlyError(error).message}`);
+      if (signal.aborted) return;
+      const failure = toFriendlyError(error);
+      if (onUncertain && (!failure.status || failure.status >= 500)) {
+        toast.error(`${failure.message} We couldn’t confirm the deletion. Check the review list before trying again.`);
+        await onUncertain().catch(() => undefined);
+      } else {
+        toast.error(`We couldn’t delete the ${noun}. ${failure.message}`);
+      }
     } finally {
-      setBusy(false);
+      locked.current = false;
+      if (!control.signal.aborted) setBusy(false);
     }
   }
 

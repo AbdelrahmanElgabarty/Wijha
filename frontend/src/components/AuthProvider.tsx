@@ -25,6 +25,8 @@ interface Auth {
   user: AuthUser | null;
   /** True until the first GET /api/auth/me has answered. */
   loading: boolean;
+  /** Aborted when the current session starts changing, before its cookies can be replaced. */
+  sessionSignal: AbortSignal;
   /** Rejects with an ApiError (wrong password, locked account, validation) for the caller to show. */
   login: (email: string, password: string) => Promise<AuthUser>;
   /** Rejects if the server could not be reached; the user then stays signed in. */
@@ -44,6 +46,7 @@ const AuthContext = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState(() => new AbortController());
 
   useEffect(() => {
     let active = true;
@@ -62,21 +65,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const me = await api<AuthUser>('/auth/login', {
-      method: 'POST',
-      body: { email, password },
-      retryOn401: false, // here a 401 means "wrong email or password", not "session expired"
-      redirectOn401: false,
-    });
-    setUser(me);
-    return me;
-  }, []);
+    session.abort();
+    try {
+      const me = await api<AuthUser>('/auth/login', {
+        method: 'POST',
+        body: { email, password },
+        retryOn401: false, // here a 401 means "wrong email or password", not "session expired"
+        redirectOn401: false,
+      });
+      setUser(me);
+      return me;
+    } finally {
+      setSession(new AbortController());
+    }
+  }, [session]);
 
   const logout = useCallback(async () => {
-    await api('/auth/logout', { method: 'POST', retryOn401: false, redirectOn401: false });
-    setUser(null);
-    clearPendingAction();
-  }, []);
+    session.abort();
+    try {
+      await api('/auth/logout', { method: 'POST', retryOn401: false, redirectOn401: false });
+      setUser(null);
+      clearPendingAction();
+    } finally {
+      setSession(new AbortController());
+    }
+  }, [session]);
 
   const refresh = useCallback(async () => {
     try {
@@ -87,13 +100,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetSession = useCallback(() => {
+    session.abort();
     setUser(null);
     clearPendingAction();
-  }, []);
+    setSession(new AbortController());
+  }, [session]);
 
   const value = useMemo<Auth>(
-    () => ({ user, loading, login, logout, resetSession, refresh }),
-    [user, loading, login, logout, resetSession, refresh],
+    () => ({ user, loading, sessionSignal: session.signal, login, logout, resetSession, refresh }),
+    [user, loading, session, login, logout, resetSession, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

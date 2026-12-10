@@ -101,7 +101,7 @@ describe('AuthProvider / useAuth (ACC-10)', () => {
     apiMock.mockResolvedValueOnce(ziad);
     mount();
     await screen.findByText('hello Ziad');
-    expect(Object.keys(auth).sort()).toEqual(['loading', 'login', 'logout', 'refresh', 'resetSession', 'user']);
+    expect(Object.keys(auth).sort()).toEqual(['loading', 'login', 'logout', 'refresh', 'resetSession', 'sessionSignal', 'user']);
     expect(JSON.stringify(auth.user)).not.toMatch(/password|token/i);
   });
 
@@ -111,10 +111,16 @@ describe('AuthProvider / useAuth (ACC-10)', () => {
     await screen.findByText('hello Ziad');
     rememberPendingAction({ path: '/hotels/1', action: 'book-room' });
 
-    apiMock.mockResolvedValueOnce({ message: 'Logged out' });
+    const previousSession = auth.sessionSignal;
+    apiMock.mockImplementationOnce(async () => {
+      expect(previousSession.aborted).toBe(true);
+      return { message: 'Logged out' };
+    });
     await act(async () => {
       await auth.logout();
     });
+    expect(auth.sessionSignal).not.toBe(previousSession);
+    expect(auth.sessionSignal.aborted).toBe(false);
     expect(apiMock).toHaveBeenLastCalledWith('/auth/logout', { method: 'POST', retryOn401: false, redirectOn401: false });
     expect(screen.getByText('guest')).toBeInTheDocument();
     expect(readPendingAction()).toBeNull();
