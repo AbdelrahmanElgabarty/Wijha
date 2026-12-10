@@ -63,7 +63,8 @@ export class User {
   preferredCurrency: string;
 
   // m10: set when the user deleted their own account (ACC-12). The name became "Deleted user" and the email a placeholder,
-  // so their published posts can stay up without naming them and the address is free to register again. Accounts
+  // so their comments and reviews show without naming them and the address is free to register again. Their posts and
+  // public itineraries are hidden (ACC-12). Accounts
   // deactivated before this existed have no marker and keep their real name, so their content stays hidden.
   @Prop({ type: Date })
   anonymizedAt?: Date;

@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ProjectionType, Types } from 'mongoose';
-import { AccountStatus, paginate, PaginationDto, PostStatus, toPaginated, Visibility } from '../common';
+import { AccountStatus, paginate, PaginationDto, PostStatus, Visibility } from '../common';
 import { toPublicItineraryRow } from '../itineraries/dto/public-itinerary-row.dto';
 import { Itinerary } from '../itineraries/schemas/itinerary.schema';
 import { UsersService } from '../users/users.service';
@@ -30,8 +30,8 @@ export class AuthorsService {
     // A malformed id can never match a user: same 404 as an unknown one (no CastError reaches the client).
     if (!/^[0-9a-f]{24}$/i.test(id)) throw new NotFoundException('Author not found');
     const user = await this.users.findById(id);
-    // m10: an anonymised deleted account keeps its page, as "Deleted user" with its published posts only.
-    if (!user || (user.status === AccountStatus.DEACTIVATED && !user.anonymizedAt)) {
+    // ACC-12: a deactivated account (anonymised or not) has no public page: its posts and itineraries are hidden.
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
       throw new NotFoundException('Author not found');
     }
 
@@ -46,15 +46,14 @@ export class AuthorsService {
       projection: POST_LIST_ROW_PROJECTION as unknown as ProjectionType<Post>,
     });
 
-    // Same rules as the public itinerary search (ITN-20): PUBLIC, not hidden, and not while the account is deactivated.
-    // A SUSPENDED author's itineraries stay listed (ACC-16: content stays visible unless hidden through GEN-10).
-    const itinerariesPage =
-      user.status !== AccountStatus.DEACTIVATED
-        ? await paginate(this.itineraries, { authorId, visibility: Visibility.PUBLIC, isHidden: false }, query, {
-            map: toPublicItineraryRow,
-            sort: { updatedAt: -1, _id: -1 },
-          })
-        : toPaginated([], 0, query.page, query.limit);
+    // Same rules as the public itinerary search (ITN-20): PUBLIC and not hidden. A deactivated author already 404'd
+    // above (ACC-12); a SUSPENDED author's itineraries stay listed (ACC-16: visible unless hidden through GEN-10).
+    const itinerariesPage = await paginate(
+      this.itineraries,
+      { authorId, visibility: Visibility.PUBLIC, isHidden: false },
+      query,
+      { map: toPublicItineraryRow, sort: { updatedAt: -1, _id: -1 } },
+    );
 
     return {
       id,
