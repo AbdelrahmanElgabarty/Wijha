@@ -147,6 +147,21 @@
   min-width: 0;
 }
 
+/* HTL-11: hotels that don't fit the whole search, kept apart from the results above. */
+.partlyAvailable {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-start: var(--space-8);
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--border);
+  min-width: 0;
+}
+
+.partlyAvailableTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
 .hotelCard {
   display: grid;
   align-content: start;

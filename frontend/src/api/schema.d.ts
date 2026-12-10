@@ -711,6 +711,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/hotels/search/partly-available": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hotels that are partly available for a search (public) - an addition beyond HTL-11
+         * @description The same query as GET /hotels/search, but it lists only the hotels that search leaves out because they do not fit the whole request: first those with at least one but fewer than `rooms` rooms free for the whole stay (enoughRooms false, cheapestTotalCents = nights x the cheapest single free room), then (Q4) those with no room free for the whole stay but some free for part of it (partlyFree true, freeRanges, cheapestTotalCents null), each group in the chosen sort. The price filters use the single-room or partly free room price; the rating filter applies as usual. Never mixed into GET /hotels/search, so that list follows HTL-11 exactly. An addition beyond the workbook, agreed by the team; the web page shows it in its own "Partly available for your dates" section.
+         */
+        get: operations["HotelSearchController_findPartlyAvailable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/hotels/{id}/reviews": {
         parameters: {
             query?: never;
@@ -3109,7 +3129,7 @@ export interface components {
              */
             freeRooms: number;
             /**
-             * @description False when fewer rooms are free for the whole stay than the search asked for. The hotel is still listed (after all hotels that fit), so the page can say "only N rooms free"; cheapestTotalCents is then the cheapest single free room for the stay.
+             * @description Always true in GET /hotels/search (HTL-11). False only in GET /hotels/search/partly-available: fewer rooms are free for the whole stay than the search asked for, so the page can say "only N rooms free"; cheapestTotalCents is then the cheapest single free room for the stay.
              * @example true
              */
             enoughRooms: boolean;
@@ -3120,15 +3140,15 @@ export interface components {
              * @example 48000
              */
             cheapestTotalCents: number | null;
-            /** @example USD */
-            currency: string;
             /**
-             * @description Q4, only with includePartlyFree=true: no room is free for the whole stay, but some are free for part of it. Listed after every bookable hotel; freeRooms is 0, enoughRooms false, cheapestTotalCents null.
+             * @description Always false in GET /hotels/search (HTL-11). True only in GET /hotels/search/partly-available (Q4): no room is free for the whole stay, but some are free for part of it; freeRooms is 0, enoughRooms false, cheapestTotalCents null.
              * @example false
              */
             partlyFree: boolean;
             /** @description When partlyFree is true: the free [startDate, endDate) range of each partly free room inside the searched stay (one per room, exact duplicates listed once), in date order. Ranges of different rooms may overlap; they are not joined. Empty otherwise. */
             freeRanges: components["schemas"]["FreeDateRangeDto"][];
+            /** @example USD */
+            currency: string;
         };
         HotelSearchPageDto: {
             items: components["schemas"]["HotelSearchItemDto"][];
@@ -8776,8 +8796,6 @@ export interface operations {
                 sort?: "price" | "rating";
                 /** @description Sort direction. */
                 order?: "asc" | "desc";
-                /** @description Q4: also list hotels with no room free for the whole stay but at least one room free for part of it (partlyFree: true, with their free dates and no stay price). They come after every bookable hotel. Off by default, so other callers are unchanged. */
-                includePartlyFree?: boolean;
             };
             header?: never;
             path?: never;
@@ -8794,6 +8812,59 @@ export interface operations {
                 };
             };
             /** @description Invalid query: neither or both of cityId/countryCode, unknown city or country, impossible date, checkOut not after checkIn, checkIn in the past, guests or rooms below 1, minPrice above maxPrice, minRating outside 1-5, non-integer price or an unknown sort/order value (field-level details) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    HotelSearchController_findPartlyAvailable: {
+        parameters: {
+            query: {
+                page?: number;
+                limit?: number;
+                /** @description Seeded city id (city_id). Send this OR countryCode, not both. */
+                cityId?: string;
+                /** @description Seeded country code. Send this OR cityId, not both. */
+                countryCode?: string;
+                /** @description First night, YYYY-MM-DD. Today or later (UTC). */
+                checkIn: string;
+                /** @description Check-out day, YYYY-MM-DD, after checkIn. It is not a night of the stay. */
+                checkOut: string;
+                /** @description Total number of guests. */
+                guests: number;
+                /** @description Number of rooms. Defaults to 1. */
+                rooms?: number;
+                /** @description Inclusive minimum average review rating (a decimal such as 4.5 is allowed). Hotels with no rating are excluded when this is set. "rating" in sort refers to the same value. */
+                minRating?: number;
+                /** @description Inclusive minimum price per night in integer cents, taken from the cheapest qualifying room (or cheapest combination of rooms when rooms > 1). */
+                minPrice?: number;
+                /** @description Inclusive maximum price per night in integer cents, using the same cheapest qualifying price. */
+                maxPrice?: number;
+                /** @description Sort key. "price" uses the cheapest qualifying price per night (the same price minPrice/maxPrice filter); "rating" uses the average review rating, with unrated hotels always last. */
+                sort?: "price" | "rating";
+                /** @description Sort direction. */
+                order?: "asc" | "desc";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HotelSearchPageDto"];
+                };
+            };
+            /** @description Invalid query: the same rules as GET /hotels/search (field-level details) */
             400: {
                 headers: {
                     [name: string]: unknown;
