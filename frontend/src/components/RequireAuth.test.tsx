@@ -5,13 +5,20 @@ import { RequireAuth } from './RequireAuth';
 
 const replace = vi.fn();
 let pathname = '/trips';
-let auth: { user: { id: string; mustChangePassword?: boolean } | null; loading: boolean } = { user: null, loading: false };
+const forgetSignedOut = vi.fn();
+let auth: {
+  user: { id: string; mustChangePassword?: boolean } | null;
+  loading: boolean;
+  signedOutFrom?: string | null;
+  forgetSignedOut?: () => void;
+} = { user: null, loading: false };
 
 vi.mock('next/navigation', () => ({ usePathname: () => pathname, useRouter: () => ({ replace }) }));
 vi.mock('./AuthProvider', () => ({ useAuth: () => auth }));
 
 beforeEach(() => {
   replace.mockReset();
+  forgetSignedOut.mockReset();
   sessionStorage.clear();
   pathname = '/trips';
   auth = { user: null, loading: false };
@@ -51,6 +58,33 @@ describe('RequireAuth (ACC-10)', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/login?returnTo=%2Ftrips%3Fid%3D5'));
     expect(screen.queryByText('Secret page')).toBeNull();
     expect(screen.getByRole('status')).toHaveTextContent(/sign/i);
+  });
+
+  it('ACC-04: right after signing out on this page it neither sends it to login as returnTo nor remembers it', async () => {
+    auth = { user: null, loading: false, signedOutFrom: '/trips', forgetSignedOut };
+    const { unmount } = render(
+      <RequireAuth action="book-room">
+        <p>Secret page</p>
+      </RequireAuth>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(/signing you out/i);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(replace).not.toHaveBeenCalled();
+    expect(readPendingAction()).toBeNull();
+    expect(screen.queryByText('Secret page')).toBeNull();
+    // Leaving the page (the logout button navigates away) ends the exception.
+    unmount();
+    expect(forgetSignedOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('ACC-04: a guest on a DIFFERENT page after a sign-out is still sent to login with returnTo', async () => {
+    auth = { user: null, loading: false, signedOutFrom: '/admin/accounts', forgetSignedOut };
+    render(
+      <RequireAuth>
+        <p>Secret page</p>
+      </RequireAuth>,
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/login?returnTo=%2Ftrips%3Fid%3D5'));
   });
 
   it('works for a path without a query', async () => {

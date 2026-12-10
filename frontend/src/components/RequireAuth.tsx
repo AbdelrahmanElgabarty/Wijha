@@ -24,18 +24,25 @@ export interface RequireAuthProps {
  * for the person: the backend enforces access on every request regardless.
  */
 export function RequireAuth({ children, action, allowMustChange = false, resumeAfterLogin = true }: RequireAuthProps) {
-  const { user, loading } = useAuth();
+  const { user, loading, signedOutFrom, forgetSignedOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
   const guest = !loading && !user;
+  // ACC-04: this page was left by signing out; whoever navigates next decides where to go. Sending it to
+  // /login?returnTo=<this page> would bring the NEXT account (maybe another role) back here after login.
+  const justSignedOut = guest && signedOutFrom === pathname;
   // ACC-11: with a temporary password the only usable page is /change-password.
   const forced = !allowMustChange && !!user?.mustChangePassword;
   useEffect(() => {
     if (forced) router.replace(FORCED_PASSWORD_PATH);
   }, [forced, router]);
   useEffect(() => {
-    if (!guest) return;
+    if (!justSignedOut) return;
+    return () => forgetSignedOut(); // the page was left (or someone signed in): back to the normal rule
+  }, [justSignedOut, forgetSignedOut]);
+  useEffect(() => {
+    if (!guest || justSignedOut) return;
     if (!resumeAfterLogin) {
       router.replace('/login');
       return;
@@ -44,9 +51,15 @@ export function RequireAuth({ children, action, allowMustChange = false, resumeA
     const returnTo = `${pathname}${window.location.search}`;
     rememberPendingAction({ path: returnTo, action });
     router.replace(loginUrl(returnTo));
-  }, [guest, pathname, action, resumeAfterLogin, router]);
+  }, [guest, justSignedOut, pathname, action, resumeAfterLogin, router]);
 
   if (user && !forced) return <>{children}</>;
-  const label = forced ? 'Taking you to change your password' : guest ? 'Taking you to sign in' : 'Checking your session';
+  const label = forced
+    ? 'Taking you to change your password'
+    : justSignedOut
+      ? 'Signing you out'
+      : guest
+        ? 'Taking you to sign in'
+        : 'Checking your session';
   return <Spinner label={label} />;
 }

@@ -145,6 +145,43 @@ describe('LoginForm (ACC-10)', () => {
     expect(readPendingAction()).toEqual({ path: '/hotels/1', action: 'book-room' });
   });
 
+  it('ACC-04: a traveller is not sent to the admin page the previous account was on, and its action is forgotten', async () => {
+    // Admin on /admin/accounts signs out; that page put itself into returnTo; a traveller then signs in.
+    search = 'returnTo=%2Fadmin%2Faccounts';
+    rememberPendingAction({ path: '/admin/accounts', action: 'review' });
+    backend(() => Promise.resolve(ziad)); // role USER
+    const user = await setup();
+    await fillAndSubmit(user);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(replace).not.toHaveBeenCalledWith('/admin/accounts');
+    expect(readPendingAction()).toBeNull();
+  });
+
+  it('ACC-04: a hotel moderator is not sent to a traveller booking page, but to the hotel area', async () => {
+    search = 'returnTo=%2Fbookings%2Fflights%2Fb1';
+    backend(() => Promise.resolve({ ...ziad, role: 'HOTEL_MODERATOR' }));
+    const user = await setup();
+    await fillAndSubmit(user);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/hotel'));
+    expect(replace).not.toHaveBeenCalledWith('/bookings/flights/b1');
+  });
+
+  it('ACC-04: a traveller still goes back to their own booking', async () => {
+    search = 'returnTo=%2Fbookings%2Fflights%2Fb1';
+    backend(() => Promise.resolve(ziad));
+    const user = await setup();
+    await fillAndSubmit(user);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/bookings/flights/b1'));
+  });
+
+  it('ACC-04: a moderator still goes back to a public hotel page (/hotels is not the /hotel area)', async () => {
+    search = 'returnTo=%2Fhotels%2Fh1%3FcheckIn%3D2027-01-01';
+    backend(() => Promise.resolve({ ...ziad, role: 'AIRLINE_MODERATOR' }));
+    const user = await setup();
+    await fillAndSubmit(user);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/hotels/h1?checkIn=2027-01-01'));
+  });
+
   it('shows field-level errors from details[] under the right fields and no alert', async () => {
     backend(() =>
       Promise.reject(
