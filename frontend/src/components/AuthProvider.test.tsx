@@ -101,7 +101,7 @@ describe('AuthProvider / useAuth (ACC-10)', () => {
     apiMock.mockResolvedValueOnce(ziad);
     mount();
     await screen.findByText('hello Ziad');
-    expect(Object.keys(auth).sort()).toEqual(['loading', 'login', 'logout', 'refresh', 'resetSession', 'sessionSignal', 'user']);
+    expect(Object.keys(auth).sort()).toEqual(['forgetSignedOut', 'loading', 'login', 'logout', 'refresh', 'resetSession', 'sessionSignal', 'signedOutFrom', 'user']);
     expect(JSON.stringify(auth.user)).not.toMatch(/password|token/i);
   });
 
@@ -124,6 +124,10 @@ describe('AuthProvider / useAuth (ACC-10)', () => {
     expect(apiMock).toHaveBeenLastCalledWith('/auth/logout', { method: 'POST', retryOn401: false, redirectOn401: false });
     expect(screen.getByText('guest')).toBeInTheDocument();
     expect(readPendingAction()).toBeNull();
+    // ACC-04: the page signed out from is remembered (so it does not put itself into returnTo), until it is left.
+    expect(auth.signedOutFrom).toBe(window.location.pathname);
+    act(() => auth.forgetSignedOut());
+    expect(auth.signedOutFrom).toBeNull();
   });
 
   it('if logout fails the user stays signed in (so the screen does not lie) and the error is thrown', async () => {

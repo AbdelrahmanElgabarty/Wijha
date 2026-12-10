@@ -35,6 +35,13 @@ interface Auth {
   resetSession: () => void;
   /** Reload the user from GET /api/auth/me (for example after the email was verified). Never rejects. */
   refresh: () => Promise<void>;
+  /**
+   * The page (pathname) the user was on when they signed out, until they sign in again. RequireAuth does not send
+   * that page to /login?returnTo=..., so the next account is not brought back to it; the caller navigates away.
+   */
+  signedOutFrom: string | null;
+  /** Called by RequireAuth when the signed-out page is left: a later visit to it is a normal guest visit. */
+  forgetSignedOut: () => void;
 }
 
 const AuthContext = createContext<Auth | null>(null);
@@ -47,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(() => new AbortController());
+  const [signedOutFrom, setSignedOutFrom] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         retryOn401: false, // here a 401 means "wrong email or password", not "session expired"
         redirectOn401: false,
       });
+      setSignedOutFrom(null);
       setUser(me);
       return me;
     } finally {
@@ -84,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session.abort();
     try {
       await api('/auth/logout', { method: 'POST', retryOn401: false, redirectOn401: false });
+      setSignedOutFrom(window.location.pathname);
       setUser(null);
       clearPendingAction();
     } finally {
@@ -101,14 +111,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetSession = useCallback(() => {
     session.abort();
+    setSignedOutFrom(window.location.pathname);
     setUser(null);
     clearPendingAction();
     setSession(new AbortController());
   }, [session]);
 
+  const forgetSignedOut = useCallback(() => setSignedOutFrom(null), []);
+
   const value = useMemo<Auth>(
-    () => ({ user, loading, sessionSignal: session.signal, login, logout, resetSession, refresh }),
-    [user, loading, session, login, logout, resetSession, refresh],
+    () => ({ user, loading, sessionSignal: session.signal, login, logout, resetSession, refresh, signedOutFrom, forgetSignedOut }),
+    [user, loading, session, login, logout, resetSession, refresh, signedOutFrom, forgetSignedOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

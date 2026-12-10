@@ -7,6 +7,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '@/lib/api';
 import type { FriendlyError } from '@/lib/apiError';
 import { useFriendlyError } from '@/lib/useFriendlyError';
+import { canOpen } from '@/lib/access';
+import { clearPendingAction } from '@/lib/pendingAction';
 import { safeReturnTo } from '@/lib/returnTo';
 import { FORCED_PASSWORD_PATH, homePathFor } from '@/lib/roles';
 import { Alert } from './Alert';
@@ -69,9 +71,18 @@ export function LoginForm() {
 
   useEffect(() => {
     if (loading || !user) return;
-    // ACC-11: a temporary password must be replaced first. ACC-04: with no returnTo, go to the role's home.
-    if (user.mustChangePassword) router.replace(FORCED_PASSWORD_PATH);
-    else router.replace(returnTo === '/' ? homePathFor(user.role) : returnTo);
+    // ACC-11: a temporary password must be replaced first. ACC-04: go back to returnTo only if this account may
+    // open it (it can be a page another account was on); otherwise to the role's home, and forget the action.
+    if (user.mustChangePassword) {
+      router.replace(FORCED_PASSWORD_PATH);
+      return;
+    }
+    if (returnTo !== '/' && canOpen(user.role, returnTo)) {
+      router.replace(returnTo);
+      return;
+    }
+    if (returnTo !== '/') clearPendingAction();
+    router.replace(homePathFor(user.role));
   }, [loading, user, returnTo, router]);
 
   async function submit() {
