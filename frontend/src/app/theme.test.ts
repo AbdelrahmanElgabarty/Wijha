@@ -44,3 +44,20 @@ describe('theme tokens', () => {
     expect(outside.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g)).toBeNull();
   });
 });
+
+describe('button hover', () => {
+  // The global a:hover (colour --primary-hover) is more specific than .btn, so a link styled as a button would take
+  // that colour on hover; on .btn-primary that is the fill colour and the text disappears. Each hover rule says its own.
+  it.each([
+    ['.btn', 'inherit'],
+    ['.btn-primary', 'var(--on-primary)'],
+    ['.btn-danger', 'var(--on-danger)'],
+  ])('%s:hover keeps the text colour %s', (selector, colour) => {
+    const head = `\n${selector}:hover:not(:disabled) {`;
+    const start = css.replace(/\r\n/g, '\n').indexOf(head);
+    expect(start).toBeGreaterThan(-1);
+    const body = css.replace(/\r\n/g, '\n').slice(start + head.length).split('}')[0].replace(/\/\*[\s\S]*?\*\//g, '');
+    const declared = body.split(';').map((line) => line.trim()).filter((line) => line.startsWith('color:'));
+    expect(declared).toEqual([`color: ${colour}`]);
+  });
+});

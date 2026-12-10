@@ -276,6 +276,9 @@ video {
 }
 .btn:hover:not(:disabled) {
   background: var(--surface-2);
+  /* A link styled as a button keeps its text colour: the global a:hover is more specific than .btn and would
+     otherwise paint the text in the hover colour (on .btn-primary, the same colour as the fill). */
+  color: inherit;
 }
 .btn:focus-visible {
   outline: var(--focus-ring);
@@ -294,6 +297,7 @@ video {
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   border-color: var(--primary-hover);
+  color: var(--on-primary);
 }
 
 .btn-danger {
@@ -303,6 +307,7 @@ video {
 }
 .btn-danger:hover:not(:disabled) {
   background: var(--danger);
+  color: var(--on-danger);
   filter: brightness(0.92);
 }
 
