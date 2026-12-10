@@ -147,10 +147,15 @@ function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
  * backend as integer cents and are shown with `formatMoney`.
  */
 export function HotelResults({ filters }: HotelResultsProps) {
-  // Q4: the main search also lists hotels that are free for only part of the stay, after the bookable ones.
-  const list = usePaginated<HotelSearchItem>('/api/hotels/search', { ...filters, includePartlyFree: true });
+  // HTL-11: the main list holds only hotels that fit the whole search.
+  const list = usePaginated<HotelSearchItem>('/api/hotels/search', filters);
   const { data, items, error, isLoading, isValidating, page, setPage, revalidate } = list;
   const friendly = error ? toFriendlyError(error) : null;
+  // An addition beyond the workbook: the hotels the search leaves out (fewer rooms than asked, or free for part of the
+  // stay), from their own endpoint with their own pager, shown in a separate section. If it fails, the section is left out.
+  const partlyList = usePaginated<HotelSearchItem>('/api/hotels/search/partly-available', filters);
+  const partly = partlyList.items;
+  const partlySettled = partlyList.data !== undefined || partlyList.error !== undefined;
 
   if (friendly && !data) {
     return (
@@ -165,7 +170,8 @@ export function HotelResults({ filters }: HotelResultsProps) {
     );
   }
 
-  if (!data && isLoading) {
+  // With no full match, wait for the partly available list before choosing between it and the empty state.
+  if ((!data && isLoading) || (data && data.total === 0 && !partlySettled)) {
     return (
       <section className={styles.results} aria-busy="true" aria-label="Hotel results">
         <p className={styles.resultCount}>
@@ -182,7 +188,7 @@ export function HotelResults({ filters }: HotelResultsProps) {
     );
   }
 
-  if (data && data.total === 0) {
+  if (data && data.total === 0 && partlySettled && partly.length === 0) {
     return (
       <EmptyState
         icon="🏨"
@@ -194,7 +200,7 @@ export function HotelResults({ filters }: HotelResultsProps) {
 
   if (!data) return null;
 
-  const nights = items[0]?.nights ?? 0;
+  const nights = items[0]?.nights ?? partly[0]?.nights ?? 0;
   const rooms = filters.rooms ?? 1;
 
   return (
@@ -210,6 +216,11 @@ export function HotelResults({ filters }: HotelResultsProps) {
         </Alert>
       ) : null}
 
+      {data.total === 0 ? (
+        <p className={styles.resultCount} role="status">
+          <strong>No hotel</strong> has everything you asked for on these dates. Some are partly available, below.
+        </p>
+      ) : (
       <p className={styles.resultCount} role="status">
         <strong>
           {data.total} {plural(data.total, 'hotel')}
@@ -223,6 +234,7 @@ export function HotelResults({ filters }: HotelResultsProps) {
           </>
         ) : null}
       </p>
+      )}
 
       <div className={styles.resultsGrid}>
         {items.map((hotel) => (
@@ -244,6 +256,38 @@ export function HotelResults({ filters }: HotelResultsProps) {
           limit={data.limit}
           onPageChange={setPage}
         />
+      ) : null}
+
+      {partly.length > 0 ? (
+        <section className={styles.partlyAvailable} aria-labelledby="partly-available-title">
+          <h2 id="partly-available-title" className={styles.partlyAvailableTitle}>
+            Partly available for your dates
+          </h2>
+          <p className={styles.priceNote}>
+            These hotels don&apos;t fit your whole search: fewer rooms are free than you asked for, or rooms are free for only
+            part of your stay. They are not counted in the results above.
+          </p>
+          <div className={styles.resultsGrid}>
+            {partly.map((hotel) => (
+              <HotelCard
+                key={hotel.id}
+                hotel={hotel}
+                guests={filters.guests}
+                rooms={rooms}
+                stay={{ checkIn: filters.checkIn, checkOut: filters.checkOut }}
+              />
+            ))}
+          </div>
+          {partlyList.data && partlyList.data.totalPages > 1 ? (
+            <Pagination
+              page={partlyList.page}
+              totalPages={partlyList.data.totalPages}
+              total={partlyList.data.total}
+              limit={partlyList.data.limit}
+              onPageChange={partlyList.setPage}
+            />
+          ) : null}
+        </section>
       ) : null}
     </section>
   );

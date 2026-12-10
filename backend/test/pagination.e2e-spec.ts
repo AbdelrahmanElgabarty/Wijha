@@ -274,6 +274,13 @@ describe('pagination on every list endpoint (GEN-05, whole app)', () => {
       query: 'cityId=city-0&checkIn=2099-01-01&checkOut=2099-01-03&guests=1',
     },
     {
+      // HTL-11 addition: the separate "partly available" list, same query; its rows are proven in hotel-search.e2e-spec.ts
+      swagger: '/api/hotels/search/partly-available',
+      url: '/api/hotels/search/partly-available',
+      auth: 'none',
+      query: 'cityId=city-0&checkIn=2099-01-01&checkOut=2099-01-03&guests=1',
+    },
+    {
       swagger: '/api/hotels/{id}/rooms/available',
       url: `/api/hotels/${roomsHotelId.toHexString()}/rooms/available`,
       auth: 'none',

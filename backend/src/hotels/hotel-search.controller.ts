@@ -32,4 +32,21 @@ export class HotelSearchController {
   find(@Query() query: HotelSearchQueryDto): Promise<HotelSearchPageDto> {
     return this.search.search(query);
   }
+
+  @Get('search/partly-available')
+  @Public()
+  @ApiOperation({
+    summary: 'Hotels that are partly available for a search (public) - an addition beyond HTL-11',
+    description:
+      'The same query as GET /hotels/search, but it lists only the hotels that search leaves out because they do not fit the whole request: ' +
+      'first those with at least one but fewer than `rooms` rooms free for the whole stay (enoughRooms false, cheapestTotalCents = nights x the cheapest single free room), ' +
+      'then (Q4) those with no room free for the whole stay but some free for part of it (partlyFree true, freeRanges, cheapestTotalCents null), each group in the chosen sort. ' +
+      'The price filters use the single-room or partly free room price; the rating filter applies as usual. Never mixed into GET /hotels/search, so that list follows HTL-11 exactly. ' +
+      'An addition beyond the workbook, agreed by the team; the web page shows it in its own "Partly available for your dates" section.',
+  })
+  @ApiOkResponse({ type: HotelSearchPageDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Invalid query: the same rules as GET /hotels/search (field-level details)' })
+  findPartlyAvailable(@Query() query: HotelSearchQueryDto): Promise<HotelSearchPageDto> {
+    return this.search.searchPartlyAvailable(query);
+  }
 }

@@ -21,11 +21,20 @@ then id. A hotel is returned if it is ACTIVE and at least `rooms` rooms are free
 exactly `rooms` of them** sleeps `guests` people together. `cheapestTotalCents` = nights x the cheapest such choice (a
 "from" price). It is a feasibility check only: nothing is held or booked (HTL-16/18 re-check).
 
-**Fewer free rooms than asked (spec change, agreed 2026-12-08).** A hotel that has at least one room free for the whole
-stay, but fewer than `rooms`, is listed too, with `enoughRooms: false`. Its `cheapestTotalCents` is nights x its
-cheapest single free room, and the price filters use that single-room price. These hotels always come after every
-hotel with `enoughRooms: true`, whatever `sort` and `order` say. The page shows "only N rooms free". A hotel with
-enough free rooms that cannot sleep `guests` stays hidden, and a hotel with no free room is never listed.
+**The main list follows HTL-11 exactly.** `items`, `total` and the pages only ever hold hotels that fit the whole
+request. Nothing in them is short of rooms or free for only part of the stay.
+
+**"Partly available for your dates": `GET /api/hotels/search/partly-available` (an addition beyond the workbook,
+agreed by the team).** It takes the same query and gives the same envelope, with its own pages. It lists only the
+hotels that search leaves out:
+
+- hotels with at least one room free for the whole stay, but fewer than `rooms` (`enoughRooms: false`).
+  `cheapestTotalCents` is nights x the cheapest single free room, and the price filters use that single-room price.
+- then (Q4) hotels with no room free for the whole stay, but some free for part of it (`partlyFree: true`,
+  `freeRanges`, `cheapestTotalCents: null`).
+
+Each group is in the chosen sort. A hotel with enough free rooms that cannot sleep `guests` is in neither list. The
+web page shows this list under the results, in its own section with its own pager.
 
 ## Price and rating filters, sorting (HTL-12)
 
