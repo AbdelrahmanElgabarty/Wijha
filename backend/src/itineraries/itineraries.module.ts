@@ -68,7 +68,7 @@ import { TransportCostsService } from './transport-costs.service';
     ]),
     // Countries are validated through ReferenceDataService, never by reading the collection directly.
     ReferenceDataModule,
-    // ITN-20: public search shows an itinerary only while its author's account is ACTIVE (ACC-12).
+    // ITN-20: public search hides a deactivated author's itineraries (ACC-12) and keeps a suspended author's (ACC-16).
     UsersModule,
     // ITN-12: activity images are stored through the shared UploadService (GEN-08).
     UploadsModule,

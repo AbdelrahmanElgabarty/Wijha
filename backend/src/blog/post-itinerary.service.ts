@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { AuthenticatedUser, Visibility } from '../common';
+import { AccountStatus, AuthenticatedUser, Visibility } from '../common';
 import { PublicItineraryRowDto, toPublicItineraryRow } from '../itineraries/dto/public-itinerary-row.dto';
 import { Itinerary, ItineraryLean } from '../itineraries/schemas/itinerary.schema';
 import { UsersService } from '../users/users.service';
@@ -48,7 +48,7 @@ export class PostItineraryService {
 
   /**
    * The attached itinerary as GET /api/posts/:id shows it, or null. Readers see it only when it is PUBLIC, not hidden
-   * and its author is ACTIVE: the same rule as GET /api/itineraries/public/:id (ITN-20/21), so the post never links
+   * and its author is not deactivated (a suspended author's stays, ACC-16): the same rule as GET /api/itineraries/public/:id (ITN-20/21), so the post never links
    * to an itinerary that would 404. An itinerary deleted after it was attached is simply null.
    * GET /api/posts/:id is a public route, so it does not know who is reading: the author sees the same as everyone
    * (they get the attached id back from PATCH /api/posts/:id/itinerary).
@@ -59,7 +59,9 @@ export class PostItineraryService {
       .findOne({ _id: itineraryId, visibility: Visibility.PUBLIC, isHidden: false })
       .lean<ItineraryLean>()
       .exec();
-    if (!itinerary || !(await this.users.isActive(itinerary.authorId.toString()))) return null;
+    if (!itinerary) return null;
+    const author = await this.users.findById(itinerary.authorId.toString());
+    if (!author || author.status === AccountStatus.DEACTIVATED) return null;
     return toPublicItineraryRow(itinerary);
   }
 }

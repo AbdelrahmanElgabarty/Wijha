@@ -75,7 +75,7 @@ export class ItineraryPdfService {
     );
   }
 
-  /** Anyone, a guest too: a public itinerary only (404 for a private, hidden, unknown or inactive-author one). */
+  /** Anyone, a guest too: a public itinerary only (404 for a private, hidden, unknown or deactivated-author one). */
   async exportPublic(
     id: string,
     theme: PdfTheme = 'light',

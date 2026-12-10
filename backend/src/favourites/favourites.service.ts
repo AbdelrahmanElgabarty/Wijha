@@ -32,7 +32,7 @@ export class FavouritesService {
 
   /**
    * Save an item. 404 when the hotel does not exist or is deactivated, or the itinerary is not public (private,
-   * hidden, unknown, author not active). Saving the same item again does not add a second row: the unique index
+   * hidden, unknown, author deactivated). Saving the same item again does not add a second row: the unique index
    * rejects it (also for two requests at the same time) and the existing favourite is returned with created=false.
    */
   async add(dto: AddFavouriteDto, actor: AuthenticatedUser): Promise<{ favourite: FavouriteDto; created: boolean }> {

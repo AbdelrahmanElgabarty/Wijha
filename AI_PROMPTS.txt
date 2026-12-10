@@ -6878,6 +6878,15 @@ Verification: frontend vitest 1792/1794 (8 new tests; the 2 failures are the kno
 Date: 2026-12-10
 Student: Ahmed Sanad
 Tool: Claude Code (Opus 5.5)
+Related Requirement: ACC-16 (suspend users), ITN-20/ITN-21 (public itineraries), BLG-12 (author page), BLG-13
+Prompt: Orchestrator, from Ahmed ("fix the changes that dont follow the workbook ... do as the workbook"), audit AUD-05: ACC-16 says a suspended user's "content stays visible unless hidden through GEN-10", but their public itineraries were hidden because the code required an ACTIVE author.
+How the output was used: Public itineraries are now hidden only when the author's account is DEACTIVATED (anonymised or not), not when it is SUSPENDED. The rule changed in one place per path: the public search filter (now a database $nin of every deactivated account, so totals stay right), the read-only view, clone, favourites and the public PDF (all through loadPublic), the author page list and the itinerary attached to a post. API descriptions and the OpenAPI snapshot say "deactivated" instead of "not active". Posts and the ACC-12 deactivation rule are not touched here.
+Verification: Tests that expected a suspended author's itineraries to be hidden now expect them shown (search, author page, post attachment, PDF); the hidden cases now use a deactivated author, including a self-deactivated (anonymised) one in search. Backend unit suite, tsc, eslint, the affected e2e files and the full e2e suite; the OpenAPI snapshot equals the nest-built backend.
+
+================================================
+Date: 2026-12-10
+Student: Ahmed Sanad
+Tool: Claude Code (Opus 5.5)
 Related Requirement: BON-02 (favourites), ACC-10 (return after login)
 Prompt: Orchestrator, from Ahmed ("have the coder work on the known gaps as we test"): a save/heart button on the hotel page, the hotel search results, the /explore list and /explore/[id], wired to the existing favourites API, showing the saved state and toggling to remove; logged out it sends you to login and back.
 How the output was used: The FavouriteButton built for BON-02 (#297) was only used inside /favourites, so nothing could be added from the site. It is now placed on the hotel page header, on both kinds of hotel search result card, on each /explore card and in the /explore/[id] header. No change to the button itself (saved state from the server, toggle, guest to login and back, forced-password users to change-password).

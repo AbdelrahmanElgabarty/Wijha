@@ -53,7 +53,7 @@ export class ItinerariesPublicController {
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
     description:
-      'No such itinerary, or it is private, hidden by an admin, or its author is not active',
+      'No such itinerary, or it is private, hidden by an admin, or its author is deactivated',
   })
   findOne(@Param() params: ItineraryIdParamDto) {
     return this.itineraries.findPublic(params.id);

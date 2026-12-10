@@ -46,10 +46,10 @@ export class AuthorsService {
       projection: POST_LIST_ROW_PROJECTION as unknown as ProjectionType<Post>,
     });
 
-    // Same rules as the public itinerary search (ITN-20): PUBLIC, not hidden, and only while the author is ACTIVE
-    // (so a SUSPENDED author's page lists no itineraries, matching GET /api/itineraries/public/:id, which 404s them).
+    // Same rules as the public itinerary search (ITN-20): PUBLIC, not hidden, and not while the account is deactivated.
+    // A SUSPENDED author's itineraries stay listed (ACC-16: content stays visible unless hidden through GEN-10).
     const itinerariesPage =
-      user.status === AccountStatus.ACTIVE
+      user.status !== AccountStatus.DEACTIVATED
         ? await paginate(this.itineraries, { authorId, visibility: Visibility.PUBLIC, isHidden: false }, query, {
             map: toPublicItineraryRow,
             sort: { updatedAt: -1, _id: -1 },

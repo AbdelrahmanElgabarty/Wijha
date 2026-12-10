@@ -165,6 +165,16 @@ export class UsersService {
   }
 
   /**
+   * ITN-20 (ACC-12 / ACC-16): ids of EVERY deactivated account, anonymised or not, so the public itinerary search can
+   * leave their itineraries out of its database filter. Suspended accounts are not returned: ACC-16 keeps their
+   * content visible unless an admin hides it (GEN-10).
+   */
+  async findAllDeactivatedIds(): Promise<Types.ObjectId[]> {
+    const rows = await this.userModel.find({ status: AccountStatus.DEACTIVATED }).select('_id').lean().exec();
+    return rows.map((row) => row._id as Types.ObjectId);
+  }
+
+  /**
    * ACC-12: ids of the DEACTIVATED users whose content must stay hidden, so other modules can leave it out of a
    * database filter (`authorId: { $nin: ids }`) and keep pagination totals correct. m10: an account deleted with
    * its name and email anonymised (`anonymizedAt`) is not returned: its published posts stay up as "Deleted user".

@@ -167,9 +167,10 @@ describe('BLG-12 public author page GET /api/authors/:id (e2e)', () => {
     expect(malformed.body.details).toEqual([{ field: 'id', message: 'id must be a valid id (24 hexadecimal characters)' }]);
   });
 
-  it('a suspended author shows posts but no itineraries (public itineraries need an ACTIVE author, ITN-20)', async () => {
+  it('a suspended author shows posts and public itineraries (ACC-16: content stays visible unless hidden, GEN-10)', async () => {
     const res = await http().get(`/api/authors/${suspendedId}`).expect(200);
     expect(res.body.posts.items.map((p: { title: string }) => p.title)).toEqual(['Suspended post']);
-    expect(res.body.itineraries).toMatchObject({ total: 0, items: [] });
+    expect(res.body.itineraries).toMatchObject({ total: 1 });
+    expect(res.body.itineraries.items.map((i: { title: string }) => i.title)).toEqual(['Suspended trip']);
   });
 });

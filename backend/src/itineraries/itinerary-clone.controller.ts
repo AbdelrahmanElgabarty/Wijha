@@ -20,7 +20,7 @@ export class ItineraryCloneController {
   @ApiCreatedResponse({ type: ItineraryResponseDto })
   @ApiBadRequest('id is not a valid id')
   @ApiNotFound(
-    'No such itinerary, or it is private, hidden by an admin, or its author is not active',
+    'No such itinerary, or it is private, hidden by an admin, or its author is deactivated',
   )
   @ApiConflictResponse({
     type: ErrorResponseDto,

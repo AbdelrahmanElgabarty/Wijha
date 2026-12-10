@@ -23,7 +23,7 @@ export class FavouriteDto {
   @ApiProperty({
     example: true,
     description:
-      'false when the hotel was deactivated or deleted, or the itinerary is no longer public (private, hidden, deleted or its author not active).',
+      'false when the hotel was deactivated or deleted, or the itinerary is no longer public (private, hidden, deleted or its author deactivated).',
   })
   available: boolean;
 

@@ -458,7 +458,7 @@ describe('Clone a public itinerary (ITN-21) with an isolated MongoDB', () => {
   });
 
   describe('what can be cloned', () => {
-    it('answers 404 for a private itinerary, a hidden one, one of a suspended author and an unknown id, and creates nothing', async () => {
+    it('answers 404 for a private itinerary, a hidden one, one of a deactivated author (ACC-12) and an unknown id, and creates nothing', async () => {
       const privateOne = await publicWithPlan();
       await service.update(author, privateOne.id, {
         visibility: Visibility.PRIVATE,
@@ -475,7 +475,7 @@ describe('Clone a public itinerary (ITN-21) with an isolated MongoDB', () => {
       await service.update(suspended, suspendedId, {
         visibility: Visibility.PUBLIC,
       });
-      await setAccount(suspended, 'Sam Suspended', 'SUSPENDED');
+      await setAccount(suspended, 'Deleted user', 'DEACTIVATED');
       const before = await countRows();
 
       for (const id of [

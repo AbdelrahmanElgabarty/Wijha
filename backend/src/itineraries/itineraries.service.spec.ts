@@ -289,19 +289,37 @@ describe('ItinerariesService (ITN-01) with an isolated MongoDB', () => {
       });
     });
 
-    it.each(['SUSPENDED', 'DEACTIVATED'])(
-      'leaves out the public itineraries of a %s author, and counts only what is shown',
-      async (status) => {
-        await createPublic(owner, 'Gone');
-        const kept = await createPublic(stranger, 'Kept');
-        await setStatus(owner, status);
+    it('leaves out the public itineraries of a DEACTIVATED author, and counts only what is shown (ACC-12)', async () => {
+      await createPublic(owner, 'Gone');
+      const kept = await createPublic(stranger, 'Kept');
+      await setStatus(owner, 'DEACTIVATED');
 
-        const result = await publicView.searchPublic(firstPage);
+      const result = await publicView.searchPublic(firstPage);
 
-        expect(result).toMatchObject({ total: 1, totalPages: 1 });
-        expect(result.items.map((row) => row.id)).toEqual([kept]);
-      },
-    );
+      expect(result).toMatchObject({ total: 1, totalPages: 1 });
+      expect(result.items.map((row) => row.id)).toEqual([kept]);
+    });
+
+    it('leaves out the public itineraries of a self-deactivated (anonymised) author too (ACC-12)', async () => {
+      await createPublic(owner, 'Gone');
+      await users.updateOne(
+        { _id: new Types.ObjectId(owner.userId) },
+        { $set: { status: 'DEACTIVATED', name: 'Deleted user', anonymizedAt: new Date() }, $setOnInsert: { email: 'x@example.com' } },
+        { upsert: true },
+      );
+
+      await expect(publicView.searchPublic(firstPage)).resolves.toMatchObject({ items: [], total: 0 });
+    });
+
+    it('keeps listing the public itineraries of a SUSPENDED author (ACC-16)', async () => {
+      const suspendedOnes = await createPublic(owner, 'Still here');
+      await setStatus(owner, 'SUSPENDED');
+
+      const result = await publicView.searchPublic(firstPage);
+
+      expect(result).toMatchObject({ total: 1 });
+      expect(result.items.map((row) => row.id)).toEqual([suspendedOnes]);
+    });
 
     it('paginates: each row on exactly one page', async () => {
       for (let i = 1; i <= 3; i++) {
