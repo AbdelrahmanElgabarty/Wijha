@@ -123,6 +123,11 @@ export class FlightInventoryService {
       .exec();
   }
 
+  /** FLT-27 preview: the cabin as it is now (fare and seat counters), or null when the flight has no such cabin. */
+  findCabin(flightId: Types.ObjectId | string, cabinClass: CabinClass): Promise<CabinLean | null> {
+    return this.cabins.findOne({ flightId, cabinClass }).lean<CabinLean>().exec();
+  }
+
   /** Tells "this flight has no such cabin" (404) apart from "no seats left" (409) after holdSeats returned null. */
   async cabinExists(
     flightId: Types.ObjectId | string,

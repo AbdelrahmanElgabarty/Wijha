@@ -44,7 +44,7 @@ interface Problem {
 }
 
 /** The card field sits inside Stripe's iframe, which cannot read our CSS, so the theme's own token values are passed in. */
-function readCardOptions(): StripeCardElementOptions {
+export function readCardOptions(): StripeCardElementOptions {
   const css = typeof document === 'undefined' ? null : getComputedStyle(document.documentElement);
   const token = (name: string) => css?.getPropertyValue(name).trim() || undefined;
   return {
