@@ -10,6 +10,7 @@ import { AdminDeleteItinerary } from './AdminDeleteItinerary';
 import { CloneButton } from './CloneButton';
 import type { PlaceNames, PublicItinerary } from './publicData';
 import styles from './explore.module.css';
+import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 
 type Day = PublicItinerary['days'][number];
 type Category = PublicItinerary['budget']['totals'][number]['byCategory'][number]['category'];
@@ -108,6 +109,7 @@ export function PublicItineraryView({ trip, names }: { trip: PublicItinerary; na
         description={`By ${trip.author.name} · ${countries} · starts ${formatCalendarDate(trip.startDate)} · ${formatDayCount(trip.days.length)}`}
         action={
           <div className="row-actions">
+            <FavouriteButton type="ITINERARY" itemId={trip.id} itemName={trip.title} />
             <CloneButton id={trip.id} authorId={trip.author.id} />
             {/* ITN-28 (row 30): open to guests too; the PDF follows the site theme, with a printable light link. */}
             <ItineraryPdfButton id={trip.id} publicView />

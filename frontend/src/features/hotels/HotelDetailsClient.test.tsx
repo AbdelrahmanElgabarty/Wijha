@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }), usePathname: () => '/hotels/h1' }));
 vi.mock('@/components/AuthProvider', () => ({ useAuth: () => mocks.auth }));
 vi.mock('next/image', () => ({
   default: (props: { alt: string }) => <span role="img" aria-label={props.alt} />,
@@ -177,6 +177,14 @@ describe('HotelDetailsClient (HTL-02 / HTL-15 / HTL-24)', () => {
     expect(screen.getByText('Double room 101')).toBeInTheDocument();
     expect(screen.getByText('$85.00')).toBeInTheDocument();
     expect(screen.getByText('$255.00')).toBeInTheDocument();
+  });
+
+  it('BON-02: offers the favourite heart; a guest who presses it goes to log in and comes back here', async () => {
+    renderHotel();
+    const heart = await screen.findByRole('button', { name: 'Favourite: Nile View Hotel' });
+    expect(heart).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(heart);
+    expect(mocks.push).toHaveBeenCalledWith(expect.stringMatching(/^\/login\?returnTo=%2Fhotels%2Fh1/));
   });
 
   it('names the city and country instead of showing their ids', async () => {

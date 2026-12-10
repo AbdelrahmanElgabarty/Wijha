@@ -18,6 +18,7 @@ import { HotelReviews } from './HotelReviews';
 import { HotelRoomSelection } from './HotelRoomSelection';
 import { addDaysUtc, hotelStars, isRealCalendarDate, stayDateError, todayUtc } from './hotelDetails';
 import styles from './hotel-details.module.css';
+import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 
 interface HotelDetailsClientProps {
   id: string;
@@ -60,6 +61,8 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
       <PageHeader
         title={hotel?.name ?? 'Hotel details'}
         description={hotel?.address || 'View hotel photos, amenities, policies, rooms and guest reviews.'}
+        // BON-02: save the hotel to my favourites (a guest is sent to log in and back).
+        action={hotel ? <FavouriteButton type="HOTEL" itemId={hotel.id} itemName={hotel.name} /> : undefined}
       />
 
       {!hotel && detail.isLoading ? (

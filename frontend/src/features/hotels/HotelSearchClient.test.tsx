@@ -5,6 +5,10 @@ import { swrDefaults } from '@/api/useApi';
 import { HotelSearch } from './HotelSearchClient';
 import { addDaysUtc, todayUtc } from './hotelSearch';
 
+// BON-02: the cards carry the favourite heart, which reads the session; here the visitor is a guest.
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+
 const nav = vi.hoisted(() => ({
   push: vi.fn(),
   replace: vi.fn(),

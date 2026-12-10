@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiError, cities, countries, json, mountWithProviders, page } from '../testing';
 import { ExploreSearch } from './ExploreSearch';
 
+// BON-02: the cards carry the favourite heart, which reads the session; here the visitor is a guest.
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+
 const router = { push: vi.fn(), replace: vi.fn() };
 let query = '';
 vi.mock('next/navigation', () => ({
@@ -40,6 +44,8 @@ describe('ExploreSearch (ITN-21)', () => {
     expect(await within(card).findByText('Egypt')).toBeInTheDocument();
     expect(card).toHaveTextContent('7 days');
     expect(card).toHaveTextContent('20 Dec 2026');
+    // BON-02: each public trip can be saved to favourites from the list.
+    expect(within(card).getByRole('button', { name: 'Favourite: Nile week' })).toHaveAttribute('aria-pressed', 'false');
     expect(searches()[0]).toBe('/api/itineraries/public/search?page=1&limit=10');
   });
 

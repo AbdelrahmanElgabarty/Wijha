@@ -5,6 +5,11 @@ import { swrDefaults } from '@/api/useApi';
 import { HotelResults } from './HotelResults';
 import { addDaysUtc, DEFAULT_HOTEL_SEARCH_FORM, formValuesToFilters, todayUtc } from './hotelSearch';
 
+// BON-02: the cards carry the favourite heart, which reads the session; here the visitor is a guest.
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null, loading: false }) }));
+vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/hotels' }));
+
 const filters = formValuesToFilters({
   ...DEFAULT_HOTEL_SEARCH_FORM,
   cityId: 'cairo',
@@ -59,6 +64,9 @@ describe('HotelResults (HTL-11 / HTL-12)', () => {
     expect(screen.getAllByText('$160.00')).toHaveLength(2);
     expect(screen.getAllByText('$480.00')).toHaveLength(2);
     expect(screen.getAllByText('3 rooms free for these dates')).toHaveLength(2);
+    // BON-02: each hotel can be saved to favourites from the results.
+    expect(screen.getByRole('button', { name: 'Favourite: Nile View Hotel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favourite: Desert Inn' })).toBeInTheDocument();
   });
 
   it('links each hotel to its page with the searched dates (name and a button)', async () => {

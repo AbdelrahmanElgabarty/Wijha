@@ -16,6 +16,7 @@ import { formatCalendarDate, formatDayCount } from '../format';
 import { useCountries } from '../useCountries';
 import { exploreQuery, KEYWORD_MAX_LENGTH, parseExploreParams, validateExplore, type ExploreErrors, type ExploreValues } from './exploreFilters';
 import styles from './explore.module.css';
+import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 
 type PublicRow = Schema<'PublicItineraryRowDto'>;
 
@@ -92,6 +93,9 @@ function ExploreResults({ filters }: { filters: ExploreValues }) {
             <p className={styles.meta}>
               <span>{formatDayCount(trip.dayCount)}</span>
               <span>Starts {formatCalendarDate(trip.startDate)}</span>
+            </p>
+            <p className="row-actions">
+              <FavouriteButton type="ITINERARY" itemId={trip.id} itemName={trip.title} />
             </p>
           </li>
         ))}

@@ -6873,3 +6873,12 @@ SEO metadata and accessibility pass on the public pages (flights, hotels, blog, 
 How the output was used:
 Audited every public route under app/[locale]: flights, flight details, flight booking, hotels, hotel details, hotel rooms, blog, tag, post, explore, public itinerary and author pages. The blog, tag, post, explore, public itinerary and author pages already had a title and description. The six flight and hotel pages had a title only, so they now have their own description, matching what each page shows. Alt text: every image (post, hotel and activity photos, upload previews) already has a descriptive alt, and decorative SVGs are aria-hidden. Keyboard: no click handlers on non-interactive elements; the skip link, the visible focus styles, the place picker (arrow keys, Enter, Escape), the dialogs and the menus already work with the keyboard, so nothing changed there. Added publicMetadata.test.ts to keep a title and a distinct description (30-160 characters) on each fixed-metadata page.
 Verification: frontend vitest 1792/1794 (8 new tests; the 2 failures are the known api.test.ts Blob.text() ones under Node 26 jsdom), tsc --noEmit and eslint clean. Not checked in a browser or at phone width.
+
+================================================
+Date: 2026-12-10
+Student: Ahmed Sanad
+Tool: Claude Code (Opus 5.5)
+Related Requirement: BON-02 (favourites), ACC-10 (return after login)
+Prompt: Orchestrator, from Ahmed ("have the coder work on the known gaps as we test"): a save/heart button on the hotel page, the hotel search results, the /explore list and /explore/[id], wired to the existing favourites API, showing the saved state and toggling to remove; logged out it sends you to login and back.
+How the output was used: The FavouriteButton built for BON-02 (#297) was only used inside /favourites, so nothing could be added from the site. It is now placed on the hotel page header, on both kinds of hotel search result card, on each /explore card and in the /explore/[id] header. No change to the button itself (saved state from the server, toggle, guest to login and back, forced-password users to change-password).
+Verification: New tests that the heart is on the hotel page, each hotel result, each explore card and the public itinerary page, and that a guest pressing it on the hotel page goes to /login?returnTo=<the hotel page>. Existing FavouriteButton tests cover saving, removing and the saved state. Test mocks gained usePathname and a guest session where the heart is now rendered. Full frontend suite, tsc, eslint, next build.

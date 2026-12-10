@@ -13,6 +13,7 @@ import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import { freeRangesText } from './hotelDetails';
 import styles from './hotels.module.css';
+import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 
 export interface HotelResultsProps {
   /** The search the URL describes; changing it starts a new list on page 1. */
@@ -67,10 +68,11 @@ function PartlyFreeHotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: Ho
         <span className="status-badge status-badge-warning">Partly free: {ranges}</span>
       </p>
       <p className={styles.priceNote}>No room is free for all your dates. Open the hotel to see which rooms are free when, or search those dates.</p>
-      <p className={styles.hotelLinkRow}>
+      <p className={`row-actions ${styles.hotelLinkRow}`}>
         <Link className="btn btn-secondary" href={href} aria-label={`See the free dates at ${hotel.name}`}>
           See free dates
         </Link>
+        <FavouriteButton type="HOTEL" itemId={hotel.id} itemName={hotel.name} />
       </p>
     </article>
   );
@@ -129,10 +131,11 @@ function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
           : `Cheapest option for ${guests} ${plural(guests, 'guest')} in the rooms you asked for.`}
       </p>
 
-      <p className={styles.hotelLinkRow}>
+      <p className={`row-actions ${styles.hotelLinkRow}`}>
         <Link className="btn btn-secondary" href={href} aria-label={`View ${hotel.name} and its rooms`}>
           View hotel and rooms
         </Link>
+        <FavouriteButton type="HOTEL" itemId={hotel.id} itemName={hotel.name} />
       </p>
     </article>
   );

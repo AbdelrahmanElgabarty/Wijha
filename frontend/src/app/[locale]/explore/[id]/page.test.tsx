@@ -5,7 +5,7 @@ import { apiError, json, mountWithProviders, page } from '@/features/itineraries
 const notFound = vi.fn(() => {
   throw new Error('NEXT_NOT_FOUND');
 });
-vi.mock('next/navigation', () => ({ notFound: () => notFound(), useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ notFound: () => notFound(), useRouter: () => ({ push: vi.fn() }), usePathname: () => '/explore/t1' }));
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null, loading: false }) }));
 
@@ -96,6 +96,8 @@ describe('/explore/[id] (ITN-21)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Nile week' })).toBeInTheDocument();
     expect(screen.getByText(/By Alice Author/)).toBeInTheDocument();
     expect(screen.getByText(/Based on a trip by Omar Original/)).toBeInTheDocument();
+    // BON-02: the public trip can be saved to favourites.
+    expect(screen.getByRole('button', { name: 'Favourite: Nile week' })).toHaveAttribute('aria-pressed', 'false');
     const first = screen.getByRole('heading', { name: 'Day 1 · Cairo · 20 Dec 2026' }).closest('article')!;
     expect(first).toHaveTextContent('Museum first');
     expect(first).toHaveTextContent('08:30');
