@@ -29,7 +29,7 @@ export function AirlineAreaShell({ children }: { children: ReactNode }) {
             <li key={href}>
               {deactivated && href === '/airline/flights/new' ? (
                 // B2: a deactivated airline cannot create flights, so the link is shown but not followable.
-                <span className={styles.navigationLink} aria-disabled="true" title="Your airline is deactivated">
+                <span className={`${styles.navigationLink} ${styles.navigationLinkDisabled}`} aria-disabled="true" title="Your airline is deactivated">
                   {label}
                 </span>
               ) : (
