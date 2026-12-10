@@ -23,10 +23,12 @@ export interface CreatedRefund {
  * and throws on failure (bad signature, network error, missing config).
  */
 export interface StripeGateway {
+  /** `idempotencyKey` (FLT-27): the same key returns the same PaymentIntent instead of a second one. */
   createPaymentIntent(
     amountCents: number,
     currency: string,
     metadata: Record<string, string>,
+    idempotencyKey?: string,
   ): Promise<CreatedIntent>;
   cancelPaymentIntent(id: string): Promise<void>;
   retrievePaymentIntent(id: string): Promise<RetrievedIntent>;
@@ -73,13 +75,17 @@ export class StripePaymentGateway implements StripeGateway {
     amountCents: number,
     currency: string,
     metadata: Record<string, string>,
+    idempotencyKey?: string,
   ): Promise<CreatedIntent> {
-    const intent = await this.getClient().paymentIntents.create({
-      amount: amountCents,
-      currency: currency.toLowerCase(),
-      metadata,
-      automatic_payment_methods: { enabled: true },
-    });
+    const intent = await this.getClient().paymentIntents.create(
+      {
+        amount: amountCents,
+        currency: currency.toLowerCase(),
+        metadata,
+        automatic_payment_methods: { enabled: true },
+      },
+      idempotencyKey ? { idempotencyKey } : undefined,
+    );
     return {
       id: intent.id,
       clientSecret: intent.client_secret as string,

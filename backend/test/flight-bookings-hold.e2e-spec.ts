@@ -35,7 +35,9 @@ import {
   PaymentsModule,
   PrepareExpiryResult,
   STRIPE_GATEWAY,
+  PaymentsService,
 } from '../src/payments';
+import Stripe from 'stripe';
 import { FakeStripeGateway } from '../src/payments/fake-stripe-gateway';
 import { ReferenceDataModule } from '../src/reference-data/reference-data.module';
 import { setupApp, setupSwagger } from '../src/setup-app';
@@ -3319,7 +3321,8 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         flightId: newFlightId,
       }).expect(200);
 
-      expect(changed.body).toMatchObject({
+      expect(changed.body).toMatchObject({ outcome: 'CHANGED', differenceCents: 0, currentTotalCents: 48000, newTotalCents: 48000 });
+      expect(changed.body.booking).toMatchObject({
         id: bookingId,
         status: BookingStatus.CONFIRMED,
         bookingReference: reference,
@@ -3345,7 +3348,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         ],
         refund: null,
       });
-      expect(changed.body).not.toHaveProperty('paymentRef');
+      expect(changed.body.booking).not.toHaveProperty('paymentRef');
 
       expect(await storedStatus(bookingId)).toBe(BookingStatus.CONFIRMED);
       expect(await storedBooking(bookingId)).toMatchObject({
@@ -3392,7 +3395,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
 
         const changed = await changeRequest(bookingId, { flightId: newFlightId }).expect(200);
 
-        expect(changed.body).toMatchObject({
+        expect(changed.body.booking).toMatchObject({
           totalCents: 67500,
           segments: [{ flightId: newFlightId, childFareCents: 22500 }],
         });
@@ -3416,7 +3419,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         // Repricing the child at half would make it 67,500 and be refused as a fare difference.
         const changed = await changeRequest(bookingId, { flightId: newFlightId }).expect(200);
 
-        expect(changed.body).toMatchObject({ totalCents: 90000, segments: [{ childFareCents: 45000 }], refund: null });
+        expect(changed.body.booking).toMatchObject({ totalCents: 90000, segments: [{ childFareCents: 45000 }], refund: null });
         const stored = await storedBooking(bookingId);
         expect(stored?.totalCents).toBe(90000);
         expect(stored).not.toHaveProperty('childFareCents');
@@ -3472,43 +3475,334 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
       });
     });
 
-    it('rejects a higher or lower fare with 409 and creates no payment or refund', async () => {
-      const oldFlightId = await createFlight({ flightNumber: 'MS936' });
-      const higherFlightId = await createFlight({
-        flightNumber: 'MS937',
-        departureLocalTime: '2090-12-04T10:00',
-        arrivalLocalTime: '2090-12-04T18:30',
+    describe('fare differences (FLT-27)', () => {
+      const succeeded = (id: string, amount: number) =>
+        app.get(PaymentsService).handleWebhookEvent({
+          type: 'payment_intent.succeeded',
+          data: { object: { id, amount, currency: 'usd' } },
+        } as unknown as Stripe.Event);
+
+      async function seedPaid(bookingId: string, amountCents: number) {
+        await connection.collection('payments').insertOne({
+          bookingType: BookingType.FLIGHT,
+          bookingId: new Types.ObjectId(bookingId),
+          userId: new Types.ObjectId(travelerId),
+          stripePaymentIntentId: uniquePaymentRef(),
+          amountCents,
+          currency: 'USD',
+          status: PaymentStatus.SUCCEEDED,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        });
+      }
+
+      /** Old flight at 45,000; one at 46,000 (higher) and one at 44,000 (lower). */
+      async function fares(numbers: [string, string, string]) {
+        const oldFlightId = await createFlight({ flightNumber: numbers[0] });
+        const higherFlightId = await createFlight({
+          flightNumber: numbers[1],
+          departureLocalTime: '2090-12-04T10:00',
+          arrivalLocalTime: '2090-12-04T18:30',
+        });
+        const lowerFlightId = await createFlight({
+          flightNumber: numbers[2],
+          departureLocalTime: '2090-12-05T10:00',
+          arrivalLocalTime: '2090-12-05T18:30',
+        });
+        await addCabin(oldFlightId, 'ECONOMY', 10, 0, 0, 45000);
+        await addCabin(higherFlightId, 'ECONOMY', 10, 0, 0, 46000);
+        await addCabin(lowerFlightId, 'ECONOMY', 10, 0, 0, 44000);
+        const bookingId = await confirmedBooking(oldFlightId);
+        await seedPaid(bookingId, 45000);
+        return { oldFlightId, higherFlightId, lowerFlightId, bookingId };
+      }
+
+      it('previews a higher and a lower fare without changing anything', async () => {
+        const { oldFlightId, higherFlightId, lowerFlightId, bookingId } = await fares(['MS960', 'MS961', 'MS962']);
+
+        const higher = await changeRequest(bookingId, { flightId: higherFlightId, confirm: false }).expect(200);
+        expect(higher.body).toMatchObject({
+          outcome: 'PREVIEW',
+          currentTotalCents: 45000,
+          newTotalCents: 46000,
+          differenceCents: 1000,
+          currency: 'USD',
+          booking: { id: bookingId, flight: { id: oldFlightId } },
+        });
+        const lower = await changeRequest(bookingId, { flightId: lowerFlightId, confirm: false }).expect(200);
+        expect(lower.body).toMatchObject({ outcome: 'PREVIEW', differenceCents: -1000 });
+
+        expect(await cabinOf(higherFlightId)).toMatchObject({ bookedSeats: 0, heldSeats: 0 });
+        expect(await cabinOf(lowerFlightId)).toMatchObject({ bookedSeats: 0, heldSeats: 0 });
+        expect(await storedBooking(bookingId)).not.toHaveProperty('pendingChange');
+        expect(await connection.collection('payments').countDocuments()).toBe(1);
       });
-      const lowerFlightId = await createFlight({
-        flightNumber: 'MS938',
-        departureLocalTime: '2090-12-05T10:00',
-        arrivalLocalTime: '2090-12-05T18:30',
+
+      it('refuses a confirmed change whose difference was not the one previewed', async () => {
+        const { higherFlightId, lowerFlightId, bookingId } = await fares(['MS963', 'MS964', 'MS965']);
+
+        const missing = await changeRequest(bookingId, { flightId: higherFlightId }).expect(409);
+        expect(missing.body.message).toContain('1000');
+        await changeRequest(bookingId, { flightId: lowerFlightId, expectedDifferenceCents: -999 }).expect(409);
+
+        expect(await storedBooking(bookingId)).not.toHaveProperty('pendingChange');
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 0 });
+        expect(stripeGateway.refunds.size).toBe(0);
       });
-      await addCabin(oldFlightId, 'ECONOMY', 10, 0, 0, 45000);
-      await addCabin(higherFlightId, 'ECONOMY', 10, 0, 0, 46000);
-      await addCabin(lowerFlightId, 'ECONOMY', 10, 0, 0, 44000);
-      const bookingId = await confirmedBooking(oldFlightId);
 
-      const higher = await changeRequest(bookingId, {
-        flightId: higherFlightId,
-      }).expect(409);
-      expect(higher.body.message).toContain('1000');
+      it('higher fare: holds the new seats, charges only the difference, and moves the booking when Stripe confirms it', async () => {
+        const { oldFlightId, higherFlightId, bookingId } = await fares(['MS966', 'MS967', 'MS968']);
 
-      const lower = await changeRequest(bookingId, {
-        flightId: lowerFlightId,
-      }).expect(409);
-      expect(lower.body.message).toContain('-1000');
+        const started = await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(200);
+        expect(started.body).toMatchObject({
+          outcome: 'PAYMENT_REQUIRED',
+          differenceCents: 1000,
+          payment: { amountCents: 1000, currency: 'USD' },
+          booking: {
+            flight: { id: oldFlightId },
+            totalCents: 45000,
+            pendingChange: { replacementFlightId: higherFlightId, differenceCents: 1000, newTotalCents: 46000 },
+          },
+        });
+        expect(started.body.payment.clientSecret).toEqual(expect.any(String));
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 1, bookedSeats: 0 });
+        expect(await cabinOf(oldFlightId)).toMatchObject({ bookedSeats: 1 });
 
-      expect(await storedStatus(bookingId)).toBe(BookingStatus.CONFIRMED);
-      expect((await storedBooking(bookingId))?.flightId.toString()).toBe(
-        oldFlightId,
-      );
-      expect(await cabinOf(oldFlightId)).toMatchObject({ bookedSeats: 1 });
-      expect(await cabinOf(higherFlightId)).toMatchObject({ bookedSeats: 0 });
-      expect(await cabinOf(lowerFlightId)).toMatchObject({ bookedSeats: 0 });
-      expect(await connection.collection('payments').countDocuments()).toBe(0);
-      expect(await connection.collection('refunds').countDocuments()).toBe(0);
-      expect(stripeGateway.refunds.size).toBe(0);
+        const payment = await connection.collection('payments').findOne({ purpose: 'FLIGHT_CHANGE' });
+        expect(payment).toMatchObject({ amountCents: 1000, status: PaymentStatus.REQUIRES_PAYMENT });
+        expect(stripeGateway.intentMetadata.get(payment!.stripePaymentIntentId)).toMatchObject({
+          purpose: 'FLIGHT_CHANGE',
+          bookingId,
+          changeId: payment!.changeId,
+        });
+
+        // Asking again (a reloaded page) gives the same payment, not a second one.
+        const again = await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(200);
+        expect(again.body.payment.paymentId).toBe(started.body.payment.paymentId);
+        expect(await connection.collection('payments').countDocuments({ purpose: 'FLIGHT_CHANGE' })).toBe(1);
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 1 });
+
+        await succeeded(payment!.stripePaymentIntentId, 1000);
+        await succeeded(payment!.stripePaymentIntentId, 1000); // a repeated webhook changes nothing
+
+        const stored = await storedBooking(bookingId);
+        expect(stored).toMatchObject({ flightId: new Types.ObjectId(higherFlightId), totalCents: 46000, status: BookingStatus.CONFIRMED });
+        expect(stored).not.toHaveProperty('pendingChange');
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 0, bookedSeats: 1 });
+        expect(await cabinOf(oldFlightId)).toMatchObject({ bookedSeats: 0, heldSeats: 0 });
+        expect((await connection.collection('payments').findOne({ purpose: 'FLIGHT_CHANGE' }))?.status).toBe(PaymentStatus.SUCCEEDED);
+        expect(stripeGateway.refunds.size).toBe(0);
+
+        const details = await http().get(`${BOOKING}/${bookingId}`).set('Cookie', traveler).expect(200);
+        expect(details.body.fareChanges).toEqual([
+          expect.objectContaining({ kind: 'PAYMENT', amountCents: 1000, currency: 'USD' }),
+        ]);
+        expect(details.body.refund).toBeNull();
+      });
+
+      it('higher fare not paid in time: the sweep releases the seats and cancels the payment; a late success is refunded', async () => {
+        const { oldFlightId, higherFlightId, bookingId } = await fares(['MS969', 'MS970', 'MS971']);
+        await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(200);
+        const payment = await connection.collection('payments').findOne({ purpose: 'FLIGHT_CHANGE' });
+
+        const service = app.get(FlightBookingsService);
+        expect(await service.releaseExpiredChanges(new Date())).toBe(0); // not due yet
+        expect(await service.releaseExpiredChanges(new Date(Date.now() + 24 * 3600_000))).toBe(1);
+
+        expect(await storedBooking(bookingId)).not.toHaveProperty('pendingChange');
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 0, bookedSeats: 0 });
+        expect(await cabinOf(oldFlightId)).toMatchObject({ bookedSeats: 1 });
+        expect(stripeGateway.intents.get(payment!.stripePaymentIntentId)?.status).toBe('canceled');
+        expect((await connection.collection('payments').findOne({ purpose: 'FLIGHT_CHANGE' }))?.status).toBe(PaymentStatus.CANCELLED);
+
+        // Stripe still reports a success (it raced the cancel): the money goes straight back.
+        await succeeded(payment!.stripePaymentIntentId, 1000);
+        expect((await storedBooking(bookingId))?.flightId.toString()).toBe(oldFlightId);
+        const refunds = await connection.collection('refunds').find({}).toArray();
+        expect(refunds).toHaveLength(1);
+        // Its own key, so it is never read as the booking's cancellation refund.
+        expect(refunds[0]).toMatchObject({ amountCents: 1000, refundKey: `change-${payment!.changeId}-unconfirmed`, stripePaymentIntentId: payment!.stripePaymentIntentId });
+      });
+
+      it('a late refund of a change payment is not the cancellation refund: a later cancellation still refunds the booking', async () => {
+        const { higherFlightId, bookingId } = await fares(['MS987', 'MS988', 'MS989']);
+        await http()
+          .put(`/api/airlines/${airline.id}/cancellation-policy`)
+          .set('Cookie', moderator)
+          .send({ cancellationTiers: [{ daysBeforeThreshold: 0, refundPercent: 100 }] })
+          .expect(200);
+        await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(200);
+        const payment = await connection.collection('payments').findOne({ purpose: 'FLIGHT_CHANGE' });
+        await app.get(FlightBookingsService).releaseExpiredChanges(new Date(Date.now() + 24 * 3600_000));
+        await succeeded(payment!.stripePaymentIntentId, 1000); // late: refunded straight back
+
+        // Still CONFIRMED and not cancelled: no cancellation refund to show, only the change's money.
+        const details = await http().get(`${BOOKING}/${bookingId}`).set('Cookie', traveler).expect(200);
+        expect(details.body.status).toBe(BookingStatus.CONFIRMED);
+        expect(details.body.refund).toBeNull();
+        expect(details.body.fareChanges).toEqual([
+          expect.objectContaining({ kind: 'PAYMENT', amountCents: 1000 }),
+          expect.objectContaining({ kind: 'REFUND', amountCents: 1000 }),
+        ]);
+
+        // The cancellation refund fails once, then the retry must still pay it (not answer "already refunded").
+        const preview = await http().post(`${BOOKING}/${bookingId}/cancel`).set('Cookie', traveler).send({ confirm: false }).expect(200);
+        const body = { confirm: true, expectedRefundAmountCents: preview.body.refundAmountCents };
+        expect(preview.body.refundAmountCents).toBeGreaterThan(0);
+        const failOnce = jest.spyOn(stripeGateway, 'createRefund').mockRejectedValueOnce(new Error('Stripe unavailable'));
+        try {
+          await http().post(`${BOOKING}/${bookingId}/cancel`).set('Cookie', traveler).send(body).expect(503);
+        } finally {
+          failOnce.mockRestore();
+        }
+        await http().post(`${BOOKING}/${bookingId}/cancel`).set('Cookie', traveler).send(body).expect(200);
+        const cancellation = await connection.collection('refunds').find({ refundKey: 'cancellation' }).toArray();
+        expect(preview.body.refundAmountCents).toBe(45000);
+        expect(cancellation.reduce((sum, r) => sum + (r.amountCents as number), 0)).toBe(45000);
+        const after = await http().get(`${BOOKING}/${bookingId}`).set('Cookie', traveler).expect(200);
+        expect(after.body.refund).toMatchObject({ amountCents: preview.body.refundAmountCents });
+      });
+
+      it('replacement cancelled by the airline while the payment waits: the booking stays put and the payment is refunded', async () => {
+        const { oldFlightId, higherFlightId, bookingId } = await fares(['MS990', 'MS991', 'MS992']);
+        await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(200);
+        const payment = await connection.collection('payments').findOne({ purpose: 'FLIGHT_CHANGE' });
+        await connection.collection('flights').updateOne({ _id: new Types.ObjectId(higherFlightId) }, { $set: { status: 'CANCELLED' } });
+
+        await succeeded(payment!.stripePaymentIntentId, 1000);
+
+        const stored = await storedBooking(bookingId);
+        expect(stored?.flightId.toString()).toBe(oldFlightId);
+        expect(stored).toMatchObject({ totalCents: 45000, status: BookingStatus.CONFIRMED });
+        expect(stored).not.toHaveProperty('pendingChange');
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 0, bookedSeats: 0 });
+        expect(await cabinOf(oldFlightId)).toMatchObject({ bookedSeats: 1 });
+        const refunds = await connection.collection('refunds').find({}).toArray();
+        expect(refunds).toHaveLength(1);
+        expect(refunds[0]).toMatchObject({ amountCents: 1000, refundKey: `change-${payment!.changeId}-unconfirmed` });
+      });
+
+      it('lower fare whose replacement the airline cancels before the retry: nothing more is refunded and the seats go back', async () => {
+        const { oldFlightId, lowerFlightId, bookingId } = await fares(['MS993', 'MS994', 'MS995']);
+        const failOnce = jest.spyOn(stripeGateway, 'createRefund').mockRejectedValueOnce(new Error('Stripe unavailable'));
+        try {
+          await changeRequest(bookingId, { flightId: lowerFlightId, expectedDifferenceCents: -1000 }).expect(503);
+        } finally {
+          failOnce.mockRestore();
+        }
+        expect(await cabinOf(lowerFlightId)).toMatchObject({ heldSeats: 1 });
+        await connection.collection('flights').updateOne({ _id: new Types.ObjectId(lowerFlightId) }, { $set: { status: 'CANCELLED' } });
+
+        const res = await changeRequest(bookingId, { flightId: lowerFlightId, expectedDifferenceCents: -1000 }).expect(409);
+        expect(res.body.message).toMatch(/no longer open/);
+        expect(stripeGateway.refunds.size).toBe(0);
+        expect(await connection.collection('refunds').countDocuments()).toBe(0);
+        const stored = await storedBooking(bookingId);
+        expect(stored?.flightId.toString()).toBe(oldFlightId);
+        expect(stored).not.toHaveProperty('pendingChange');
+        expect(await cabinOf(lowerFlightId)).toMatchObject({ heldSeats: 0, bookedSeats: 0 });
+      });
+
+      it('lower fare whose refund row could not be saved after Stripe refunded: the sweep finishes the change with that one refund', async () => {
+        const { oldFlightId, lowerFlightId, bookingId } = await fares(['MS912', 'MS913', 'MS914']);
+        const refundModel = app.get<Model<unknown>>(getModelToken('Refund'));
+        const failSave = jest.spyOn(refundModel, 'create').mockRejectedValueOnce(new Error('database unavailable') as never);
+        try {
+          await changeRequest(bookingId, { flightId: lowerFlightId, expectedDifferenceCents: -1000 }).expect(503);
+        } finally {
+          failSave.mockRestore();
+        }
+        expect(stripeGateway.refunds.size).toBe(1); // Stripe did refund
+        expect(await connection.collection('refunds').countDocuments()).toBe(0);
+        const waiting = await storedBooking(bookingId);
+        expect(waiting?.flightId.toString()).toBe(oldFlightId);
+        expect(waiting?.pendingChange?.refundRequestedAt).toBeInstanceOf(Date);
+
+        // The traveller never retries: the sweep must finish it, not release it.
+        expect(await app.get(FlightBookingsService).releaseExpiredChanges(new Date(Date.now() + 24 * 3600_000))).toBe(1);
+        const stored = await storedBooking(bookingId);
+        expect(stored?.flightId.toString()).toBe(lowerFlightId);
+        expect(stored).toMatchObject({ totalCents: 44000 });
+        expect(await cabinOf(lowerFlightId)).toMatchObject({ bookedSeats: 1, heldSeats: 0 });
+        expect(await cabinOf(oldFlightId)).toMatchObject({ bookedSeats: 0 });
+        expect(stripeGateway.refunds.size).toBe(1); // the same Stripe refund, found again by its key
+        const rows = await connection.collection('refunds').find({}).toArray();
+        expect(rows).toHaveLength(1);
+        expect(rows[0].refundKey).toBe(`change-${waiting!.pendingChange.changeId}`);
+      });
+
+      it('lower fare: refunds the difference and moves the booking', async () => {
+        const { oldFlightId, lowerFlightId, bookingId } = await fares(['MS972', 'MS973', 'MS974']);
+
+        const changed = await changeRequest(bookingId, { flightId: lowerFlightId, expectedDifferenceCents: -1000 }).expect(200);
+        expect(changed.body).toMatchObject({
+          outcome: 'CHANGED',
+          differenceCents: -1000,
+          refund: { amountCents: 1000 },
+          booking: { flight: { id: lowerFlightId }, totalCents: 44000, refund: null },
+        });
+        expect(changed.body.booking.fareChanges).toEqual([expect.objectContaining({ kind: 'REFUND', amountCents: 1000 })]);
+        expect(await cabinOf(lowerFlightId)).toMatchObject({ bookedSeats: 1, heldSeats: 0 });
+        expect(await cabinOf(oldFlightId)).toMatchObject({ bookedSeats: 0 });
+        const refund = await connection.collection('refunds').findOne({});
+        expect(refund?.refundKey).toMatch(/^change-/);
+        expect(stripeGateway.refunds.size).toBe(1);
+      });
+
+      it('lower fare whose refund fails: nothing moves, and asking again finishes it with one refund', async () => {
+        const { oldFlightId, lowerFlightId, bookingId } = await fares(['MS975', 'MS976', 'MS977']);
+        const failOnce = jest.spyOn(stripeGateway, 'createRefund').mockRejectedValueOnce(new Error('Stripe unavailable'));
+        try {
+          await changeRequest(bookingId, { flightId: lowerFlightId, expectedDifferenceCents: -1000 }).expect(503);
+        } finally {
+          failOnce.mockRestore();
+        }
+        expect((await storedBooking(bookingId))?.flightId.toString()).toBe(oldFlightId);
+        expect(await cabinOf(lowerFlightId)).toMatchObject({ heldSeats: 1, bookedSeats: 0 });
+
+        await changeRequest(bookingId, { flightId: lowerFlightId, expectedDifferenceCents: -1000 }).expect(200);
+        expect((await storedBooking(bookingId))?.flightId.toString()).toBe(lowerFlightId);
+        expect(await cabinOf(lowerFlightId)).toMatchObject({ heldSeats: 0, bookedSeats: 1 });
+        expect(stripeGateway.refunds.size).toBe(1);
+      });
+
+      it('cancelling the booking first ends a change waiting for payment', async () => {
+        const { higherFlightId, bookingId } = await fares(['MS978', 'MS979', 'MS980']);
+        await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(200);
+        const preview = await http().post(`${BOOKING}/${bookingId}/cancel`).set('Cookie', traveler).send({ confirm: false }).expect(200);
+        await http()
+          .post(`${BOOKING}/${bookingId}/cancel`)
+          .set('Cookie', traveler)
+          .send({ confirm: true, expectedRefundAmountCents: preview.body.refundAmountCents })
+          .expect(200);
+
+        expect(await storedStatus(bookingId)).toBe(BookingStatus.CANCELLED);
+        expect(await storedBooking(bookingId)).not.toHaveProperty('pendingChange');
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 0, bookedSeats: 0 });
+        expect((await connection.collection('payments').findOne({ purpose: 'FLIGHT_CHANGE' }))?.status).toBe(PaymentStatus.CANCELLED);
+      });
+
+      it('a cancellation through BookingLifecycle (for example the airline cancelling) drops a waiting change and its held seats', async () => {
+        const { higherFlightId, bookingId } = await fares(['MS984', 'MS985', 'MS986']);
+        await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(200);
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 1 });
+
+        await lifecycle.transition(BookingType.FLIGHT, bookingId, BookingStatus.CANCELLED);
+
+        expect(await storedBooking(bookingId)).not.toHaveProperty('pendingChange');
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 0, bookedSeats: 0 });
+      });
+
+      it('refuses a change while Stripe is processing a payment of the booking', async () => {
+        const { higherFlightId, bookingId } = await fares(['MS981', 'MS982', 'MS983']);
+        await connection.collection('payments').updateOne(
+          { bookingId: new Types.ObjectId(bookingId) },
+          { $set: { status: PaymentStatus.PROCESSING } },
+        );
+        const res = await changeRequest(bookingId, { flightId: higherFlightId, expectedDifferenceCents: 1000 }).expect(409);
+        expect(res.body.message).toMatch(/processed/);
+        expect(await cabinOf(higherFlightId)).toMatchObject({ heldSeats: 0 });
+      });
     });
 
     it('rejects ineligible booking statuses and round trips without side effects', async () => {
@@ -3759,7 +4053,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
 
       expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
       const winner = results.find((res) => res.status === 200)!;
-      expect(winner.body).toMatchObject({
+      expect(winner.body.booking).toMatchObject({
         id: bookingId,
         status: BookingStatus.CONFIRMED,
         flight: { id: targetFlightId },
@@ -3837,6 +4131,8 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         [{}, 'flightId'],
         [{ flightId: 'not-an-id' }, 'flightId'],
         [{ flightId: targetFlightId, unexpected: true }, 'unexpected'],
+        [{ flightId: targetFlightId, confirm: 'yes' }, 'confirm'],
+        [{ flightId: targetFlightId, expectedDifferenceCents: 10.5 }, 'expectedDifferenceCents'],
       ];
       for (const [payload, field] of cases) {
         const res = await changeRequest(bookingId, payload).expect(400);
@@ -3865,8 +4161,10 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         'FlightBookingsController_changeFlight',
       );
       expect(operation.description).toMatch(/round-trip/i);
-      expect(operation.description).toMatch(/no price difference/i);
-      expect(operation.description).toMatch(/old booked seats/i);
+      expect(operation.description).toMatch(/Same fare/);
+      expect(operation.description).toMatch(/Higher fare/);
+      expect(operation.description).toMatch(/Lower fare/);
+      expect(operation.description).toMatch(/old seats/i);
       expect(operation.description).toMatch(/409/);
       const requestRef =
         operation.requestBody.content['application/json'].schema.$ref;
@@ -3876,7 +4174,7 @@ describe('flight seat hold (FLT-22) over HTTP (e2e)', () => {
         expect.arrayContaining(['flightId']),
       );
       expect(requestSchema.properties.flightId).toBeDefined();
-      for (const status of ['200', '400', '401', '403', '404', '409']) {
+      for (const status of ['200', '400', '401', '403', '404', '409', '503']) {
         expect(operation.responses[status]).toBeDefined();
       }
     });

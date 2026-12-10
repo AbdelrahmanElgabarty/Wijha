@@ -39,7 +39,7 @@ import { RequireVerifiedEmail } from '../auth';
 import { FlightBookingResponseDto } from './dto/flight-booking-response.dto';
 import { CreateFlightBookingDto } from './dto/create-flight-booking.dto';
 import { CancelFlightBookingDto } from './dto/cancel-flight-booking.dto';
-import { ChangeFlightBookingDto } from './dto/change-flight-booking.dto';
+import { ChangeFlightBookingDto, FlightChangeResponseDto } from './dto/change-flight-booking.dto';
 import { FlightBookingCancelResponseDto } from './dto/flight-booking-cancel-response.dto';
 import { FlightBookingListRowDto } from './dto/flight-booking-list-row.dto';
 import { FlightBookingSummaryResponseDto } from './dto/flight-booking-summary-response.dto';
@@ -178,22 +178,22 @@ export class FlightBookingsController {
   @Roles(Role.USER)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: 'Change a confirmed one-way flight booking - FLT-27',
+    summary: 'Preview or change a confirmed one-way flight booking, paying or refunding the fare difference - FLT-27',
     description:
-      'Moves a CONFIRMED one-way booking to another flight with no price difference. The body is a single `flightId`; the booking cabin, route and passenger/seat counts are kept. ' +
-      'The replacement must be a different SCHEDULED flight on the same route, in the same cabin and on the same airline, with enough available seats; the booked flight must not have departed. ' +
-      'The booking total is recomputed from the stored passenger counts and the stored segment baggage fee (kept as is, never repriced on the replacement) plus the replacement cabin fare. Only an unchanged total is accepted: a higher or lower fare answers 409 with the difference and changes nothing, because charging/refunding a difference needs a Payments-owned contract that is documented but not implemented yet. ' +
-      'In one MongoDB transaction the replacement is re-read with the transaction session and must still be SCHEDULED and before departure (so a flight cancelled after the first check cannot receive the booking), the replacement cabin gets the booked seats using the same atomic availability guard as a hold, the booking is updated only while it is still CONFIRMED on the old flight, and the old booked seats are returned. A failed change or a concurrent winner rolls the whole transaction back, so old seats are never released on failure and are never released twice. ' +
-      'The booking id, unique booking reference, passengers, payment reference and CONFIRMED status are preserved; no second booking, payment or refund is created. Round-trip bookings answer 409 until the product rule for them is agreed. Another traveler and an unknown id both answer 404; only role USER can call it.',
+      'Moves a CONFIRMED one-way booking to another SCHEDULED flight on the same route, in the same cabin and on the same airline, before the booked flight departs. The cabin, route, passengers and baggage fee are kept; the new total is the stored passenger counts and segment baggage fee plus the replacement cabin fare (children under the rule the booking was made with). ' +
+      '`confirm: false` previews `currentTotalCents`, `newTotalCents` and `differenceCents` and changes nothing. A confirmed change with a different fare must send the previewed `expectedDifferenceCents` (another value answers 409 with the current one). ' +
+      'Same fare: one MongoDB transaction books the replacement seats, moves the booking and returns the old seats (`outcome: CHANGED`). ' +
+      'Higher fare: one transaction holds the replacement seats for at most the booking hold time and stores `pendingChange`; a Stripe PaymentIntent is opened for the difference only and returned in `payment` (`outcome: PAYMENT_REQUIRED`). The booking stays on its old flight with its old seats until the signed Stripe webhook confirms the payment, then moves in one transaction. When the time runs out, the seats are released and the PaymentIntent cancelled; a payment that still succeeds afterwards is refunded automatically. Asking again for the same flight while it waits returns the same payment. ' +
+      'Lower fare: the same hold, then the difference is refunded to the card and the booking moves (`outcome: CHANGED`, with `refund`). If the refund cannot be sent the booking is not changed (503) and asking again for the same flight continues it. ' +
+      'Seats chosen on the old flight do not carry over. Round-trip bookings answer 409. While Stripe is processing a payment of the booking the change answers 409. Another traveler and an unknown id both answer 404; only role USER can call it.',
   })
   @ApiOkResponse({
-    type: FlightBookingSummaryResponseDto,
-    description:
-      'The updated confirmed booking, with the replacement flight resolved in `flight` and `segments`; the booking id, reference, passengers and total are preserved.',
+    type: FlightChangeResponseDto,
+    description: 'The outcome, the totals and the booking as it is after the call (with `pendingChange` while a change waits).',
   })
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
-    description: 'Missing or invalid flightId, or an unknown body field',
+    description: 'Missing or invalid flightId, confirm or expectedDifferenceCents, or an unknown body field',
   })
   @ApiForbiddenResponse({
     type: ErrorResponseDto,
@@ -207,7 +207,11 @@ export class FlightBookingsController {
   @ApiConflictResponse({
     type: ErrorResponseDto,
     description:
-      'The booking is not CONFIRMED, is a round trip, is already on that flight, has departed, the replacement changes the route/airline, is not SCHEDULED (including a replacement cancelled between the first check and the change), has too few seats or cannot carry the booked baggage, the fare changes (the difference is in the message), or another request changed the booking first',
+      'The booking is not CONFIRMED, is a round trip, is already on that flight, has departed, the replacement changes the route/airline, is not SCHEDULED, has too few seats or cannot carry the booked baggage, the fare difference is not the one confirmed (the current one is in the message), a payment is being processed, or another request changed the booking first',
+  })
+  @ApiServiceUnavailableResponse({
+    type: ErrorResponseDto,
+    description: 'Stripe could not open the payment or send the refund; nothing was changed and the request can be repeated',
   })
   changeFlight(
     @CurrentUser() user: AuthenticatedUser,

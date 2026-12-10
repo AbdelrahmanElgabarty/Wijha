@@ -45,6 +45,46 @@ export class FlightBookingRefundDto {
   createdAt: Date;
 }
 
+/** FLT-27: a flight change waiting for its fare-difference payment (or its refund to be sent). */
+export class FlightPendingChangeDto {
+  @ApiProperty({ example: '674a1b2c3d4e5f6a7b8c9d0e', description: 'The replacement flight.' })
+  replacementFlightId: string;
+
+  @ApiProperty({ example: 4500, description: 'Positive: still to pay; negative: to be refunded. Integer cents.' })
+  differenceCents: number;
+
+  @ApiProperty({ example: 49500, description: 'The booking total once the change is applied.' })
+  newTotalCents: number;
+
+  @ApiProperty({
+    example: '2026-11-18T10:10:00.000Z',
+    description: 'The replacement seats are held until then; after it the change is released and nothing is charged.',
+  })
+  expiresAt: string;
+}
+
+/** FLT-27: one fare difference paid or refunded by a flight change. */
+export class FlightFareChangeDto {
+  @ApiProperty({ enum: ['PAYMENT', 'REFUND'], example: 'PAYMENT' })
+  kind: 'PAYMENT' | 'REFUND';
+
+  @ApiProperty({ example: 4500, description: 'Integer cents, always positive.' })
+  amountCents: number;
+
+  @ApiProperty({ example: 'USD' })
+  currency: string;
+
+  @ApiPropertyOptional({
+    enum: RefundStatus,
+    example: RefundStatus.REFUNDED,
+    description: 'Refunds only: where the refund is.',
+  })
+  refundStatus?: RefundStatus;
+
+  @ApiProperty({ example: '2026-11-18T10:00:00.000Z' })
+  createdAt: string;
+}
+
 export class FlightBookingSummaryResponseDto {
   @ApiProperty({ example: '674a1b2c3d4e5f6a7b8c9d0f' })
   id: string;
@@ -118,4 +158,17 @@ export class FlightBookingSummaryResponseDto {
       'Latest refund for this booking, read through RefundsService.getLatestForBooking; null when no refund was issued. Present on every booking that is no longer pending payment.',
   })
   refund?: FlightBookingRefundDto | null;
+
+  @ApiPropertyOptional({
+    type: FlightPendingChangeDto,
+    description: 'FLT-27: present while a flight change with a different fare is waiting for its payment or refund.',
+  })
+  pendingChange?: FlightPendingChangeDto;
+
+  @ApiPropertyOptional({
+    type: [FlightFareChangeDto],
+    description:
+      'FLT-27: fare differences paid or refunded by flight changes, oldest first. Absent when there are none. The cancellation refund is `refund`, never listed here.',
+  })
+  fareChanges?: FlightFareChangeDto[];
 }

@@ -4,17 +4,32 @@ import type { FlightBookingDetails } from '@/api/flightBookings';
 import type { FlightSearchItem } from '@/api/flights';
 import { ApiError } from '@/lib/api';
 import { flightBookingSummary } from './flightBookingTestData';
-import { FlightChangePanel, splitCandidates } from './FlightChangePanel';
+import { describeChange, FlightChangePanel, splitCandidates } from './FlightChangePanel';
 
 const mocks = vi.hoisted(() => ({
   useApi: vi.fn(),
   change: vi.fn(),
+  preview: vi.fn(),
+  get: vi.fn(),
   confirm: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
   mutate: vi.fn(),
 }));
 vi.mock('@/api/useApi', () => ({ useApi: (...args: unknown[]) => mocks.useApi(...args) }));
-vi.mock('@/api/flightBookings', () => ({ changeFlightBooking: (...args: unknown[]) => mocks.change(...args) }));
+vi.mock('@/api/flightBookings', () => ({
+  changeFlightBooking: (...args: unknown[]) => mocks.change(...args),
+  previewFlightChange: (...args: unknown[]) => mocks.preview(...args),
+  getFlightBooking: (...args: unknown[]) => mocks.get(...args),
+}));
+vi.mock('./FlightChangePayment', () => ({
+  FlightChangePayment: (props: { amountCents: number; onPaid: () => void; onClose: () => void }) => (
+    <div>
+      <p>Card form for {props.amountCents}</p>
+      <button type="button" onClick={props.onPaid}>Fake pay</button>
+      <button type="button" onClick={props.onClose}>Not now</button>
+    </div>
+  ),
+}));
 vi.mock('@/components/ConfirmProvider', () => ({ useConfirm: () => mocks.confirm }));
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => mocks.toast }));
 
@@ -60,6 +75,8 @@ function mount(booking: FlightBookingDetails = flightBookingSummary) {
 beforeEach(() => {
   answer(results);
   mocks.change.mockReset();
+  mocks.preview.mockReset().mockResolvedValue({ outcome: 'PREVIEW', differenceCents: 0, currency: 'USD' });
+  mocks.get.mockReset();
   mocks.confirm.mockReset().mockImplementation(async (options: { onConfirm?: () => Promise<void> }) => {
     await options.onConfirm?.();
     return true;
@@ -71,14 +88,22 @@ beforeEach(() => {
 });
 
 describe('splitCandidates (FLT-27)', () => {
-  it('keeps other flights of the same airline with the same fare and enough seats', () => {
+  it('keeps other flights of the same airline with enough seats, at any fare', () => {
     const segment = flightBookingSummary.segments[0]!;
-    const { allowed, otherFare } = splitCandidates(results, segment);
-    expect(allowed.map((item) => item.flightNumber)).toEqual(['ZT200']);
-    // ZT300 has another fare; the booked flight and the other airline are not counted.
-    expect(otherFare).toBe(1);
+    const { allowed, unavailable } = splitCandidates(results, segment);
+    // The booked flight and the other airline are not counted; ZT300's higher fare is allowed now.
+    expect(allowed.map((item) => item.flightNumber)).toEqual(['ZT200', 'ZT300']);
+    expect(unavailable).toBe(0);
     const full = flight('flight-5', 'ZT500', 45000, { cabins: [{ cabinClass: 'ECONOMY', priceCents: 45000, availableSeats: 0 }] });
-    expect(splitCandidates([full], segment)).toEqual({ allowed: [], otherFare: 1 });
+    expect(splitCandidates([full], segment)).toEqual({ allowed: [], unavailable: 1 });
+  });
+});
+
+describe('describeChange (FLT-27)', () => {
+  it('says what happens to the money for the same, a higher and a lower fare', () => {
+    expect(describeChange('ZT200', 'Jan 11', 0, 'USD')).toMatch(/at the same fare/);
+    expect(describeChange('ZT300', 'Jan 11', 7000, 'USD')).toMatch(/costs \$70\.00 more in total\. You pay only the difference/);
+    expect(describeChange('ZT300', 'Jan 11', -7000, 'USD')).toMatch(/costs \$70\.00 less in total\. .*refunded to the card/);
   });
 });
 
@@ -109,13 +134,14 @@ describe('FlightChangePanel (FLT-27, row 30)', () => {
     const key = mocks.useApi.mock.calls.at(-1)?.[0] as string;
     expect(key).toBe('/api/flights/search?departureAirport=CAI&arrivalAirport=JFK&departureDate=2027-01-11&passengers=1&cabinClass=ECONOMY&limit=50');
     expect(screen.getByRole('button', { name: 'Change to ZT200' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Change to ZT300' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Change to ZT300' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Change to XX400' })).toBeNull();
-    expect(screen.getByText(/1 other flight of this airline that day has a/)).toBeVisible();
+    expect(screen.getByText(/same fare/)).toBeVisible();
+    expect(screen.getByText(/\$520\.00 per adult \(\+\$70\.00\)/)).toBeVisible();
   });
 
   it('says so when no flight that day can take the booking', () => {
-    answer([results[2]!]);
+    answer([flight('flight-5', 'ZT500', 45000, { cabins: [{ cabinClass: 'ECONOMY', priceCents: 45000, availableSeats: 0 }] })]);
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Change flight' }));
     fireEvent.click(screen.getByRole('button', { name: 'Find flights' }));
@@ -124,7 +150,7 @@ describe('FlightChangePanel (FLT-27, row 30)', () => {
 
   it('asks first, then moves the booking and hands back the updated booking', async () => {
     const updated = { ...flightBookingSummary, segments: [{ ...flightBookingSummary.segments[0]!, flightId: 'flight-2' }] };
-    mocks.change.mockResolvedValue(updated);
+    mocks.change.mockResolvedValue({ outcome: 'CHANGED', differenceCents: 0, currency: 'USD', booking: updated });
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Change flight' }));
     fireEvent.click(screen.getByRole('button', { name: 'Find flights' }));
@@ -133,7 +159,8 @@ describe('FlightChangePanel (FLT-27, row 30)', () => {
     const options = mocks.confirm.mock.calls[0]![0] as { title: string; message: string };
     expect(options.title).toBe('Move to ZT200?');
     expect(options.message).toMatch(/Seats chosen on the current flight are released/);
-    expect(mocks.change).toHaveBeenCalledWith('booking-1', 'flight-2');
+    expect(mocks.preview).toHaveBeenCalledWith('booking-1', 'flight-2');
+    expect(mocks.change).toHaveBeenCalledWith('booking-1', 'flight-2', 0);
     expect(mocks.toast.success).toHaveBeenCalledWith('Your booking is now on ZT200.');
     expect(screen.queryByRole('button', { name: 'Change to ZT200' })).toBeNull();
   });
@@ -159,5 +186,74 @@ describe('FlightChangePanel (FLT-27, row 30)', () => {
     expect(mocks.toast.error.mock.calls[0]![0]).toMatch(/^We couldn’t change the flight\./);
     expect(mocks.mutate).toHaveBeenCalled();
     expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('higher fare: confirms the previewed difference, shows the card form, and reloads the booking once paid', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mocks.preview.mockResolvedValue({ outcome: 'PREVIEW', differenceCents: 7000, currency: 'USD' });
+      const pendingBooking = { ...flightBookingSummary, pendingChange: { replacementFlightId: 'flight-3', differenceCents: 7000, newTotalCents: 52000, expiresAt: '2026-12-09T10:10:00.000Z' } };
+      mocks.change.mockResolvedValue({
+        outcome: 'PAYMENT_REQUIRED',
+        differenceCents: 7000,
+        currency: 'USD',
+        booking: pendingBooking,
+        payment: { paymentId: 'pay-1', clientSecret: 'pi_1_secret', amountCents: 7000, currency: 'USD', expiresAt: '2026-12-09T10:10:00.000Z' },
+      });
+      const moved = { ...flightBookingSummary, segments: [{ ...flightBookingSummary.segments[0]!, flightId: 'flight-3' }] };
+      mocks.get.mockResolvedValue(moved);
+      mount();
+      fireEvent.click(screen.getByRole('button', { name: 'Change flight' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Find flights' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Change to ZT300' }));
+
+      await waitFor(() => expect(screen.getByText('Card form for 7000')).toBeVisible());
+      const options = mocks.confirm.mock.calls[0]![0] as { confirmLabel: string; message: string };
+      expect(options.confirmLabel).toBe('Continue to payment');
+      expect(mocks.change).toHaveBeenCalledWith('booking-1', 'flight-3', 7000);
+      expect(onChanged).toHaveBeenCalledWith(pendingBooking);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fake pay' }));
+      await vi.advanceTimersByTimeAsync(2500);
+      await waitFor(() => expect(onChanged).toHaveBeenLastCalledWith(moved));
+      expect(mocks.toast.success).toHaveBeenCalledWith('Payment received. Your booking is now on ZT300.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lower fare: moves the booking and says the difference is on its way back', async () => {
+    mocks.preview.mockResolvedValue({ outcome: 'PREVIEW', differenceCents: -7000, currency: 'USD' });
+    const updated = { ...flightBookingSummary, segments: [{ ...flightBookingSummary.segments[0]!, flightId: 'flight-2' }] };
+    mocks.change.mockResolvedValue({
+      outcome: 'CHANGED',
+      differenceCents: -7000,
+      currency: 'USD',
+      booking: updated,
+      refund: { id: 'r1', bookingType: 'FLIGHT', bookingId: 'booking-1', status: 'REFUNDED', amountCents: 7000, currency: 'USD', createdAt: '2026-12-09T10:00:00.000Z' },
+    });
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Change flight' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find flights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change to ZT200' }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(updated));
+    expect(mocks.change).toHaveBeenCalledWith('booking-1', 'flight-2', -7000);
+    expect(mocks.toast.success).toHaveBeenCalledWith('Your booking is now on ZT200. $70.00 is on its way back to your card.');
+  });
+
+  it('offers to pay a change that is still waiting, for the same flight and difference', async () => {
+    const pendingBooking = { ...flightBookingSummary, pendingChange: { replacementFlightId: 'flight-3', differenceCents: 7000, newTotalCents: 52000, expiresAt: '2026-12-09T10:10:00.000Z' } };
+    mocks.change.mockResolvedValue({
+      outcome: 'PAYMENT_REQUIRED',
+      differenceCents: 7000,
+      currency: 'USD',
+      booking: pendingBooking,
+      payment: { paymentId: 'pay-1', clientSecret: 'pi_1_secret', amountCents: 7000, currency: 'USD', expiresAt: '2026-12-09T10:10:00.000Z' },
+    });
+    mount(pendingBooking);
+    expect(screen.getByText(/A change to another flight is waiting: \$70\.00 to pay/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Pay now' }));
+    await waitFor(() => expect(screen.getByText('Card form for 7000')).toBeVisible());
+    expect(mocks.change).toHaveBeenCalledWith('booking-1', 'flight-3', 7000);
   });
 });

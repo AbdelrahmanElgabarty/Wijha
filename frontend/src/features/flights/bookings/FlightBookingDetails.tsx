@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ApiError, isNotFoundError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
+import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import { FlightETicketDownload } from './FlightETicketDownload';
 import { FlightBookingItinerary } from './FlightBookingItinerary';
@@ -354,6 +355,20 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
             ) : null}
             {showingBooking.status === 'CONFIRMED' && !refund && hasSummary ? (
               <p className={styles.muted}>No refund has been recorded for this booking.</p>
+            ) : null}
+            {'fareChanges' in showingBooking && showingBooking.fareChanges?.length ? (
+              <div>
+                <h3>Flight changes</h3>
+                <ul aria-label="Fare differences from flight changes">
+                  {showingBooking.fareChanges.map((change) => (
+                    <li key={`${change.kind}-${change.createdAt}`}>
+                      {change.kind === 'PAYMENT' ? 'Paid' : 'Refunded'} {formatMoney(change.amountCents, change.currency)} fare
+                      difference on {formatInZone(change.createdAt, 'UTC', { showZone: true })}
+                      {change.refundStatus ? <> <StatusBadge status={change.refundStatus} /></> : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
           </section>
         </div>
