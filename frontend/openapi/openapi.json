@@ -7843,7 +7843,7 @@
     },
     "/api/flights/{id}/passengers/export": {
       "get": {
-        "description": "UTF-8 text/csv starting with a byte order mark (so spreadsheets show Arabic and other non-Latin names correctly), with a header row (Booking reference, Booking status, Passenger name, Passenger type, Cabin, Seat) and one row per passenger of every CONFIRMED or COMPLETED booking; Seat is the seat number the passenger chose on this flight, empty when none was chosen. The file is named <airline code>-<flight number>-<departure date at the departure airport>-passengers.csv, e.g. MS-MS900-2090-12-01-passengers.csv. Values are quoted where needed, and a value starting with = + - or @ is prefixed so a spreadsheet cannot run it as a formula. Passport/ID numbers and dates of birth are not exported.",
+        "description": "UTF-8 text/csv starting with a byte order mark (so spreadsheets show Arabic and other non-Latin names correctly), with a header row (Booking reference, Booking status, Passenger name, Passenger type, Cabin, Seat) and one row per passenger of every CONFIRMED or COMPLETED booking; Seat is the seat number the passenger chose on this flight, empty when none was chosen. The file is named <flight number>-<departure date at the departure airport>-passengers.csv, e.g. MS900-2090-12-01-passengers.csv; a flight number that does not start with the airline code (the code was changed later) gets the code in front, e.g. MS-XY901-2090-12-01-passengers.csv. Values are quoted where needed, and a value starting with = + - or @ is prefixed so a spreadsheet cannot run it as a formula. Passport/ID numbers and dates of birth are not exported.",
         "operationId": "FlightsController_exportPassengers",
         "parameters": [
           {

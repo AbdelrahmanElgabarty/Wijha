@@ -455,8 +455,8 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
 
       expect(res.headers['content-type']).toMatch(/^text\/csv/);
       expect(res.headers['content-disposition']).toBe(
-        // <airline code>-<flight number>-<local departure date at the departure airport>
-        'attachment; filename="MS-MS900-2090-12-01-passengers.csv"',
+        // <flight number>-<local departure date at the departure airport>; MS900 already names airline MS
+        'attachment; filename="MS900-2090-12-01-passengers.csv"',
       );
       expect(res.text.startsWith('\uFEFF')).toBe(true); // UTF-8 BOM, so spreadsheets read the names right
       const lines = res.text
@@ -491,6 +491,23 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
         .expect(200);
       expect(res.text.replace(/^\uFEFF/, '').trim()).toBe(
         'Booking reference,Booking status,Passenger name,Passenger type,Cabin,Seat',
+      );
+    });
+
+    it('puts the airline code in front of a flight number that does not start with it', async () => {
+      // New flights must start with the airline's code, but the airline can change its code later (FLT-01) and its
+      // older flights keep their numbers: here a flight still numbered for the old code "XY".
+      const other = await createFlight('MS901');
+      await db
+        .collection('flights')
+        .updateOne({ _id: new Types.ObjectId(other) }, { $set: { flightNumber: 'XY901' } });
+      const res = await http()
+        .get(EXPORT(other))
+        .set('Cookie', moderator)
+        .buffer(true)
+        .expect(200);
+      expect(res.headers['content-disposition']).toBe(
+        'attachment; filename="MS-XY901-2090-12-01-passengers.csv"',
       );
     });
 

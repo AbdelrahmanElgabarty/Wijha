@@ -180,8 +180,9 @@ export class FlightRosterService {
    * quotes and line breaks are quoted, and a value that a spreadsheet would run as a formula is neutralised.
    * Passport/ID numbers and dates of birth are not exported. A legacy booking without passenger details
    * gets one row with an empty name so the booking still appears in the file. The file starts with a UTF-8 BOM so
-   * spreadsheets read non-Latin names correctly, and is named `<airline code>-<flight number>-<local departure
-   * date>-passengers.csv` (only letters, digits, dot, underscore and hyphen; anything else becomes "_").
+   * spreadsheets read non-Latin names correctly, and is named `<flight number>-<local departure date>-passengers.csv`
+   * (only letters, digits, dot, underscore and hyphen; anything else becomes "_"). The flight number normally starts
+   * with the airline's code ("MS900"); if it does not, the code is put in front ("MS-XY900") so the airline is named.
    */
   async exportPassengers(
     user: AuthenticatedUser,
@@ -215,6 +216,9 @@ export class FlightRosterService {
       });
     }
     const airline = await this.airlines.getById(flight.airlineId.toString());
+    const flightName = flight.flightNumber.startsWith(airline.code)
+      ? flight.flightNumber
+      : `${airline.code}-${flight.flightNumber}`;
     return {
       content:
         UTF8_BOM +
@@ -225,7 +229,7 @@ export class FlightRosterService {
           record_delimiter: '\r\n',
         }),
       filename:
-        `${airline.code}-${flight.flightNumber}-${flight.departureLocalDate}-passengers.csv`.replace(
+        `${flightName}-${flight.departureLocalDate}-passengers.csv`.replace(
           /[^A-Za-z0-9._-]/g,
           '_',
         ),
