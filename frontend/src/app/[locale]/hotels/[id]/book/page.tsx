@@ -8,7 +8,10 @@ import { HotelBookingClient } from '@/features/hotels/HotelBookingClient';
 import { stayDateError } from '@/features/hotels/hotelDetails';
 import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Choose hotel rooms | ${SITE_NAME}` };
+export const metadata: Metadata = {
+  title: `Choose hotel rooms | ${SITE_NAME}`,
+  description: 'Pick the rooms for your dates, hold them and pay to confirm the stay.',
+};
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

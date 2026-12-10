@@ -11,6 +11,7 @@ import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = {
   title: `Book a flight | ${SITE_NAME}`,
+  description: 'Enter the passengers, hold the seats and pay to confirm the booking.',
   robots: { index: false },
 };
 

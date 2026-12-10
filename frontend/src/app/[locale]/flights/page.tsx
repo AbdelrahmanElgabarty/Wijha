@@ -6,7 +6,10 @@ import { Spinner } from '@/components/Spinner';
 import { FlightSearch } from '@/features/flights/FlightSearch';
 import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Flights | ${SITE_NAME}` };
+export const metadata: Metadata = {
+  title: `Flights | ${SITE_NAME}`,
+  description: 'Search one-way and round-trip flights, compare fares by cabin and choose the one that fits.',
+};
 
 export default function FlightsPage() {
   return (

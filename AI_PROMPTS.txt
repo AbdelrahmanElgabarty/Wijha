@@ -6860,3 +6860,16 @@ Related Requirement: GEN (theme template, buttons)
 Prompt: "adjust this, all of the buttons when u hover it covers the text with the hover fill" (screenshot of the home page in dark mode with the hovered "Find hotels" button showing only its fill).
 How the output was used: Cause found: a link styled as a button (<a class="btn btn-primary">) also matches the global a:hover rule, which is more specific than .btn-primary and sets the text to --primary-hover, the same colour as the primary hover fill, so the text vanished. Real <button>s were not affected. Each .btn hover rule (plain, primary, danger) now states its own text colour (inherit, --on-primary, --on-danger) in globals.css.
 Verification: New theme.test.ts cases check that each .btn hover rule sets its text colour; they fail on the old CSS (3 of 3) and pass with the fix. Headless Edge with :hover forced on link and button versions in light and dark: before, the primary link's text equalled its fill (rgb(34,79,90) light, rgb(162,202,210) dark) and danger links were teal on red; after, the text is --on-primary / --foreground / --on-danger in both themes. Full frontend suite, tsc and eslint.
+
+================================================
+Date: 2026-12-10
+Student: Yusuf Eser
+Tool: Claude Code (Opus 5.5)
+Related Requirement: GEN-16 (SCRUM-213)
+
+Prompt:
+SEO metadata and accessibility pass on the public pages (flights, hotels, blog, explore): each public page needs a title and a description, images need alt text, and pages must work with the keyboard. Check them all and fix what is missing, with only small fixes on other authors' pages.
+
+How the output was used:
+Audited every public route under app/[locale]: flights, flight details, flight booking, hotels, hotel details, hotel rooms, blog, tag, post, explore, public itinerary and author pages. The blog, tag, post, explore, public itinerary and author pages already had a title and description. The six flight and hotel pages had a title only, so they now have their own description, matching what each page shows. Alt text: every image (post, hotel and activity photos, upload previews) already has a descriptive alt, and decorative SVGs are aria-hidden. Keyboard: no click handlers on non-interactive elements; the skip link, the visible focus styles, the place picker (arrow keys, Enter, Escape), the dialogs and the menus already work with the keyboard, so nothing changed there. Added publicMetadata.test.ts to keep a title and a distinct description (30-160 characters) on each fixed-metadata page.
+Verification: frontend vitest 1792/1794 (8 new tests; the 2 failures are the known api.test.ts Blob.text() ones under Node 26 jsdom), tsc --noEmit and eslint clean. Not checked in a browser or at phone width.
