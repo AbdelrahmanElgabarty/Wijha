@@ -107,18 +107,23 @@ describe('ACC-12 posts of a deactivated author are hidden (e2e)', () => {
   // An account deactivated before m10: DEACTIVATED, but still under its real name (no anonymizedAt). Its posts stay hidden.
   const legacyDeactivate = () => setStatus(goneId, 'DEACTIVATED');
 
-  it('m10: after the author deletes their account, the post stays up under "Deleted user", and so does their author page', async () => {
+  it('ACC-12: after the author deactivates their own account (anonymised, m10), the post is hidden everywhere and so is their author page', async () => {
     await deactivateThroughRoute();
 
-    expect(titles(await http().get('/api/posts').expect(200))).toEqual(['Gone trip', 'Stay trip']);
-    const post = await http().get(`/api/posts/${gonePost}`).expect(200);
-    expect(post.body.author).toEqual({ id: goneId, name: 'Deleted user' });
-    expect(titles(await http().get('/api/posts?q=Gina').expect(200))).toEqual([]); // the real name is gone
-    expect(titles(await http().get('/api/tags/cairo/posts').expect(200))).toEqual(['Gone trip', 'Stay trip']);
-    await http().get(`/api/posts/${gonePost}/comments`).set('Cookie', readerCookie).expect(200);
-    const author = await http().get(`/api/authors/${goneId}`).expect(200);
-    expect(author.body).toMatchObject({ id: goneId, name: 'Deleted user', itineraries: { total: 0 } });
-    expect(author.body.posts.items.map((p: { title: string }) => p.title)).toEqual(['Gone trip']);
+    expect(titles(await http().get('/api/posts').expect(200))).toEqual(['Stay trip']);
+    expect(titles(await http().get('/api/posts?q=trip').expect(200))).toEqual(['Stay trip']);
+    expect(titles(await http().get('/api/posts?q=Gina').expect(200))).toEqual([]);
+    expect(titles(await http().get('/api/tags/cairo/posts').expect(200))).toEqual(['Stay trip']);
+    // Counts and pages only count what is shown.
+    expect((await http().get('/api/posts').expect(200)).body.total).toBe(1);
+    await http().get(`/api/posts/${gonePost}`).expect(404);
+    await http().get(`/api/posts/${gonePost}/comments`).set('Cookie', readerCookie).expect(404);
+    await http().post(`/api/posts/${gonePost}/like`).set('Cookie', readerCookie).expect(404);
+    await http().get(`/api/authors/${goneId}`).expect(404);
+
+    // Their comment on someone else's post stays, as "Deleted user" (ACC-12).
+    const comments = await http().get(`/api/posts/${stayPost}/comments`).set('Cookie', readerCookie).expect(200);
+    expect(comments.body.items.map((c: { author: { name: string } }) => c.author.name)).toContain('Deleted user');
   });
 
   it('keeps the post public while the author is active (baseline)', async () => {

@@ -165,14 +165,14 @@ export class UsersService {
   }
 
   /**
-   * ACC-12: ids of the DEACTIVATED users whose content must stay hidden, so other modules can leave it out of a
-   * database filter (`authorId: { $nin: ids }`) and keep pagination totals correct. m10: an account deleted with
-   * its name and email anonymised (`anonymizedAt`) is not returned: its published posts stay up as "Deleted user".
-   * The collection is small and `status` is not indexed, so this is a scan of users.
+   * ACC-12: ids of the DEACTIVATED users whose posts must stay hidden, so other modules can leave them out of a
+   * database filter (`authorId: { $nin: ids }`) and keep pagination totals correct. Every deactivated account counts,
+   * anonymised (m10, self-deactivated) or not: the workbook hides their posts and public itineraries and shows only
+   * their comments and reviews, as "Deleted user". SUSPENDED accounts are not returned (ACC-16). The collection is small and `status` is not indexed, so this is a scan of users.
    */
   async findDeactivatedIds(): Promise<Types.ObjectId[]> {
     const rows = await this.userModel
-      .find({ status: AccountStatus.DEACTIVATED, anonymizedAt: { $exists: false } })
+      .find({ status: AccountStatus.DEACTIVATED })
       .select('_id')
       .lean()
       .exec();
@@ -180,13 +180,13 @@ export class UsersService {
   }
 
   /**
-   * ACC-12: true only for an existing DEACTIVATED user whose content must stay hidden (unknown or malformed ids are
-   * false). m10: an anonymised deleted account is false, like in `findDeactivatedIds`.
+   * ACC-12: true only for an existing DEACTIVATED user, anonymised or not, whose posts must stay hidden (unknown or
+   * malformed ids are false). SUSPENDED is false (ACC-16), like in `findDeactivatedIds`.
    */
   async isDeactivated(id: string): Promise<boolean> {
     if (!Types.ObjectId.isValid(id)) return false;
-    const user = await this.userModel.findById(id).select('status anonymizedAt').lean().exec();
-    return user?.status === AccountStatus.DEACTIVATED && !user.anonymizedAt;
+    const user = await this.userModel.findById(id).select('status').lean().exec();
+    return user?.status === AccountStatus.DEACTIVATED;
   }
 
   /**
@@ -209,7 +209,7 @@ export class UsersService {
    * read-then-write). Returns false when the user was not ACTIVE any more (e.g. a parallel call won).
    * m10 (Ahmed's decision): the same update anonymises the account. The name becomes "Deleted user", the email a
    * placeholder that can never receive mail (`.invalid`), so the real address can register again, and the phone
-   * number is removed. Published posts stay up under "Deleted user".
+   * number is removed. Their posts and public itineraries are hidden; comments and reviews show "Deleted user".
    */
   async deactivate(id: string, now = new Date()): Promise<boolean> {
     if (!Types.ObjectId.isValid(id)) return false;

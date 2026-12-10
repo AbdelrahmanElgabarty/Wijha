@@ -30,8 +30,8 @@ export class AuthorsService {
     // A malformed id can never match a user: same 404 as an unknown one (no CastError reaches the client).
     if (!/^[0-9a-f]{24}$/i.test(id)) throw new NotFoundException('Author not found');
     const user = await this.users.findById(id);
-    // m10: an anonymised deleted account keeps its page, as "Deleted user" with its published posts only.
-    if (!user || (user.status === AccountStatus.DEACTIVATED && !user.anonymizedAt)) {
+    // ACC-12: a deactivated account (anonymised or not) has no public page: its posts and itineraries are hidden.
+    if (!user || user.status === AccountStatus.DEACTIVATED) {
       throw new NotFoundException('Author not found');
     }
 

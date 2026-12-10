@@ -62,7 +62,7 @@ export class UsersController {
   @Roles(Role.USER)
   @ApiOperation({
     summary:
-      'Deactivate your own account (ACC-12). Needs { "confirm": true }. Blocked while you have an upcoming CONFIRMED flight or hotel booking. Clears the auth cookies; the account can no longer log in. The account is anonymised in the same update: its name becomes "Deleted user", its email a placeholder (so the address can register again) and its phone number is removed. Published posts stay up under "Deleted user"; bookings, itineraries and other records stay in the database.',
+      'Deactivate your own account (ACC-12). Needs { "confirm": true }. Blocked while you have an upcoming CONFIRMED flight or hotel booking. Clears the auth cookies; the account can no longer log in. The account is anonymised in the same update: its name becomes "Deleted user", its email a placeholder (so the address can register again) and its phone number is removed. Posts and public itineraries are hidden; comments and reviews show "Deleted user"; bookings, itineraries and other records stay in the database.',
   })
   @ApiOkResponse({ type: DeactivateAccountResponseDto, description: 'Account deactivated; both auth cookies are cleared' })
   @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Field-level errors: confirm missing, not exactly true, or an unknown field' })
