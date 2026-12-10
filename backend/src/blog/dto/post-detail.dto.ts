@@ -51,7 +51,7 @@ export class PostDetailDto {
     type: PublicItineraryRowDto,
     nullable: true,
     description:
-      'The attached itinerary (BLG-13), shown only while it is public (not hidden, author active); otherwise null.',
+      'The attached itinerary (BLG-13), shown only while it is public (not hidden, author not deactivated); otherwise null.',
   })
   itinerary: PublicItineraryRowDto | null;
 

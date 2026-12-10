@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { FilterQuery, Model } from 'mongoose';
 import {
   AccountStatus,
   paginate,
@@ -45,17 +45,18 @@ export class ItinerariesPublicService {
 
   /**
    * ITN-20, ITN-21: the shared search: PUBLIC itineraries that an admin has not hidden and whose author's account
-   * is still ACTIVE (ACC-12 hides a suspended or deactivated author's public itineraries), most recently
+   * is not deactivated (ACC-12 hides a deactivated author's public itineraries; ACC-16 keeps a suspended author's
+   * visible), most recently
    * updated first, paginated. Visibility is read on every request, so setting PRIVATE removes an itinerary
    * from the next search on.
    *
    * ITN-21 filters (all that are sent must match): `q`, a plain-text keyword (never a pattern) found in the title,
    * in the name of one of its countries or in the name of a city it visits; `minDays` and `maxDays`, the number of
    * days; `countryCode`; `cityId`. The base conditions are always part of the filter, so no combination of
-   * filters can show a private, hidden or inactive-author itinerary.
+   * filters can show a private, hidden or deactivated-author itinerary.
    *
-   * The author check goes through UsersService.isActive (the Users module's exported method), once per
-   * distinct author with public itineraries, so the page and the total count only what is shown.
+   * The author check is part of the database filter (UsersService.findAllDeactivatedIds), so the page and the total
+   * count only what is shown.
    */
   async searchPublic(
     query: PublicSearchQueryDto,
@@ -74,16 +75,8 @@ export class ItinerariesPublicService {
     }
 
     const shared = { visibility: Visibility.PUBLIC, isHidden: false };
-    const authorIds = (await this.model
-      .distinct('authorId', shared)
-      .exec()) as Types.ObjectId[];
-    const active = await Promise.all(
-      authorIds.map((authorId) => this.users.isActive(authorId.toString())),
-    );
-    const activeAuthorIds = authorIds.filter((_, index) => active[index]);
-
     const clauses: FilterQuery<Itinerary>[] = [
-      { ...shared, authorId: { $in: activeAuthorIds } },
+      { ...shared, authorId: { $nin: await this.users.findAllDeactivatedIds() } },
     ];
     if (q) clauses.push(await this.keywordClause(q, shared));
     if (countryCode) clauses.push({ countryCodes: countryCode });
@@ -109,7 +102,7 @@ export class ItinerariesPublicService {
   /**
    * ITN-21: the read-only view of one public itinerary, open to guests: author name, days with their activities, the
    * budget totals and, on a clone, the credit to the original author. It
-   * answers 404 for anything that search would not list (private, hidden by an admin, author not ACTIVE, unknown
+   * answers 404 for anything that search would not list (private, hidden by an admin, author deactivated, unknown
    * id), so nothing reveals that a private itinerary exists. The author's account is read here too, because the
    * view shows the name.
    */
@@ -131,7 +124,7 @@ export class ItinerariesPublicService {
 
   /**
    * The public itinerary that the read-only view and the clone work from, with its author's account: 404 for
-   * anything search would not list (private, hidden by an admin, author not ACTIVE, unknown id).
+   * anything search would not list (private, hidden by an admin, author deactivated, unknown id).
    */
   async loadPublic(
     id: string,
@@ -143,7 +136,7 @@ export class ItinerariesPublicService {
     if (!itinerary) throw new NotFoundException('Itinerary not found');
 
     const author = await this.users.findById(itinerary.authorId.toString());
-    if (!author || author.status !== AccountStatus.ACTIVE) {
+    if (!author || author.status === AccountStatus.DEACTIVATED) {
       throw new NotFoundException('Itinerary not found');
     }
     return { itinerary, author };

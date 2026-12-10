@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ProjectionType, Types } from 'mongoose';
-import { AccountStatus, paginate, PaginationDto, PostStatus, toPaginated, Visibility } from '../common';
+import { AccountStatus, paginate, PaginationDto, PostStatus, Visibility } from '../common';
 import { toPublicItineraryRow } from '../itineraries/dto/public-itinerary-row.dto';
 import { Itinerary } from '../itineraries/schemas/itinerary.schema';
 import { UsersService } from '../users/users.service';
@@ -46,15 +46,14 @@ export class AuthorsService {
       projection: POST_LIST_ROW_PROJECTION as unknown as ProjectionType<Post>,
     });
 
-    // Same rules as the public itinerary search (ITN-20): PUBLIC, not hidden, and only while the author is ACTIVE
-    // (so a SUSPENDED author's page lists no itineraries, matching GET /api/itineraries/public/:id, which 404s them).
-    const itinerariesPage =
-      user.status === AccountStatus.ACTIVE
-        ? await paginate(this.itineraries, { authorId, visibility: Visibility.PUBLIC, isHidden: false }, query, {
-            map: toPublicItineraryRow,
-            sort: { updatedAt: -1, _id: -1 },
-          })
-        : toPaginated([], 0, query.page, query.limit);
+    // Same rules as the public itinerary search (ITN-20): PUBLIC and not hidden. A deactivated author already 404'd
+    // above (ACC-12); a SUSPENDED author's itineraries stay listed (ACC-16: visible unless hidden through GEN-10).
+    const itinerariesPage = await paginate(
+      this.itineraries,
+      { authorId, visibility: Visibility.PUBLIC, isHidden: false },
+      query,
+      { map: toPublicItineraryRow, sort: { updatedAt: -1, _id: -1 } },
+    );
 
     return {
       id,

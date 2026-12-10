@@ -165,10 +165,21 @@ export class UsersService {
   }
 
   /**
+   * ITN-20 (ACC-12 / ACC-16): ids of EVERY deactivated account, anonymised or not, so the public itinerary search can
+   * leave their itineraries out of its database filter. Since ACC-12 counts anonymised accounts too, this is the same
+   * set as `findDeactivatedIds`. Suspended accounts are not returned: ACC-16 keeps their content visible unless an admin
+   * hides it (GEN-10).
+   */
+  async findAllDeactivatedIds(): Promise<Types.ObjectId[]> {
+    return this.findDeactivatedIds();
+  }
+
+  /**
    * ACC-12: ids of the DEACTIVATED users whose posts must stay hidden, so other modules can leave them out of a
    * database filter (`authorId: { $nin: ids }`) and keep pagination totals correct. Every deactivated account counts,
    * anonymised (m10, self-deactivated) or not: the workbook hides their posts and public itineraries and shows only
-   * their comments and reviews, as "Deleted user". SUSPENDED accounts are not returned (ACC-16). The collection is small and `status` is not indexed, so this is a scan of users.
+   * their comments and reviews, as "Deleted user". SUSPENDED accounts are not returned (ACC-16). The collection is
+   * small and `status` is not indexed, so this is a scan of users.
    */
   async findDeactivatedIds(): Promise<Types.ObjectId[]> {
     const rows = await this.userModel

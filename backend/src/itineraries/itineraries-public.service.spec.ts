@@ -236,7 +236,7 @@ describe('Public search and read-only view (ITN-21) with an isolated MongoDB', (
   });
 
   describe('searchPublic: what never shows up', () => {
-    it('never lists a private itinerary, a hidden one or one of a suspended or deactivated author, whatever the filters', async () => {
+    it('never lists a private itinerary, a hidden one or one of a deactivated author, whatever the filters', async () => {
       const shown = await createPublic(author, 'Nile shown', {
         cities: ['cairo'],
       });
@@ -250,8 +250,8 @@ describe('Public search and read-only view (ITN-21) with an isolated MongoDB', (
         cities: ['cairo'],
       });
       await model.updateOne({ _id: hidden }, { isHidden: true });
-      await createPublic(other, 'Nile suspended author', { cities: ['cairo'] });
-      await setAccount(other, 'Bob Other', 'SUSPENDED');
+      await createPublic(other, 'Nile deactivated author', { cities: ['cairo'] });
+      await setAccount(other, 'Bob Other', 'DEACTIVATED');
 
       const filters = { q: 'nile', minDays: 1, maxDays: 60, cityId: 'cairo' };
       const result = await publicView.searchPublic({
@@ -315,7 +315,13 @@ describe('Public search and read-only view (ITN-21) with an isolated MongoDB', (
       });
     });
 
-    it('answers 404 for a private itinerary, a hidden one, one of a suspended author and an unknown id', async () => {
+    it('shows the itinerary of a SUSPENDED author, under their name (ACC-16)', async () => {
+      const id = await createPublic(other, 'Still public');
+      await setAccount(other, 'Bob Other', 'SUSPENDED');
+      await expect(publicView.findPublic(id)).resolves.toMatchObject({ id, author: { name: 'Bob Other' } });
+    });
+
+    it('answers 404 for a private itinerary, a hidden one, one of a deactivated author (ACC-12) and an unknown id', async () => {
       const privateId = (
         await service.create(author, {
           title: 'Private',
@@ -325,13 +331,13 @@ describe('Public search and read-only view (ITN-21) with an isolated MongoDB', (
       ).id;
       const hiddenId = await createPublic(author, 'Hidden');
       await model.updateOne({ _id: hiddenId }, { isHidden: true });
-      const suspendedId = await createPublic(other, 'Suspended');
-      await setAccount(other, 'Bob Other', 'SUSPENDED');
+      const deactivatedId = await createPublic(other, 'Deactivated');
+      await setAccount(other, 'Deleted user', 'DEACTIVATED');
 
       for (const id of [
         privateId,
         hiddenId,
-        suspendedId,
+        deactivatedId,
         new Types.ObjectId().toString(),
       ]) {
         await expect(publicView.findPublic(id)).rejects.toMatchObject({

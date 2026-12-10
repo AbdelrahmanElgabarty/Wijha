@@ -2926,7 +2926,7 @@ export interface components {
             commentCount: number;
             /** @description First page of visible comments, oldest first. Logged-in users can retrieve further pages through GET /api/posts/:id/comments. */
             comments: components["schemas"]["CommentResponseDto"][];
-            /** @description The attached itinerary (BLG-13), shown only while it is public (not hidden, author active); otherwise null. */
+            /** @description The attached itinerary (BLG-13), shown only while it is public (not hidden, author not deactivated); otherwise null. */
             itinerary: components["schemas"]["PublicItineraryRowDto"] | null;
         };
         PostLikeResponseDto: {
@@ -6187,7 +6187,7 @@ export interface components {
              */
             name: string | null;
             /**
-             * @description false when the hotel was deactivated or deleted, or the itinerary is no longer public (private, hidden, deleted or its author not active).
+             * @description false when the hotel was deactivated or deleted, or the itinerary is no longer public (private, hidden, deleted or its author deactivated).
              * @example true
              */
             available: boolean;
@@ -12517,7 +12517,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description No such itinerary, or it is private, hidden by an admin, or its author is not active */
+            /** @description No such itinerary, or it is private, hidden by an admin, or its author is deactivated */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -12560,7 +12560,7 @@ export interface operations {
                     "application/pdf": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description No such itinerary, or it is private, hidden by an admin, or its author is not active */
+            /** @description No such itinerary, or it is private, hidden by an admin, or its author is deactivated */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -13145,7 +13145,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description No such itinerary, or it is someone else's and not public (private, hidden by an admin, or its author is not active) */
+            /** @description No such itinerary, or it is someone else's and not public (private, hidden by an admin, or its author is deactivated) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -13800,7 +13800,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };
-            /** @description No such itinerary, or it is private, hidden by an admin, or its author is not active */
+            /** @description No such itinerary, or it is private, hidden by an admin, or its author is deactivated */
             404: {
                 headers: {
                     [name: string]: unknown;

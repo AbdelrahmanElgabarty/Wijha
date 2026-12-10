@@ -9197,7 +9197,7 @@
             }
           },
           "404": {
-            "description": "No such itinerary, or it is private, hidden by an admin, or its author is not active",
+            "description": "No such itinerary, or it is private, hidden by an admin, or its author is deactivated",
             "content": {
               "application/json": {
                 "schema": {
@@ -9265,7 +9265,7 @@
             }
           },
           "404": {
-            "description": "No such itinerary, or it is private, hidden by an admin, or its author is not active",
+            "description": "No such itinerary, or it is private, hidden by an admin, or its author is deactivated",
             "content": {
               "application/pdf": {
                 "schema": {
@@ -10105,7 +10105,7 @@
             }
           },
           "404": {
-            "description": "No such itinerary, or it is someone else's and not public (private, hidden by an admin, or its author is not active)",
+            "description": "No such itinerary, or it is someone else's and not public (private, hidden by an admin, or its author is deactivated)",
             "content": {
               "application/pdf": {
                 "schema": {
@@ -11244,7 +11244,7 @@
             }
           },
           "404": {
-            "description": "No such itinerary, or it is private, hidden by an admin, or its author is not active",
+            "description": "No such itinerary, or it is private, hidden by an admin, or its author is deactivated",
             "content": {
               "application/json": {
                 "schema": {
@@ -15730,7 +15730,7 @@
           },
           "itinerary": {
             "nullable": true,
-            "description": "The attached itinerary (BLG-13), shown only while it is public (not hidden, author active); otherwise null.",
+            "description": "The attached itinerary (BLG-13), shown only while it is public (not hidden, author not deactivated); otherwise null.",
             "type": "object",
             "allOf": [
               {
@@ -22423,7 +22423,7 @@
           "available": {
             "type": "boolean",
             "example": true,
-            "description": "false when the hotel was deactivated or deleted, or the itinerary is no longer public (private, hidden, deleted or its author not active)."
+            "description": "false when the hotel was deactivated or deleted, or the itinerary is no longer public (private, hidden, deleted or its author deactivated)."
           },
           "addedAt": {
             "type": "string",

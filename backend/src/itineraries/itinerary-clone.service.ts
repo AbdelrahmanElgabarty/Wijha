@@ -32,7 +32,7 @@ export class ItineraryCloneService {
    * original itinerary and its author's name, as they were at that moment. Images of activities are not copied (see
    * ActivitiesService.copyForClone).
    *
-   * Only what the public view shows can be cloned: anything else (private, hidden by an admin, author not active,
+   * Only what the public view shows can be cloned: anything else (private, hidden by an admin, author deactivated,
    * unknown id) answers 404, like the view. The author may copy their own public itinerary too.
    *
    * The copy is made in steps, not in one transaction: the new itinerary first, then its rows. If copying the rows

@@ -133,10 +133,10 @@ describe('BLG-13 attach an itinerary to a post PATCH /api/posts/:id/itinerary (e
     await setItinerary(itineraryId, { isHidden: true });
     expect((await http().get(`/api/posts/${postId}`).expect(200)).body.itinerary).toBeNull();
 
-    // Public again, but its author's account is no longer ACTIVE: not shown (same rule as ITN-20).
+    // Public again and its author is SUSPENDED: still shown (ACC-16, same rule as ITN-20).
     await setItinerary(itineraryId, { isHidden: false });
     await connection.collection('users').updateOne({ _id: new Types.ObjectId(authorId) }, { $set: { status: 'SUSPENDED' } });
-    expect((await http().get(`/api/posts/${postId}`).expect(200)).body.itinerary).toBeNull();
+    expect((await http().get(`/api/posts/${postId}`).expect(200)).body.itinerary).toMatchObject({ id: itineraryId });
     await connection.collection('users').updateOne({ _id: new Types.ObjectId(authorId) }, { $set: { status: 'ACTIVE' } });
   });
 

@@ -345,7 +345,7 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
       await ownerPdf(alice, id).expect(200); // the owner still can
     });
 
-    it('does not export a public itinerary that an admin hid or whose author is not active', async () => {
+    it('does not export a public itinerary that an admin hid or whose author is deactivated; a suspended author\'s still exports (ACC-16)', async () => {
       const id = await plannedTrip();
       await setVisibility(id, 'PUBLIC');
       await db
@@ -368,6 +368,13 @@ describe('export an itinerary as PDF (ITN-28) over HTTP', () => {
         .updateOne(
           { email: 'pdf-alice@example.com' },
           { $set: { status: 'SUSPENDED' } },
+        );
+      await publicPdf(id).expect(200);
+      await db
+        .collection('users')
+        .updateOne(
+          { email: 'pdf-alice@example.com' },
+          { $set: { status: 'DEACTIVATED' } },
         );
       await publicPdf(id).expect(404);
       await db
