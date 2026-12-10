@@ -62,6 +62,8 @@ describe('HotelSearch page wiring (HTL-11 / HTL-12)', () => {
     fetchMock.mockReset();
     fetchMock.mockImplementation((url: string) => {
       if (url.startsWith('/api/cities')) return Promise.resolve(page([city]));
+      // HTL-11: the separate partly available list (its own endpoint) is empty here.
+      if (url.startsWith('/api/hotels/search/partly-available')) return Promise.resolve(page([]));
       if (url.startsWith('/api/hotels/search')) return Promise.resolve(page([hotel]));
       return Promise.resolve(page([]));
     });

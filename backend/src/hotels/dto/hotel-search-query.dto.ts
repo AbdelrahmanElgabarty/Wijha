@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 import { IsCalendarDate, PaginationDto } from '../../common';
 import { HOTEL_SEARCH_MAX_GUESTS, HOTEL_SEARCH_MAX_ROOMS } from '../hotels.constants';
 
@@ -113,19 +113,4 @@ export class HotelSearchQueryDto extends PaginationDto {
   @IsOptional()
   @IsEnum(HotelSortOrder, { message: 'order must be one of: asc, desc' })
   order?: HotelSortOrder = HotelSortOrder.ASC;
-
-  @ApiPropertyOptional({
-    type: Boolean,
-    default: false,
-    description:
-      'Q4: also list hotels with no room free for the whole stay but at least one room free for part of it (partlyFree: true, ' +
-      'with their free dates and no stay price). They come after every bookable hotel. Off by default, so other callers are unchanged.',
-  })
-  @IsOptional()
-  // Read the raw query string: implicit conversion would turn "false" into true.
-  @Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) =>
-    obj[key] === 'true' || obj[key] === true ? true : obj[key] === 'false' || obj[key] === false ? false : obj[key],
-  )
-  @IsBoolean({ message: 'includePartlyFree must be true or false' })
-  includePartlyFree?: boolean;
 }

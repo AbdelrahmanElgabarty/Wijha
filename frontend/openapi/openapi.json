@@ -3600,16 +3600,6 @@
                 "desc"
               ]
             }
-          },
-          {
-            "name": "includePartlyFree",
-            "required": false,
-            "in": "query",
-            "description": "Q4: also list hotels with no room free for the whole stay but at least one room free for part of it (partlyFree: true, with their free dates and no stay price). They come after every bookable hotel. Off by default, so other callers are unchanged.",
-            "schema": {
-              "default": false,
-              "type": "boolean"
-            }
           }
         ],
         "responses": {
@@ -3635,6 +3625,188 @@
           }
         },
         "summary": "Search hotels by city or country, dates, guests and rooms, with price/rating filters (public) - HTL-11, HTL-12",
+        "tags": [
+          "hotels"
+        ]
+      }
+    },
+    "/api/hotels/search/partly-available": {
+      "get": {
+        "description": "The same query as GET /hotels/search, but it lists only the hotels that search leaves out because they do not fit the whole request: first those with at least one but fewer than `rooms` rooms free for the whole stay (enoughRooms false, cheapestTotalCents = nights x the cheapest single free room), then (Q4) those with no room free for the whole stay but some free for part of it (partlyFree true, freeRanges, cheapestTotalCents null), each group in the chosen sort. The price filters use the single-room or partly free room price; the rating filter applies as usual. Never mixed into GET /hotels/search, so that list follows HTL-11 exactly. An addition beyond the workbook, agreed by the team; the web page shows it in its own \"Partly available for your dates\" section.",
+        "operationId": "HotelSearchController_findPartlyAvailable",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cityId",
+            "required": false,
+            "in": "query",
+            "description": "Seeded city id (city_id). Send this OR countryCode, not both.",
+            "schema": {
+              "example": "CAI",
+              "type": "string"
+            }
+          },
+          {
+            "name": "countryCode",
+            "required": false,
+            "in": "query",
+            "description": "Seeded country code. Send this OR cityId, not both.",
+            "schema": {
+              "example": "EG",
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkIn",
+            "required": true,
+            "in": "query",
+            "description": "First night, YYYY-MM-DD. Today or later (UTC).",
+            "schema": {
+              "example": "2027-03-10",
+              "type": "string"
+            }
+          },
+          {
+            "name": "checkOut",
+            "required": true,
+            "in": "query",
+            "description": "Check-out day, YYYY-MM-DD, after checkIn. It is not a night of the stay.",
+            "schema": {
+              "example": "2027-03-13",
+              "type": "string"
+            }
+          },
+          {
+            "name": "guests",
+            "required": true,
+            "in": "query",
+            "description": "Total number of guests.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "example": 2,
+              "type": "number"
+            }
+          },
+          {
+            "name": "rooms",
+            "required": false,
+            "in": "query",
+            "description": "Number of rooms. Defaults to 1.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 10,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minRating",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive minimum average review rating (a decimal such as 4.5 is allowed). Hotels with no rating are excluded when this is set. \"rating\" in sort refers to the same value.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 5,
+              "example": 4,
+              "type": "number"
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive minimum price per night in integer cents, taken from the cheapest qualifying room (or cheapest combination of rooms when rooms > 1).",
+            "schema": {
+              "minimum": 0,
+              "example": 5000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive maximum price per night in integer cents, using the same cheapest qualifying price.",
+            "schema": {
+              "minimum": 0,
+              "example": 20000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort key. \"price\" uses the cheapest qualifying price per night (the same price minPrice/maxPrice filter); \"rating\" uses the average review rating, with unrated hotels always last.",
+            "schema": {
+              "default": "price",
+              "type": "string",
+              "enum": [
+                "price",
+                "rating"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "required": false,
+            "in": "query",
+            "description": "Sort direction.",
+            "schema": {
+              "default": "asc",
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HotelSearchPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query: the same rules as GET /hotels/search (field-level details)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hotels that are partly available for a search (public) - an addition beyond HTL-11",
         "tags": [
           "hotels"
         ]
@@ -16148,7 +16320,7 @@
           "enoughRooms": {
             "type": "boolean",
             "example": true,
-            "description": "False when fewer rooms are free for the whole stay than the search asked for. The hotel is still listed (after all hotels that fit), so the page can say \"only N rooms free\"; cheapestTotalCents is then the cheapest single free room for the stay."
+            "description": "Always true in GET /hotels/search (HTL-11). False only in GET /hotels/search/partly-available: fewer rooms are free for the whole stay than the search asked for, so the page can say \"only N rooms free\"; cheapestTotalCents is then the cheapest single free room for the stay."
           },
           "nights": {
             "type": "number",
@@ -16156,18 +16328,14 @@
           },
           "cheapestTotalCents": {
             "type": "number",
+            "nullable": true,
             "example": 48000,
-            "description": "Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A \"from\" price, not a booking. Null only when partlyFree is true: no room can be booked for the whole stay, so there is no stay price.",
-            "nullable": true
-          },
-          "currency": {
-            "type": "string",
-            "example": "USD"
+            "description": "Cheapest total for the whole stay in integer cents: nights x the cheapest nightly sum of the requested number of free rooms that together fit the guests. When enoughRooms is false: nights x the cheapest single free room. A \"from\" price, not a booking. Null only when partlyFree is true: no room can be booked for the whole stay, so there is no stay price."
           },
           "partlyFree": {
             "type": "boolean",
             "example": false,
-            "description": "Q4, only with includePartlyFree=true: no room is free for the whole stay, but some are free for part of it. Listed after every bookable hotel; freeRooms is 0, enoughRooms false, cheapestTotalCents null."
+            "description": "Always false in GET /hotels/search (HTL-11). True only in GET /hotels/search/partly-available (Q4): no room is free for the whole stay, but some are free for part of it; freeRooms is 0, enoughRooms false, cheapestTotalCents null."
           },
           "freeRanges": {
             "description": "When partlyFree is true: the free [startDate, endDate) range of each partly free room inside the searched stay (one per room, exact duplicates listed once), in date order. Ranges of different rooms may overlap; they are not joined. Empty otherwise.",
@@ -16175,6 +16343,10 @@
             "items": {
               "$ref": "#/components/schemas/FreeDateRangeDto"
             }
+          },
+          "currency": {
+            "type": "string",
+            "example": "USD"
           }
         },
         "required": [
