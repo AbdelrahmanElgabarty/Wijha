@@ -1,9 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { Schema } from '@/api/types';
@@ -16,26 +17,17 @@ import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError, api } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
-
-/** bcrypt uses only the first 72 bytes, so the backend rejects longer passwords. */
-const PASSWORD_MAX_BYTES = 72;
-const LETTER_AND_DIGIT = 'Use at least one letter and one digit.';
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { newPasswordSchema, type ValidationTranslator } from './validation';
 
 /** The same rules as the backend's `IsValidPassword`, checked before anything is sent. */
-const schema = z
-  .object({
-    newPassword: z
-      .string()
-      .min(8, 'Use at least 8 characters.')
-      .regex(/\p{L}/u, LETTER_AND_DIGIT)
-      .regex(/\d/, LETTER_AND_DIGIT)
-      .refine((value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES, 'This password is too long.'),
-    confirm: z.string(),
-  })
-  .refine((values) => values.confirm === values.newPassword, { path: ['confirm'], message: 'The passwords do not match.' });
-type Values = z.infer<typeof schema>;
+const buildSchema = (t: ValidationTranslator) =>
+  z
+    .object({ newPassword: newPasswordSchema(t), confirm: z.string() })
+    .refine((values) => values.confirm === values.newPassword, { path: ['confirm'], message: t('passwordsDoNotMatch') });
+type Values = z.infer<ReturnType<typeof buildSchema>>;
 
 async function sessionEnded(): Promise<boolean> {
   try {
@@ -57,6 +49,13 @@ let spentToken = '';
  * There is no endpoint to check it, so a bad token shows up when the form is sent.
  */
 export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
+  const t = useTranslations('resetPassword');
+  const tc = useTranslations('common');
+  const tn = useTranslations('nav');
+  const tv = useTranslations('validation');
+  const tp = useTranslations('passwordChanged');
+  const toFriendlyError = useFriendlyError();
+  const schema = useMemo(() => buildSchema(tv), [tv]);
   const router = useRouter();
   const toast = useToast();
   const { user, resetSession } = useAuth();
@@ -98,7 +97,7 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
       if (user && (await sessionEnded())) {
         spentToken = token;
         resetSession();
-        toast.success('Password changed, please log in again.');
+        toast.success(tp('logInAgain'));
         router.replace('/login');
         return;
       }
@@ -118,21 +117,21 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
 
   const backToLogin = (
     <p className="auth-links">
-      <Link href="/login">Back to login</Link>
+      <Link href="/login">{tc('backToLogin')}</Link>
     </p>
   );
   const newLink = (
     <p>
-      <Link href="/forgot-password">Ask for a new link</Link>
+      <Link href="/forgot-password">{t('newLink')}</Link>
     </p>
   );
 
   if (!token) {
     return (
       <>
-        <PageHeader title="Reset your password" />
-        <Alert variant="warning" title="This link is incomplete.">
-          <p>Open the link from the email again, or ask for a new one.</p>
+        <PageHeader title={t('title')} />
+        <Alert variant="warning" title={t('incompleteTitle')}>
+          <p>{t('incompleteText')}</p>
           {newLink}
         </Alert>
         {backToLogin}
@@ -142,12 +141,9 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
   if (outcome === 'invalid') {
     return (
       <>
-        <PageHeader title="Reset your password" />
-        <Alert variant="error" title="This link is invalid or has expired.">
-          <p>
-            A link works once, for 30 minutes, and a newer link replaces older ones. If you have just changed your
-            password, log in with the new one.
-          </p>
+        <PageHeader title={t('title')} />
+        <Alert variant="error" title={t('invalidTitle')}>
+          <p>{t('invalidText')}</p>
           {newLink}
         </Alert>
         {backToLogin}
@@ -157,12 +153,12 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
   if (outcome === 'changed') {
     return (
       <>
-        <PageHeader title="Reset your password" />
-        <Alert variant="success" title="Your password has been changed.">
-          <p>Log in with your new password.</p>
+        <PageHeader title={t('title')} />
+        <Alert variant="success" title={t('changedTitle')}>
+          <p>{t('changedText')}</p>
           <p>
             <Link className="btn btn-primary" href="/login">
-              Log in
+              {tc('logIn')}
             </Link>
           </p>
         </Alert>
@@ -171,8 +167,8 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
   }
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Login', href: '/login' }, { label: 'Reset password' }]} />
-      <PageHeader title="Reset your password" description="Choose a new password. You will then log in with it." />
+      <Breadcrumbs items={[{ label: tc('home'), href: '/' }, { label: tn('login'), href: '/login' }, { label: t('breadcrumb') }]} />
+      <PageHeader title={t('title')} description={t('description')} />
       <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
         {formError ? (
           <Alert variant="error" hint={formError.hint} onRetry={formError.retryable ? () => void submit() : undefined}>
@@ -180,7 +176,7 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
           </Alert>
         ) : null}
         <PasswordField
-          label="New password"
+          label={t('newPassword')}
           autoComplete="new-password"
           rulesFor={watch('newPassword') ?? ''}
           required
@@ -188,13 +184,13 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
           {...register('newPassword')}
         />
         <PasswordField
-          label="Confirm new password"
+          label={t('confirmPassword')}
           autoComplete="new-password"
           required
           error={errors.confirm?.message}
           {...register('confirm')}
         />
-        <FormActions primaryLabel="Set new password" submitting={isSubmitting} submittingLabel="Saving your password…" cancelHref="/" />
+        <FormActions primaryLabel={t('submit')} submitting={isSubmitting} submittingLabel={t('submitting')} cancelHref="/" />
       </form>
       {backToLogin}
     </>

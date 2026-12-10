@@ -1,11 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { useAuth } from '@/components/AuthProvider';
 import { ApiError, api } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { ResendVerification } from './ResendVerification';
 
 type Outcome =
@@ -25,6 +26,9 @@ function isInvalidLink(error: unknown): boolean {
  * get a new link), or a network/server error with Try again.
  */
 export function VerifyEmail({ token }: { token: string }) {
+  const t = useTranslations('verifyEmail');
+  const tc = useTranslations('common');
+  const toFriendlyError = useFriendlyError();
   const { user, loading, refresh } = useAuth();
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'checking' });
   const [attempt, setAttempt] = useState(0);
@@ -56,7 +60,7 @@ export function VerifyEmail({ token }: { token: string }) {
     return () => {
       active = false;
     };
-  }, [token, attempt, refresh]);
+  }, [token, attempt, refresh, toFriendlyError]);
 
   function tryAgain() {
     setOutcome({ kind: 'checking' });
@@ -68,14 +72,14 @@ export function VerifyEmail({ token }: { token: string }) {
     <ResendVerification />
   ) : (
     <p>
-      <Link href="/login">Log in</Link> to get a new link.
+      {t.rich('logInForLink', { link: (chunks) => <Link href="/login">{chunks}</Link> })}
     </p>
   );
 
   if (!token) {
     return (
-      <Alert variant="warning" title="This link is incomplete.">
-        <p>Open the link from the email again, or ask for a new one.</p>
+      <Alert variant="warning" title={t('incompleteTitle')}>
+        <p>{t('incompleteText')}</p>
         {getNewLink}
       </Alert>
     );
@@ -83,29 +87,29 @@ export function VerifyEmail({ token }: { token: string }) {
   if (outcome.kind === 'checking') {
     return (
       <p className="field-hint" role="status">
-        Checking your link…
+        {t('checking')}
       </p>
     );
   }
   if (outcome.kind === 'verified') {
     return (
-      <Alert variant="success" title={outcome.already ? 'Your email was already verified.' : 'Your email is verified.'}>
+      <Alert variant="success" title={outcome.already ? t('alreadyVerified') : t('verified')}>
         {/* The link is often opened in another browser or on a phone, where nobody is signed in yet: send them to log in. */}
         {!loading && !user ? (
           <>
-            <p>Log in to book flights and hotels.</p>
+            <p>{t('logInToBook')}</p>
             <p>
               <Link className="btn btn-primary" href="/login">
-                Log in
+                {tc('logIn')}
               </Link>
             </p>
           </>
         ) : (
           <>
-            <p>You can now book flights and hotels.</p>
+            <p>{t('canBook')}</p>
             <p>
               <Link className="btn btn-primary" href="/">
-                Continue
+                {tc('continue')}
               </Link>
             </p>
           </>
@@ -115,15 +119,15 @@ export function VerifyEmail({ token }: { token: string }) {
   }
   if (outcome.kind === 'invalid') {
     return (
-      <Alert variant="error" title="This link is invalid or has expired.">
-        <p>A link works once, for 24 hours, and a newer link replaces older ones.</p>
+      <Alert variant="error" title={t('invalidTitle')}>
+        <p>{t('invalidText')}</p>
         {getNewLink}
       </Alert>
     );
   }
   return (
     <Alert variant="error" title={outcome.message} hint={outcome.hint} onRetry={tryAgain}>
-      Your email could not be verified yet.
+      {t('notYet')}
     </Alert>
   );
 }

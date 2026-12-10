@@ -1,7 +1,8 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
-import { nextTheme, readStoredTheme, setTheme, subscribeTheme, THEME_LABELS, type ThemeChoice } from '@/lib/theme';
+import { nextTheme, readStoredTheme, setTheme, subscribeTheme, type ThemeChoice } from '@/lib/theme';
 
 const ICONS: Record<ThemeChoice, string> = { system: '◐', light: '☀', dark: '☾' };
 
@@ -10,18 +11,19 @@ const serverSnapshot = (): ThemeChoice => 'system';
 
 /** Row 29: one button that cycles System → Light → Dark. The label says the current theme and the next one. */
 export function ThemeSwitch() {
+  const t = useTranslations('theme');
   const choice = useSyncExternalStore(subscribeTheme, readStoredTheme, serverSnapshot);
   const next = nextTheme(choice);
   return (
     <button
       type="button"
       className="btn btn-sm theme-switch"
-      aria-label={`Theme: ${THEME_LABELS[choice]}. Switch to ${THEME_LABELS[next]}`}
-      title={`Theme: ${THEME_LABELS[choice]}`}
+      aria-label={t('switch', { theme: t(choice), next: t(next) })}
+      title={t('current', { theme: t(choice) })}
       onClick={() => setTheme(next)}
     >
       <span aria-hidden="true">{ICONS[choice]}</span>
-      <span className="theme-switch-label">{THEME_LABELS[choice]}</span>
+      <span className="theme-switch-label">{t(choice)}</span>
     </button>
   );
 }

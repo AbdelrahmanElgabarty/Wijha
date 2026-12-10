@@ -1,10 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { Alert } from '@/components/Alert';
 import { PageHeader } from '@/components/PageHeader';
-import { toFriendlyError } from '@/lib/apiError';
+import { useFriendlyError } from '@/lib/useFriendlyError';
 
 /**
  * #224: shown inside the normal header and footer when a page throws, for example when `serverApi` gets
@@ -13,6 +14,9 @@ import { toFriendlyError } from '@/lib/apiError';
  * Try again re-fetches and re-renders the page (`retry`, Next 16.2+).
  */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+  const t = useTranslations('errorPage');
+  const tc = useTranslations('common');
+  const toFriendlyError = useFriendlyError();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -20,13 +24,13 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   const { message, hint, retryable } = toFriendlyError(error);
   return (
     <>
-      <PageHeader title="Something went wrong" description="This page could not be shown." />
+      <PageHeader title={t('title')} description={t('description')} />
       <Alert variant="error" hint={hint} onRetry={retryable ? retry : undefined}>
         {message}
       </Alert>
       <p className="error-page-home">
         <Link className="btn" href="/">
-          Back to home
+          {tc('backToHome')}
         </Link>
       </p>
     </>

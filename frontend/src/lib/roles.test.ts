@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { messagesFor } from '@/i18n/messages';
 import { accountLinksFor, FORCED_PASSWORD_PATH, homePathFor, isRole, navLinksFor, type Role } from './roles';
 
-const labels = (role: Role | null) => navLinksFor(role).map((l) => l.label);
+const english = messagesFor('en').nav;
+const labels = (role: Role | null) => navLinksFor(role).map((l) => english[l.key]);
 
 describe('homePathFor (ACC-04)', () => {
   it.each([
@@ -29,12 +31,12 @@ describe('navLinksFor (ACC-04)', () => {
 
   it('a USER gets the travel links in the bar and My bookings first in the account menu (GEN-14)', () => {
     expect(labels('USER')).toEqual(['Home', 'Flights', 'Hotels', 'Itineraries', 'Explore', 'Blog']);
-    expect(accountLinksFor('USER').map((l) => l.label)).toEqual(['My bookings', 'Favourites', 'My posts', 'Account']);
+    expect(accountLinksFor('USER').map((l) => english[l.key])).toEqual(['My bookings', 'Favourites', 'My posts', 'Account']);
     expect(accountLinksFor('USER')[0].href).toBe('/bookings');
   });
 
   it.each(['ADMIN', 'AIRLINE_MODERATOR', 'HOTEL_MODERATOR'] as const)('%s has no My bookings in the account menu', (role) => {
-    expect(accountLinksFor(role).map((l) => l.label)).toEqual(['Favourites', 'My posts', 'Account']);
+    expect(accountLinksFor(role).map((l) => english[l.key])).toEqual(['Favourites', 'My posts', 'Account']);
   });
 
   it.each([
@@ -43,7 +45,7 @@ describe('navLinksFor (ACC-04)', () => {
     ['HOTEL_MODERATOR', 'Hotel', '/hotel'],
   ] as const)('%s sees Home, Blog and their own area only', (role, label, href) => {
     expect(labels(role)).toEqual(['Home', 'Blog', label]);
-    expect(navLinksFor(role).find((l) => l.label === label)?.href).toBe(href);
+    expect(navLinksFor(role).find((l) => english[l.key] === label)?.href).toBe(href);
   });
 
   it('everyone sees Blog', () => {

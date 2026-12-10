@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { toFriendlyError } from '@/lib/apiError';
 import { SITE_NAME } from '@/lib/brand';
 import { accountLinksFor, FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
 import { useAuth } from './AuthProvider';
+import { LanguagePicker } from './LanguagePicker';
 import { Logo } from './Logo';
 import { ThemeSwitch } from './ThemeSwitch';
 import { useToast } from './ToastProvider';
@@ -15,9 +17,9 @@ import { UserMenu } from './UserMenu';
 
 const NAV_ID = 'primary-nav';
 
-const guestLinks = [
-  { label: 'Login', href: '/login' },
-  { label: 'Register', href: '/register' },
+const guestLinks: NavLink[] = [
+  { key: 'login', href: '/login' },
+  { key: 'register', href: '/register' },
 ];
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -31,6 +33,7 @@ function isCurrent(pathname: string, href: string): boolean {
  * when the route changes; the logo, bell and account menu stay in the bar.
  */
 export function Header() {
+  const t = useTranslations('nav');
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
@@ -70,7 +73,7 @@ export function Header() {
           href={link.href}
           aria-current={isCurrent(pathname, link.href) ? 'page' : undefined}
         >
-          {link.label}
+          {t(link.key)}
         </Link>
       </li>
     ));
@@ -85,10 +88,11 @@ export function Header() {
   return (
     <header className="site-header">
       <div className="site-header-inner">
-        <Link className="site-logo" href="/" aria-label={`${SITE_NAME}, home`}>
+        <Link className="site-logo" href="/" aria-label={t('logoHome', { site: SITE_NAME })}>
           <Logo />
         </Link>
         <div className="site-header-tools">
+          <LanguagePicker />
           {signedIn ? (
             <>
               {/* GEN-01: the notification bell, for every signed-in role. */}
@@ -109,19 +113,19 @@ export function Header() {
             <svg className="site-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-            <span className="visually-hidden">Menu</span>
+            <span className="visually-hidden">{t('menu')}</span>
           </button>
         </div>
-        <nav id={NAV_ID} aria-label="Primary" className={open ? 'site-nav site-nav-open' : 'site-nav'}>
+        <nav id={NAV_ID} aria-label={t('primary')} className={open ? 'site-nav site-nav-open' : 'site-nav'}>
           {mainLinks.length > 0 ? <ul className="site-nav-list">{renderLinks(mainLinks)}</ul> : null}
           {loading || signedIn ? null : (
             <ul className="site-nav-list site-nav-account">
               {user ? (
                 <>
-                  {renderLinks([{ label: 'Change password', href: FORCED_PASSWORD_PATH }])}
+                  {renderLinks([{ key: 'changePassword', href: FORCED_PASSWORD_PATH }])}
                   <li>
                     <button type="button" className="site-nav-link site-nav-button" onClick={() => void onLogout()}>
-                      Logout
+                      {t('logout')}
                     </button>
                   </li>
                 </>
@@ -130,6 +134,10 @@ export function Header() {
               )}
             </ul>
           )}
+          {/* On phones the bar has no room for the language picker, so it sits in the Menu (CSS shows one of the two). */}
+          <div className="site-nav-language">
+            <LanguagePicker placement="drawer" />
+          </div>
         </nav>
       </div>
     </header>

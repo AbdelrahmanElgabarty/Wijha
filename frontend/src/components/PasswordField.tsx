@@ -1,13 +1,14 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import type { InputHTMLAttributes, Ref } from 'react';
 
 /** ACC-01 / ACC-08: the account password rules, each checked on its own so the form can show them live. */
-export const PASSWORD_RULES: { id: string; label: string; test: (value: string) => boolean }[] = [
-  { id: 'length', label: 'At least 8 characters', test: (value) => value.length >= 8 },
-  { id: 'letter', label: 'A letter', test: (value) => /\p{L}/u.test(value) },
-  { id: 'digit', label: 'A digit', test: (value) => /\d/.test(value) },
+export const PASSWORD_RULES: { id: string; key: 'ruleLength' | 'ruleLetter' | 'ruleDigit'; test: (value: string) => boolean }[] = [
+  { id: 'length', key: 'ruleLength', test: (value) => value.length >= 8 },
+  { id: 'letter', key: 'ruleLetter', test: (value) => /\p{L}/u.test(value) },
+  { id: 'digit', key: 'ruleDigit', test: (value) => /\d/.test(value) },
 ];
 
 export interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'type'> {
@@ -25,6 +26,7 @@ export interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputEl
  * aria-describedby, so a screen reader reads it with the field instead of announcing every keystroke.
  */
 export function PasswordField({ label, hint, error, required, className, rulesFor, ...input }: PasswordFieldProps) {
+  const t = useTranslations('passwordField');
   const id = useId();
   const [visible, setVisible] = useState(false);
   const hintId = `${id}-hint`;
@@ -62,20 +64,20 @@ export function PasswordField({ label, hint, error, required, className, rulesFo
           type="button"
           className="btn btn-sm password-toggle"
           aria-controls={id}
-          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          aria-label={t(visible ? 'hide' : 'show', { label: label.toLocaleLowerCase() })}
           onClick={() => setVisible((shown) => !shown)}
         >
-          {visible ? 'Hide' : 'Show'}
+          {visible ? t('hideShort') : t('showShort')}
         </button>
       </div>
       {rulesFor !== undefined ? (
-        <ul id={rulesId} className="password-rules" aria-label="What the password needs">
+        <ul id={rulesId} className="password-rules" aria-label={t('rulesLabel')}>
           {PASSWORD_RULES.map((rule) => {
             const met = rule.test(rulesFor);
             return (
               <li key={rule.id} className={met ? 'password-rule password-rule-met' : 'password-rule'}>
-                <span aria-hidden="true">{met ? '✓' : '○'}</span> {rule.label}
-                <span className="visually-hidden">{met ? ' (done)' : ' (not yet)'}</span>
+                <span aria-hidden="true">{met ? '✓' : '○'}</span> {t(rule.key)}
+                <span className="visually-hidden">{met ? t('done') : t('notYet')}</span>
               </li>
             );
           })}

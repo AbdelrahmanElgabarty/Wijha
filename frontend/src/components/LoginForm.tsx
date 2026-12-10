@@ -1,10 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { safeReturnTo } from '@/lib/returnTo';
 import { FORCED_PASSWORD_PATH, homePathFor } from '@/lib/roles';
 import { Alert } from './Alert';
@@ -17,27 +19,32 @@ import { PasswordField } from './PasswordField';
 import { TextField } from './TextField';
 
 /** The generic 401/403 wording is about sessions; on the login form the same codes mean something else. */
-function describeLoginError(error: unknown): FriendlyError {
-  const friendly = toFriendlyError(error);
+function describeLoginError(
+  error: unknown,
+  friendlyOf: (input: unknown) => FriendlyError,
+  t: ReturnType<typeof useTranslations<'login'>>,
+  tw: ReturnType<typeof useTranslations<'errors'>>,
+): FriendlyError {
+  const friendly = friendlyOf(error);
   if (!(error instanceof ApiError)) return friendly;
   if (error.statusCode === 401) {
-    return { ...friendly, message: 'Email or password is incorrect.', hint: 'Check them and try again, or reset your password.' };
+    return { ...friendly, message: t('wrongCredentials'), hint: t('wrongCredentialsHint') };
   }
   if (error.statusCode === 403) {
     // The backend answers 403 "Account deactivated" or "Account suspended", only after the right password.
     if (/deactivated/i.test(error.message)) {
-      return { ...friendly, message: 'This account is deactivated.', hint: 'Contact support if you want to use it again.' };
+      return { ...friendly, message: t('deactivated'), hint: t('deactivatedHint') };
     }
-    return { ...friendly, message: 'This account is suspended.', hint: 'Contact support if you think this is a mistake.' };
+    return { ...friendly, message: t('suspended'), hint: t('suspendedHint') };
   }
   if (error.statusCode === 423) {
     // ACC-05: the server says how long is left ("... Try again in 12 minutes."); show that, not a fixed 15.
-    const left = /Try again in (\d+ minutes?)/.exec(error.message)?.[1];
+    const left = /Try again in (\d+) minutes?/.exec(error.message)?.[1];
     return {
       ...friendly,
       retryable: false, // trying again while locked only fails again
-      message: 'This account is locked after too many failed attempts.',
-      hint: left ? `Try again in ${left}, or reset your password.` : 'Try again in up to 15 minutes, or reset your password.',
+      message: t('locked'),
+      hint: left ? t('lockedHintWait', { wait: tw('wait.minutes', { count: Number(left) }) }) : t('lockedHint'),
     };
   }
   return friendly;
@@ -45,6 +52,11 @@ function describeLoginError(error: unknown): FriendlyError {
 
 /** ACC-10: the login form. After a successful login (or if already logged in) it goes to `returnTo`. */
 export function LoginForm() {
+  const t = useTranslations('login');
+  const tc = useTranslations('common');
+  const tv = useTranslations('validation');
+  const te = useTranslations('errors');
+  const toFriendlyError = useFriendlyError();
   const router = useRouter();
   const returnTo = safeReturnTo(useSearchParams().get('returnTo'));
   const { user, loading, login } = useAuth();
@@ -65,9 +77,9 @@ export function LoginForm() {
   async function submit() {
     const trimmed = email.trim();
     const problems: Record<string, string> = {};
-    if (!trimmed) problems.email = 'Enter your email address.';
-    else if (!/^\S+@\S+\.\S+$/.test(trimmed)) problems.email = 'Enter a valid email address, like name@example.com.';
-    if (!password) problems.password = 'Enter your password.';
+    if (!trimmed) problems.email = tv('emailRequired');
+    else if (!/^\S+@\S+\.\S+$/.test(trimmed)) problems.email = tv('emailInvalidExample');
+    if (!password) problems.password = tv('passwordRequired');
     setFieldErrors(problems);
     setFormError(null);
     if (Object.keys(problems).length > 0) return;
@@ -77,7 +89,7 @@ export function LoginForm() {
       await login(trimmed, password);
       // The effect above takes it from here once the user is set.
     } catch (error) {
-      const friendly = describeLoginError(error);
+      const friendly = describeLoginError(error, toFriendlyError, t, te);
       const known: Record<string, string> = {};
       for (const field of ['email', 'password']) {
         if (friendly.fieldErrors[field]) known[field] = friendly.fieldErrors[field];
@@ -99,12 +111,12 @@ export function LoginForm() {
     void submit();
   }
 
-  if (!loading && user) return <Spinner label="Taking you to your page" />;
+  if (!loading && user) return <Spinner label={t('redirecting')} />;
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Login' }]} />
-      <PageHeader title="Login" description="Sign in to your account." />
+      <Breadcrumbs items={[{ label: tc('home'), href: '/' }, { label: t('title') }]} />
+      <PageHeader title={t('title')} description={t('description')} />
       <form className="auth-form" onSubmit={onSubmit} noValidate>
         {formError ? (
           <Alert variant="error" hint={formError.hint} onRetry={formError.retryable ? () => void submit() : undefined}>
@@ -112,7 +124,7 @@ export function LoginForm() {
           </Alert>
         ) : null}
         <TextField
-          label="Email"
+          label={tc('email')}
           name="email"
           type="email"
           autoComplete="email"
@@ -122,7 +134,7 @@ export function LoginForm() {
           error={fieldErrors.email}
         />
         <PasswordField
-          label="Password"
+          label={tc('password')}
           name="password"
           autoComplete="current-password"
           required
@@ -130,11 +142,11 @@ export function LoginForm() {
           onChange={(event) => setPassword(event.target.value)}
           error={fieldErrors.password}
         />
-        <FormActions primaryLabel="Log in" submitting={submitting} submittingLabel="Logging in…" cancelHref="/" />
+        <FormActions primaryLabel={t('submit')} submitting={submitting} submittingLabel={t('submitting')} cancelHref="/" />
       </form>
       <p className="auth-links">
-        <Link href="/register">Create an account</Link>
-        <Link href="/forgot-password">Forgot your password?</Link>
+        <Link href="/register">{t('createAccount')}</Link>
+        <Link href="/forgot-password">{t('forgotPassword')}</Link>
       </p>
     </>
   );

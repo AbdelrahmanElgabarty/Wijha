@@ -1,3 +1,7 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
 export interface SpinnerProps {
   /** What is loading, read out by screen readers: "Searching flights". */
   label?: string;
@@ -5,11 +9,12 @@ export interface SpinnerProps {
 }
 
 /** GEN-16: shows that something is in progress. The label is for screen readers only. */
-export function Spinner({ label = 'Loading', size = 'md' }: SpinnerProps) {
+export function Spinner({ label, size = 'md' }: SpinnerProps) {
+  const t = useTranslations('common');
   return (
     <span role="status" className="spinner-wrap">
       <span className={size === 'sm' ? 'spinner spinner-sm' : 'spinner'} aria-hidden="true" />
-      <span className="visually-hidden">{label}</span>
+      <span className="visually-hidden">{label ?? t('loading')}</span>
     </span>
   );
 }

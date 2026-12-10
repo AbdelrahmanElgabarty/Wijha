@@ -1,8 +1,9 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Alert } from '@/components/Alert';
@@ -12,26 +13,20 @@ import { PageHeader } from '@/components/PageHeader';
 import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { ApiError, api } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
-
-/** bcrypt uses only the first 72 bytes, so the backend rejects longer passwords. */
-const PASSWORD_MAX_BYTES = 72;
-const LETTER_AND_DIGIT = 'Use at least one letter and one digit.';
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { newPasswordSchema, type ValidationTranslator } from './validation';
 
 /** The same rules as the backend's RegisterDto (ACC-01), checked before anything is sent. */
-const schema = z.object({
-  name: z.string().trim().min(1, 'Enter your name.').max(100, 'Use at most 100 characters.'),
-  email: z.string().trim().min(1, 'Enter your email address.').email('Enter a valid email address.').max(254, 'Use at most 254 characters.'),
-  password: z
-    .string()
-    .min(8, 'Use at least 8 characters.')
-    .regex(/\p{L}/u, LETTER_AND_DIGIT)
-    .regex(/\d/, LETTER_AND_DIGIT)
-    .refine((value) => new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES, 'This password is too long.'),
-  acceptTerms: z.boolean().refine((value) => value, 'You must accept the terms and the privacy policy.'),
-});
-type Values = z.infer<typeof schema>;
+const buildSchema = (t: ValidationTranslator) =>
+  z.object({
+    name: z.string().trim().min(1, t('nameRequired')).max(100, t('nameTooLong')),
+    email: z.string().trim().min(1, t('emailRequired')).email(t('emailInvalid')).max(254, t('emailTooLong')),
+    password: newPasswordSchema(t),
+    acceptTerms: z.boolean().refine((value) => value, t('acceptTerms')),
+  });
+type Values = z.infer<ReturnType<typeof buildSchema>>;
 const FIELDS = ['name', 'email', 'password', 'acceptTerms'] as const;
 
 /**
@@ -40,6 +35,11 @@ const FIELDS = ['name', 'email', 'password', 'acceptTerms'] as const;
  * "check your email" notice (ACC-02 sends the verification link).
  */
 export function RegisterForm() {
+  const t = useTranslations('register');
+  const tc = useTranslations('common');
+  const tv = useTranslations('validation');
+  const toFriendlyError = useFriendlyError();
+  const schema = useMemo(() => buildSchema(tv), [tv]);
   const [registered, setRegistered] = useState<string | null>(null);
   const [formError, setFormError] = useState<FriendlyError | null>(null);
   const {
@@ -57,7 +57,7 @@ export function RegisterForm() {
       setRegistered(values.email);
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 409) {
-        setError('email', { type: 'server', message: 'This email is already registered. Log in or use another email.' }, { shouldFocus: true });
+        setError('email', { type: 'server', message: t('emailTaken') }, { shouldFocus: true });
         return;
       }
       const rest = applyApiErrors(error, setError, FIELDS);
@@ -69,15 +69,12 @@ export function RegisterForm() {
   if (registered) {
     return (
       <>
-        <PageHeader title="Check your email" />
-        <Alert variant="success" title="Your account is created.">
-          <p>
-            We sent a verification link to {registered}. Open it to verify your email; you need that before you can book
-            flights or hotels. The link works for 24 hours.
-          </p>
+        <PageHeader title={t('doneTitle')} />
+        <Alert variant="success" title={t('doneAlert')}>
+          <p>{t('doneText', { email: registered })}</p>
           <p>
             <Link className="btn btn-primary" href="/login">
-              Log in
+              {tc('logIn')}
             </Link>
           </p>
         </Alert>
@@ -88,18 +85,18 @@ export function RegisterForm() {
   const termsErrorId = 'register-terms-error';
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Register' }]} />
-      <PageHeader title="Create your account" description="It takes a minute. You can plan trips and book flights and hotels." />
+      <Breadcrumbs items={[{ label: tc('home'), href: '/' }, { label: t('breadcrumb') }]} />
+      <PageHeader title={t('title')} description={t('description')} />
       <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
         {formError ? (
           <Alert variant="error" hint={formError.hint} onRetry={formError.retryable ? () => void submit() : undefined}>
             {formError.message}
           </Alert>
         ) : null}
-        <TextField label="Full name" autoComplete="name" required error={errors.name?.message} {...register('name')} />
-        <TextField label="Email" type="email" autoComplete="email" required error={errors.email?.message} {...register('email')} />
+        <TextField label={t('fullName')} autoComplete="name" required error={errors.name?.message} {...register('name')} />
+        <TextField label={tc('email')} type="email" autoComplete="email" required error={errors.email?.message} {...register('email')} />
         <PasswordField
-          label="Password"
+          label={tc('password')}
           autoComplete="new-password"
           rulesFor={watch('password') ?? ''}
           required
@@ -114,7 +111,7 @@ export function RegisterForm() {
               aria-describedby={errors.acceptTerms ? termsErrorId : undefined}
               {...register('acceptTerms')}
             />
-            <span>I accept the terms of use and the privacy policy.</span>
+            <span>{t('acceptTerms')}</span>
           </label>
           {errors.acceptTerms ? (
             <p id={termsErrorId} className="field-error">
@@ -122,10 +119,10 @@ export function RegisterForm() {
             </p>
           ) : null}
         </div>
-        <FormActions primaryLabel="Create account" submitting={isSubmitting} submittingLabel="Creating your account…" cancelHref="/" />
+        <FormActions primaryLabel={t('submit')} submitting={isSubmitting} submittingLabel={t('submitting')} cancelHref="/" />
       </form>
       <p className="auth-links">
-        <Link href="/login">Already have an account? Log in</Link>
+        <Link href="/login">{t('haveAccount')}</Link>
       </p>
     </>
   );

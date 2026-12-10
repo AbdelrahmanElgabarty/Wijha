@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { pageTitle } from '@/i18n/metadata';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { RequireAuth } from '@/components/RequireAuth';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Change password | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { title: await pageTitle(params, 'changePassword') };
+}
 
 export default function ChangePasswordPage() {
   // allowMustChange: this is the one page a user with a temporary password may use.

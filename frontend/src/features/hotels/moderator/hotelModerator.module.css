@@ -255,8 +255,8 @@
 
 .reviewReply {
   min-width: 0;
-  border-left: var(--border-width) solid var(--primary);
-  padding-left: var(--space-3);
+  border-inline-start: var(--border-width) solid var(--primary);
+  padding-inline-start: var(--space-3);
 }
 
 .replyForm {

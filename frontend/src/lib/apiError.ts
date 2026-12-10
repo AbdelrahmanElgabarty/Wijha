@@ -15,7 +15,26 @@ export interface ApiFailure {
   retryAfter?: string | number | null;
 }
 
+/** Which of the `errors` messages a failure belongs to; the translated text of each is in messages/*.json. */
+export type FriendlyKey =
+  | 'generic'
+  | 'network'
+  | 'fields'
+  | 'invalid'
+  | 'signedOut'
+  | 'forbidden'
+  | 'notFound'
+  | 'conflict'
+  | 'tooMany'
+  | 'server';
+
 export interface FriendlyError {
+  /** Names the failure for translation (`useFriendlyError`); the English text below stays as before. A message a caller wrote itself has no key and is shown as written. */
+  key?: FriendlyKey;
+  /** True when `message` is the server's own English sentence rather than ours. */
+  fromServer?: boolean;
+  /** For a 429: how long the server asked to wait, in seconds. */
+  waitSeconds?: number;
   /** One plain sentence saying what went wrong. */
   message: string;
   /** One plain sentence saying what to do next. */
@@ -82,6 +101,8 @@ function isApiFailure(input: unknown): input is ApiFailure {
 /** `now` is injectable so a Retry-After date can be tested. */
 export function toFriendlyError(input: unknown, now: number = Date.now()): FriendlyError {
   const generic: FriendlyError = {
+    key: 'generic',
+    fromServer: false,
     message: 'Something went wrong.',
     hint: 'Please try again. If it keeps happening, contact support.',
     fieldErrors: {},
@@ -92,6 +113,8 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
     // fetch() rejects with a TypeError when there is no connection, a DNS failure or a CORS block.
     if (input instanceof TypeError) {
       return {
+        key: 'network',
+        fromServer: false,
         message: 'We couldn’t reach the server.',
         hint: 'Check your internet connection and try again.',
         fieldErrors: {},
@@ -108,6 +131,8 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
     const fieldErrors = fieldErrorsFrom(body);
     if (Object.keys(fieldErrors).length > 0) {
       return {
+        key: 'fields',
+        fromServer: false,
         message: 'Some details need fixing.',
         hint: 'Fix the highlighted fields and submit again.',
         fieldErrors,
@@ -115,7 +140,10 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
         status,
       };
     }
+    const ownMessage = !(serverMessage && serverMessage !== 'Validation failed');
     return {
+      key: 'invalid',
+      fromServer: !ownMessage,
       message: serverMessage && serverMessage !== 'Validation failed' ? serverMessage : 'Some of the information you entered isn’t valid.',
       hint: 'Check what you entered and try again.',
       fieldErrors,
@@ -126,6 +154,8 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
 
   if (status === 401) {
     return {
+      key: 'signedOut',
+      fromServer: false,
       message: 'You’re signed out, or your session has ended.',
       hint: 'Sign in again to continue.',
       fieldErrors: {},
@@ -136,6 +166,8 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
 
   if (status === 403) {
     return {
+      key: 'forbidden',
+      fromServer: false,
       message: 'You don’t have permission to do that.',
       hint: 'If you think this is a mistake, sign in with a different account or contact support.',
       fieldErrors: {},
@@ -146,6 +178,8 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
 
   if (status === 404) {
     return {
+      key: 'notFound',
+      fromServer: false,
       message: 'We couldn’t find what you were looking for.',
       hint: 'It may have been moved or removed. Go back and check the link.',
       fieldErrors: {},
@@ -156,6 +190,8 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
 
   if (status === 409) {
     return {
+      key: 'conflict',
+      fromServer: serverMessage !== undefined,
       // The server's reason (sold out, dates overlap, already exists) is the useful part here.
       message: serverMessage ?? 'This has changed since you last looked, so it can’t be completed.',
       hint: 'Refresh the page, change your selection and try again.',
@@ -168,6 +204,9 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
   if (status === 429) {
     const seconds = waitSeconds(input.retryAfter, now);
     return {
+      key: 'tooMany',
+      fromServer: false,
+      waitSeconds: seconds,
       message: 'Too many requests.',
       hint: seconds ? `Please try again in ${describeWait(seconds)}.` : 'Please wait a moment and try again.',
       fieldErrors: {},
@@ -179,6 +218,8 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
   if (typeof status === 'number' && status >= 500 && status < 600) {
     // Never show server text for a 5xx: it can carry internals.
     return {
+      key: 'server',
+      fromServer: false,
       message: 'Something went wrong on our side.',
       hint: 'Please try again in a moment. Your information has not been lost.',
       fieldErrors: {},

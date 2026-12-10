@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Header } from './Header';
 import { SkipLink } from './SkipLink';
+import { setTestLocale } from '@/test/intl';
 
 let pathname = '/';
 const push = vi.fn();
@@ -280,6 +281,20 @@ describe('Header (GEN-14)', () => {
       render(<Header />);
       expect(screen.queryByRole('button', { name: /account menu/ })).toBeNull();
       expect(screen.getByRole('button', { name: /^Theme:/ })).toBeInTheDocument();
+    });
+  });
+
+  describe('in Arabic (GEN language phase 1)', () => {
+    it('keeps the one bilingual logo and translates the logo link, bell, account menu and its links', async () => {
+      setTestLocale('ar');
+      auth = { user: { id: 'u1', name: 'Ziad Hassan', role: 'USER' }, loading: false, logout };
+      render(<Header />);
+      expect(screen.getByRole('img', { name: 'Wijha وجهة' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Wijha، الصفحة الرئيسية' })).toHaveAttribute('href', '/');
+      expect(await screen.findByRole('link', { name: 'الإشعارات' })).toHaveAttribute('href', '/notifications');
+      await userEvent.click(screen.getByRole('button', { name: 'Ziad، قائمة الحساب' }));
+      expect(screen.getByRole('link', { name: 'حجوزاتي' })).toHaveAttribute('href', '/bookings');
+      expect(screen.getByRole('button', { name: 'تسجيل الخروج' })).toBeInTheDocument();
     });
   });
 

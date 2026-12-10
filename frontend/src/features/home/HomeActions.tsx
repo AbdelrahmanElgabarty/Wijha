@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 
@@ -8,27 +9,29 @@ import { useAuth } from '@/components/AuthProvider';
  * (shown only once the session check says there is no one signed in, so a signed-in user never sees it flash).
  */
 export function HomeActions() {
+  const t = useTranslations('home');
+  const tc = useTranslations('common');
   const { user, loading } = useAuth();
   return (
     <>
       <div className="row-actions home-actions">
         <Link className="btn btn-primary" href="/flights">
-          Find flights
+          {t('findFlights')}
         </Link>
         <Link className="btn btn-primary" href="/hotels">
-          Find hotels
+          {t('findHotels')}
         </Link>
       </div>
       {!loading && !user ? (
         <section className="home-signup" aria-labelledby="home-signup-title">
-          <h2 id="home-signup-title">Plan your whole trip in one place</h2>
-          <p>Create a free account to book, build day-by-day itineraries with a budget, and share them.</p>
+          <h2 id="home-signup-title">{t('signupTitle')}</h2>
+          <p>{t('signupText')}</p>
           <div className="row-actions">
             <Link className="btn btn-primary" href="/register">
-              Sign up
+              {t('signUp')}
             </Link>
             <Link className="btn" href="/login">
-              Log in
+              {tc('logIn')}
             </Link>
           </div>
         </section>

@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
+import { pageTitle } from '@/i18n/metadata';
 import { ResetPasswordForm } from '@/features/account/ResetPasswordForm';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = {
-  title: `Reset password | ${SITE_NAME}`,
-  robots: { index: false },
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { title: await pageTitle(params, 'resetPassword'), robots: { index: false } };
+}
 
 /** ACC-07: opened from the password reset email, /reset-password?token=... */
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {

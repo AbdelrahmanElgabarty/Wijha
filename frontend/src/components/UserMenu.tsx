@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { NavLink } from '@/lib/roles';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -28,6 +29,7 @@ export function UserMenu({
   links: NavLink[];
   onLogout: () => void;
 }) {
+  const t = useTranslations('nav');
   const pathname = usePathname();
   // Remember which page the menu was opened on: navigating elsewhere closes it without an effect.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -69,7 +71,7 @@ export function UserMenu({
         className="user-menu-button"
         aria-expanded={open}
         aria-controls={MENU_ID}
-        aria-label={`${firstName}, account menu`}
+        aria-label={t('accountMenu', { name: firstName })}
         onClick={() => setOpenOn(open ? null : pathname)}
       >
         <span className="user-avatar" aria-hidden="true">
@@ -89,7 +91,7 @@ export function UserMenu({
               href={link.href}
               aria-current={pathname === link.href ? 'page' : undefined}
             >
-              {link.label}
+              {t(link.key)}
             </Link>
           </li>
         ))}
@@ -98,7 +100,7 @@ export function UserMenu({
         </li>
         <li>
           <button type="button" className="site-nav-link site-nav-button" onClick={onLogout}>
-            Logout
+            {t('logout')}
           </button>
         </li>
       </ul>

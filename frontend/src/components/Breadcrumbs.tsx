@@ -1,3 +1,6 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 export interface BreadcrumbItem {
@@ -8,8 +11,9 @@ export interface BreadcrumbItem {
 
 /** GEN-15: where you are and the way back up, e.g. Home / Flights / Booking. */
 export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
+  const t = useTranslations('common');
   return (
-    <nav aria-label="Breadcrumb" className="breadcrumbs">
+    <nav aria-label={t('breadcrumb')} className="breadcrumbs">
       <ol className="breadcrumbs-list">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;

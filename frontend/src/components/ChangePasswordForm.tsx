@@ -1,9 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { api } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { homePathFor } from '@/lib/roles';
 import { Alert } from './Alert';
 import { useAuth } from './AuthProvider';
@@ -16,11 +18,11 @@ import { useToast } from './ToastProvider';
 const FIELDS = ['currentPassword', 'newPassword'];
 
 /** The project rule (ACC-08): at least 8 characters, with a letter and a digit. */
-function checkNewPassword(value: string): string | undefined {
-  if (!value) return 'Enter a new password.';
-  if (value.length < 8) return 'Use at least 8 characters.';
+function checkNewPassword(value: string, t: (key: 'newPasswordRequired' | 'passwordTooShort' | 'passwordLetterAndDigit') => string): string | undefined {
+  if (!value) return t('newPasswordRequired');
+  if (value.length < 8) return t('passwordTooShort');
   // The same letter rule as the backend (any alphabet, \p{L}), so the form never refuses what the API accepts.
-  if (!/\p{L}/u.test(value) || !/\d/.test(value)) return 'Use at least one letter and one digit.';
+  if (!/\p{L}/u.test(value) || !/\d/.test(value)) return t('passwordLetterAndDigit');
   return undefined;
 }
 
@@ -29,6 +31,11 @@ function checkNewPassword(value: string): string | undefined {
  * page; the server then ends the session, so after success the person logs in again with the new one.
  */
 export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } = {}) {
+  const t = useTranslations('changePassword');
+  const tc = useTranslations('common');
+  const tv = useTranslations('validation');
+  const tp = useTranslations('passwordChanged');
+  const toFriendlyError = useFriendlyError();
   const router = useRouter();
   const toast = useToast();
   const { user, login, logout, resetSession } = useAuth();
@@ -42,11 +49,11 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
 
   async function submit() {
     const problems: Record<string, string> = {};
-    if (!currentPassword) problems.currentPassword = 'Enter your current password.';
-    const weak = checkNewPassword(newPassword);
+    if (!currentPassword) problems.currentPassword = tv('currentPasswordRequired');
+    const weak = checkNewPassword(newPassword, tv);
     if (weak) problems.newPassword = weak;
-    else if (newPassword === currentPassword) problems.newPassword = 'Choose a password different from your current password.';
-    if (!problems.newPassword && confirm !== newPassword) problems.confirm = 'The passwords do not match.';
+    else if (newPassword === currentPassword) problems.newPassword = tv('newPasswordSameAsCurrent');
+    if (!problems.newPassword && confirm !== newPassword) problems.confirm = tv('passwordsDoNotMatch');
     setFieldErrors(problems);
     setFormError(null);
     if (Object.keys(problems).length > 0) return;
@@ -69,12 +76,12 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
     if (user?.mustChangePassword) {
       try {
         const me = await login(user.email, newPassword);
-        toast.success('Password changed.');
+        toast.success(tp('done'));
         router.replace(homePathFor(me.role));
         return;
       } catch {
         resetSession();
-        toast.success('Password changed, please log in again.');
+        toast.success(tp('logInAgain'));
         router.replace('/login');
         return;
       }
@@ -87,7 +94,7 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
     } catch {
       resetSession();
     }
-    toast.success('Password changed, please log in again.');
+    toast.success(tp('logInAgain'));
     router.replace('/login');
   }
 
@@ -100,11 +107,11 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
     <>
       {embedded ? (
         // ACC-08: inside a section of /account, which has its own heading.
-        <p className="field-hint">Enter your current password and a new one. You will then log in again.</p>
+        <p className="field-hint">{t('embeddedHint')}</p>
       ) : (
         <>
-          <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Change password' }]} />
-          <PageHeader title="Change password" description="Choose a new password. You will then log in again." />
+          <Breadcrumbs items={[{ label: tc('home'), href: '/' }, { label: t('title') }]} />
+          <PageHeader title={t('title')} description={t('description')} />
         </>
       )}
       <form className="auth-form" onSubmit={onSubmit} noValidate>
@@ -114,7 +121,7 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
           </Alert>
         ) : null}
         <PasswordField
-          label="Current password"
+          label={t('currentPassword')}
           name="currentPassword"
           autoComplete="current-password"
           required
@@ -123,7 +130,7 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
           error={fieldErrors.currentPassword}
         />
         <PasswordField
-          label="New password"
+          label={t('newPassword')}
           name="newPassword"
           autoComplete="new-password"
           rulesFor={newPassword}
@@ -133,7 +140,7 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
           error={fieldErrors.newPassword}
         />
         <PasswordField
-          label="Confirm new password"
+          label={t('confirmPassword')}
           name="confirmPassword"
           autoComplete="new-password"
           required
@@ -141,7 +148,7 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
           onChange={(event) => setConfirm(event.target.value)}
           error={fieldErrors.confirm}
         />
-        <FormActions primaryLabel="Change password" submitting={submitting} submittingLabel="Changing password…" cancelHref={embedded ? undefined : '/'} />
+        <FormActions primaryLabel={t('submit')} submitting={submitting} submittingLabel={t('submitting')} cancelHref={embedded ? undefined : '/'} />
       </form>
     </>
   );
