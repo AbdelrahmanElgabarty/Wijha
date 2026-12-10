@@ -21,9 +21,9 @@ interface SearchMatch {
   nightly: number;
   /** Average review rating, or null when the hotel has no visible review yet. */
   rating: number | null;
-  /** False when the hotel has fewer free rooms than requested; such hotels sort after the full matches. */
+  /** False when the hotel has fewer free rooms than requested: such a hotel is never in the main list (HTL-11). */
   enoughRooms: boolean;
-  /** Q4: no room free for the whole stay, only for part of it. Sorted after every bookable hotel. */
+  /** Q4: no room free for the whole stay, only for part of it. Never in the main list (HTL-11). */
   partlyFree: boolean;
 }
 
@@ -37,10 +37,16 @@ interface SearchMatch {
  * (HotelAvailabilityService) AND some choice of exactly `rooms` of those rooms has a combined maxOccupancy >= guests.
  * That is a feasibility check, not a booking: nothing is held or reserved, and the booking (HTL-16) re-checks.
  *
- * Fewer free rooms than asked (spec change agreed 2026-12-08): a hotel with at least one, but fewer than `rooms`, free
- * rooms is listed too, with `enoughRooms: false` and the price of its cheapest single free room, so the traveller sees
- * "only N rooms free" instead of no hotel. Such hotels come after every hotel that fits the whole request. A hotel with
- * enough rooms that still cannot fit the guests stays hidden, as before.
+ * The main list (GET /hotels/search) is exactly that, as the workbook says: nothing in it is short of rooms or only
+ * partly free, so its items, total and pages hold only hotels that fit the whole request.
+ *
+ * "Partly available for your dates" (an addition beyond the workbook, agreed by the team) is a SEPARATE list with its
+ * own endpoint and pager (GET /hotels/search/partly-available, same query), never mixed into the main list:
+ * - fewer free rooms than asked: at least one, but fewer than `rooms`, rooms free for the whole stay, with
+ *   `enoughRooms: false` and the price of its cheapest single free room, so the traveller sees "only N rooms free";
+ * - partly free (Q4): no room free for the whole stay but at least one free for some nights, see below.
+ * Fewer-rooms hotels come first, then partly free ones, each in the chosen sort. A hotel with enough rooms that still
+ * cannot fit the guests is in neither list.
  *
  * HTL-12: the matches can be narrowed by an inclusive price range per night (the cheapest qualifying room or
  * combination, the same figure the price sort uses) and by a minimum average review rating; a hotel without a rating
@@ -48,14 +54,14 @@ interface SearchMatch {
  * hotels come last in both rating directions. Without new parameters the old HTL-11 order (cheapest first, then name,
  * then id) is unchanged, because the price sort is the default.
  *
- * Partly free hotels (Q4, spec change agreed 2026-12-08, only with `includePartlyFree=true`): a hotel with no room free
- * for the whole stay but at least one room free for some nights is listed after every bookable hotel, with
+ * Partly free hotels (Q4, partly available list only): a hotel with no room free for the whole stay but at least one
+ * room free for some nights comes after the fewer-rooms hotels, with
  * `partlyFree: true`, each room's own free range, without duplicates (`freeRanges`) and no stay price (`cheapestTotalCents: null`).
  * The price filters use its cheapest partly free room per night; the rating filter applies as usual; the guest count is
  * not checked (nothing can be booked for these dates anyway, the hotel page explains the free dates).
  *
  * Bounded queries (independent of the number of hotels / rooms): hotels (1), city/country names (2), rooms (1),
- * reservations (1), and with includePartlyFree, only when some hotel has no free room: rooms (1) and reservations (1). Paging is done in memory on the matches, like flight search, because the match needs the
+ * reservations (1), and for the partly available list, only when some hotel has no free room: rooms (1) and reservations (1). Paging is done in memory on the matches, like flight search, because the match needs the
  * availability result.
  */
 @Injectable()
@@ -66,8 +72,29 @@ export class HotelSearchService {
     private readonly referenceData: ReferenceDataService,
   ) {}
 
+  /** HTL-11: the main list, only hotels that fit the whole request. */
   async search(query: HotelSearchQueryDto, now: Date = new Date()): Promise<HotelSearchPageDto> {
-    const { checkIn, checkOut, guests, page, limit, minPrice, maxPrice, minRating } = query;
+    const { matches } = await this.collect(query, now, false);
+    return this.page(matches, query);
+  }
+
+  /** The separate "partly available" list: fewer free rooms than asked, then partly free hotels (Q4). */
+  async searchPartlyAvailable(query: HotelSearchQueryDto, now: Date = new Date()): Promise<HotelSearchPageDto> {
+    const { partial } = await this.collect(query, now, true);
+    return this.page(partial, query);
+  }
+
+  private page(matches: SearchMatch[], query: HotelSearchQueryDto): HotelSearchPageDto {
+    const { page, limit } = query;
+    return toPaginated(matches.slice((page - 1) * limit, page * limit).map((match) => match.item), matches.length, page, limit);
+  }
+
+  private async collect(
+    query: HotelSearchQueryDto,
+    now: Date,
+    withPartial: boolean,
+  ): Promise<{ matches: SearchMatch[]; partial: SearchMatch[] }> {
+    const { checkIn, checkOut, guests, minPrice, maxPrice, minRating } = query;
     const rooms = query.rooms ?? 1;
     const sort = query.sort ?? HotelSortBy.PRICE;
     const order = query.order ?? HotelSortOrder.ASC;
@@ -90,9 +117,12 @@ export class HotelSearchService {
 
     const nights = nightsBetween(checkIn, checkOut);
     const matches: SearchMatch[] = [];
+    // HTL-11: never part of the main list; the partly available list has its own endpoint.
+    const partial: SearchMatch[] = [];
     for (const hotel of hotels) {
       const freeRooms = freeByHotel.get(hotel._id.toString()) ?? [];
       const enoughRooms = freeRooms.length >= rooms;
+      if (!enoughRooms && !withPartial) continue;
       const nightly = enoughRooms
         ? cheapestNightlyCombination(freeRooms, rooms, guests)
         : cheapestNightlyCombination(freeRooms, 1, 0);
@@ -101,7 +131,7 @@ export class HotelSearchService {
       if (maxPrice !== undefined && nightly > maxPrice) continue;
       const rating = hotel.averageRating ?? null;
       if (minRating !== undefined && (rating === null || rating < minRating)) continue;
-      matches.push({
+      (enoughRooms ? matches : partial).push({
         nightly,
         rating,
         enoughRooms,
@@ -118,7 +148,7 @@ export class HotelSearchService {
         },
       });
     }
-    if (query.includePartlyFree) {
+    if (withPartial) {
       // Only hotels with no room free for the whole stay: one with free rooms is bookable (or hidden by a filter).
       const unlisted = hotels.filter((hotel) => !freeByHotel.has(hotel._id.toString()));
       const partly = unlisted.length
@@ -138,7 +168,7 @@ export class HotelSearchService {
         if (maxPrice !== undefined && nightly > maxPrice) continue;
         const rating = hotel.averageRating ?? null;
         if (minRating !== undefined && (rating === null || rating < minRating)) continue;
-        matches.push({
+        partial.push({
           nightly,
           rating,
           enoughRooms: false,
@@ -157,15 +187,15 @@ export class HotelSearchService {
       }
     }
     this.sortMatches(matches, sort, order);
-
-    return toPaginated(matches.slice((page - 1) * limit, page * limit).map((match) => match.item), matches.length, page, limit);
+    this.sortMatches(partial, sort, order);
+    return { matches, partial };
   }
 
   /**
    * HTL-12: price is the nightly figure the range filters on; rating is the hotel's average review rating. Ties fall
    * back to name then id, so pages never repeat or skip a hotel. Unrated hotels are last for BOTH rating directions
-   * (a descending list must not start with "no rating"). Hotels with fewer free rooms than requested come after all
-   * hotels that fit the request, whatever the sort.
+   * (a descending list must not start with "no rating"). In the partly available list, hotels with fewer free rooms
+   * than requested come before partly free ones, whatever the sort.
    */
   private sortMatches(matches: SearchMatch[], sort: HotelSortBy, order: HotelSortOrder): void {
     const direction = order === HotelSortOrder.DESC ? -1 : 1;

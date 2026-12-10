@@ -30,7 +30,7 @@ export class HotelSearchItemDto {
   @ApiProperty({
     example: true,
     description:
-      'False when fewer rooms are free for the whole stay than the search asked for. The hotel is still listed (after all hotels that fit), so the page can say "only N rooms free"; cheapestTotalCents is then the cheapest single free room for the stay.',
+      'Always true in GET /hotels/search (HTL-11). False only in GET /hotels/search/partly-available: fewer rooms are free for the whole stay than the search asked for, so the page can say "only N rooms free"; cheapestTotalCents is then the cheapest single free room for the stay.',
   })
   enoughRooms: boolean;
 
@@ -49,7 +49,7 @@ export class HotelSearchItemDto {
   @ApiProperty({
     example: false,
     description:
-      'Q4, only with includePartlyFree=true: no room is free for the whole stay, but some are free for part of it. Listed after every bookable hotel; freeRooms is 0, enoughRooms false, cheapestTotalCents null.',
+      'Always false in GET /hotels/search (HTL-11). True only in GET /hotels/search/partly-available (Q4): no room is free for the whole stay, but some are free for part of it; freeRooms is 0, enoughRooms false, cheapestTotalCents null.',
   })
   partlyFree: boolean;
 
@@ -79,4 +79,5 @@ export class HotelSearchPageDto {
 
   @ApiProperty({ example: 1 })
   totalPages: number;
+
 }

@@ -36,6 +36,13 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
       .join('&');
     return http().get(`/api/hotels/search?${qs}`);
   };
+  /** The separate "partly available" list (an addition beyond HTL-11), same query. */
+  const partly = (params: Record<string, string | number>) => {
+    const qs = Object.entries(params)
+      .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+      .join('&');
+    return http().get(`/api/hotels/search/partly-available?${qs}`);
+  };
   /** Cairo, stay of 3 nights d2, d3, d4 (check-out d5). */
   const stay = { checkIn: day(2), checkOut: day(5) };
 
@@ -225,15 +232,27 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
       expect(ok.body.items[0]).toMatchObject({ name: 'Alpha', enoughRooms: true, cheapestTotalCents: 66_000 }); // (10 000 + 12 000) x 3
 
       const tooMany = await search({ cityId: 'CAI', ...stay, guests: 5, rooms: 2 }).expect(200);
-      // Alpha has two free rooms but 2 + 2 = 4 < 5, so it is hidden; Beta is listed only for its too few rooms.
-      expect(tooMany.body.items.map((h: { name: string; enoughRooms: boolean }) => [h.name, h.enoughRooms])).toEqual([['Beta', false]]);
+      // Alpha has two free rooms but 2 + 2 = 4 < 5, so it is hidden; Beta has too few rooms, so it is not in items either.
+      expect(tooMany.body).toMatchObject({ items: [], total: 0 });
+      const withSection = await partly({ cityId: 'CAI', ...stay, guests: 5, rooms: 2 }).expect(200);
+      expect(withSection.body.items.map((h: { name: string; enoughRooms: boolean }) => [h.name, h.enoughRooms])).toEqual([
+        ['Beta', false],
+      ]);
     });
 
-    it('lists a hotel with fewer free rooms than asked, after the full matches, priced by its cheapest single room', async () => {
-      const res = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2 }).expect(200);
-      expect(res.body.total).toBe(2);
-      expect(res.body.items.map((h: { name: string }) => h.name)).toEqual(['Alpha', 'Beta']);
-      expect(res.body.items[1]).toMatchObject({
+    it('HTL-11: never puts a hotel with fewer free rooms than asked in items, total or the pages', async () => {
+      for (const [sort, order] of [['price', 'asc'], ['price', 'desc'], ['rating', 'desc']]) {
+        const res = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2, sort, order }).expect(200);
+        expect(res.body).toMatchObject({ total: 1, totalPages: 1 });
+        expect(res.body.items.map((h: { name: string; enoughRooms: boolean }) => [h.name, h.enoughRooms])).toEqual([['Alpha', true]]);
+      }
+    });
+
+    it('lists the hotel with fewer free rooms in the separate partly available list, priced by its cheapest single room', async () => {
+      const res = await partly({ cityId: 'CAI', ...stay, guests: 4, rooms: 2 }).expect(200);
+      expect(res.body).toMatchObject({ total: 1, page: 1, limit: 10, totalPages: 1 });
+      expect(res.body.items.map((h: { name: string }) => h.name)).toEqual(['Beta']); // Alpha fits, so it is only in search
+      expect(res.body.items[0]).toMatchObject({
         name: 'Beta',
         freeRooms: 1,
         enoughRooms: false,
@@ -241,9 +260,9 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
         cheapestTotalCents: 24_000, // 3 nights x beta-1 (8 000), the only free room
       });
 
-      // Full matches stay first even when the partial hotel is cheaper and the sort is by price descending.
+      // Whatever the sort, Beta stays out of the main list.
       const desc = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2, sort: 'price', order: 'desc' }).expect(200);
-      expect(desc.body.items.map((h: { name: string }) => h.name)).toEqual(['Alpha', 'Beta']);
+      expect(desc.body.items.map((h: { name: string }) => h.name)).toEqual(['Alpha']);
     });
 
     it('still hides a hotel with no free room at all', async () => {
@@ -278,6 +297,8 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
     it('no match is an empty paginated list, not an error', async () => {
       const res = await search({ cityId: 'CAI', checkIn: day(40), checkOut: day(42), guests: 1 }).expect(200);
       expect(res.body).toEqual({ items: [], page: 1, limit: 10, total: 0, totalPages: 0 });
+      const none = await partly({ cityId: 'CAI', checkIn: day(40), checkOut: day(42), guests: 1 }).expect(200);
+      expect(none.body).toEqual({ items: [], page: 1, limit: 10, total: 0, totalPages: 0 });
     });
   });
 
@@ -298,24 +319,23 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
     });
   });
 
-  describe('partly free hotels (Q4, includePartlyFree=true)', () => {
-    const summary = (body: { items: Array<{ name: string; partlyFree: boolean }> }) =>
-      body.items.map((h) => `${h.name}${h.partlyFree ? ' (partly)' : ''}`);
+  describe('partly free hotels (Q4, GET /hotels/search/partly-available)', () => {
+    const summary = (list: Array<{ name: string; partlyFree: boolean }>) => list.map((h) => `${h.name}${h.partlyFree ? ' (partly)' : ''}`);
 
-    it('is off by default: a hotel with no room free for the whole stay stays hidden, and items say partlyFree: false', async () => {
+    it('search never lists a hotel with no room free for the whole stay, and its items say partlyFree: false', async () => {
       reserved.clear();
       const res = await search({ cityId: 'ALY', ...stay, guests: 2 }).expect(200);
       expect(res.body.items).toHaveLength(1);
       expect(res.body.items[0]).toMatchObject({ name: 'Delta', partlyFree: false, freeRanges: [] });
       expect(findReservedRanges).not.toHaveBeenCalled();
-      const off = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'false' }).expect(200);
-      expect(off.body).toEqual(res.body);
     });
 
-    it('lists the hotel with its merged free nights, no stay price and no free rooms', async () => {
-      const res = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true' }).expect(200);
+    it('lists the hotel in the partly available list only, with its free nights, no stay price and no free rooms', async () => {
+      const main = await search({ cityId: 'ALY', ...stay, guests: 2 }).expect(200);
       // Delta's only room is reserved for the whole stay, so it is neither bookable nor partly free.
-      expect(res.body.total).toBe(1);
+      expect(main.body).toMatchObject({ items: [], total: 0, totalPages: 0 });
+      const res = await partly({ cityId: 'ALY', ...stay, guests: 2 }).expect(200);
+      expect(res.body).toMatchObject({ total: 1, totalPages: 1 });
       expect(res.body.items[0]).toEqual({
         id: ids.zeta.toHexString(),
         name: 'Zeta',
@@ -337,49 +357,56 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
       });
     });
 
-    it('comes after every bookable hotel, whatever the sort', async () => {
+    it('is never in the main list, whatever the sort: items, total and pages hold only bookable hotels', async () => {
       reserved.clear();
       for (const [sort, order] of [
         ['price', 'asc'],
         ['price', 'desc'],
         ['rating', 'desc'],
       ]) {
-        const res = await search({ countryCode: 'EG', ...stay, guests: 2, includePartlyFree: 'true', sort, order }).expect(200);
-        expect(summary(res.body).at(-1)).toBe('Zeta (partly)');
-        expect(summary(res.body)).toHaveLength(4);
+        const res = await search({ countryCode: 'EG', ...stay, guests: 2, sort, order }).expect(200);
+        expect(summary(res.body.items)).toHaveLength(3);
+        expect(summary(res.body.items).some((name) => name.includes('partly'))).toBe(false);
+        expect(res.body.total).toBe(3);
+        const side = await partly({ countryCode: 'EG', ...stay, guests: 2, sort, order }).expect(200);
+        expect(summary(side.body.items)).toEqual(['Zeta (partly)']);
       }
     });
 
     it('a reserved room no longer counts towards the free nights', async () => {
       reserved.add(rooms['zeta-1'].toHexString());
-      const res = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true' }).expect(200);
+      const res = await partly({ cityId: 'ALY', ...stay, guests: 2 }).expect(200);
       expect(res.body.items.map((h: { name: string; freeRanges: unknown }) => [h.name, h.freeRanges])).toEqual([
         ['Zeta', [{ startDate: day(4), endDate: day(5) }]],
       ]);
     });
 
     it('filters by the cheapest partly free room per night and by rating', async () => {
-      const cheap = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true', maxPrice: 5_999 }).expect(200);
+      const cheap = await partly({ cityId: 'ALY', ...stay, guests: 2, maxPrice: 5_999 }).expect(200);
       expect(cheap.body.items).toEqual([]);
-      const fits = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true', minPrice: 6_000, maxPrice: 6_000 }).expect(200);
-      expect(summary(fits.body)).toEqual(['Zeta (partly)']);
-      const rated = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'true', minRating: 4.5 }).expect(200);
+      const fits = await partly({ cityId: 'ALY', ...stay, guests: 2, minPrice: 6_000, maxPrice: 6_000 }).expect(200);
+      expect(summary(fits.body.items)).toEqual(['Zeta (partly)']);
+      const rated = await partly({ cityId: 'ALY', ...stay, guests: 2, minRating: 4.5 }).expect(200);
       expect(rated.body.items).toEqual([]);
     });
 
     it('asks for the reserved ranges once per search, and only for hotels with no free room', async () => {
       reserved.clear();
-      await search({ countryCode: 'EG', ...stay, guests: 2, includePartlyFree: 'true' }).expect(200);
+      await partly({ countryCode: 'EG', ...stay, guests: 2 }).expect(200);
       expect(findReservedRanges).toHaveBeenCalledTimes(1);
       expect(findReservedRoomIds).toHaveBeenCalledTimes(1);
       expect(findReservedRanges.mock.calls[0][0].sort()).toEqual([rooms['zeta-1'].toHexString(), rooms['zeta-2'].toHexString()].sort());
     });
 
-    it('rejects a value that is not true or false', async () => {
-      const res = await search({ cityId: 'ALY', ...stay, guests: 2, includePartlyFree: 'maybe' }).expect(400);
-      expect(res.body.details).toEqual(
-        expect.arrayContaining([expect.objectContaining({ field: 'includePartlyFree', message: 'includePartlyFree must be true or false' })]),
-      );
+    it('validates its query exactly like search (field-level 400)', async () => {
+      const res = await partly({ cityId: 'ALY', checkIn: day(5), checkOut: day(3), guests: 2 }).expect(400);
+      const main = await search({ cityId: 'ALY', checkIn: day(5), checkOut: day(3), guests: 2 }).expect(400);
+      expect(res.body.details).toEqual(main.body.details);
+    });
+
+    it('pages its own list: page 2 of a one-hotel list is empty', async () => {
+      const res = await partly({ cityId: 'ALY', ...stay, guests: 2, page: 2 }).expect(200);
+      expect(res.body).toMatchObject({ items: [], page: 2, total: 1, totalPages: 1 });
     });
   });
 
@@ -419,9 +446,12 @@ describe('HTL-11 hotel search (e2e, real MongoDB)', () => {
       expect(names(inRange.body)).toEqual(['Alpha']);
 
       // Alpha's cheapest single room is 10 000, so a filter that used it would still include the hotel here.
-      // Beta (one free room, fewer than asked) is filtered on its single-room price, 8 000.
+      // Beta (one free room, fewer than asked) is never in the main list; in the partly available list it is filtered on its
+      // single-room price, 8 000.
       const tooLow = await search({ cityId: 'CAI', ...stay, guests: 4, rooms: 2, maxPrice: 21_999 }).expect(200);
-      expect(names(tooLow.body)).toEqual(['Beta']);
+      expect(names(tooLow.body)).toEqual([]);
+      const side = await partly({ cityId: 'CAI', ...stay, guests: 4, rooms: 2, maxPrice: 21_999 }).expect(200);
+      expect(names(side.body)).toEqual(['Beta']);
     });
 
     it('keeps only hotels at or above minRating, decimals included', async () => {
