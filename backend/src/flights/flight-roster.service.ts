@@ -6,6 +6,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { stringify } from 'csv-stringify/sync';
 import { FilterQuery, Model, Types } from 'mongoose';
+import { AirlinesService } from '../airlines';
 import {
   AuthenticatedUser,
   PaginatedResponse,
@@ -42,16 +43,20 @@ export interface PassengerCsvFile {
   filename: string;
 }
 
+/** Readable header row, one column per value in this order (a CSV row is one passenger). */
 const CSV_COLUMNS = [
-  'bookingReference',
-  'bookingStatus',
-  'passengerName',
-  'passengerType',
-  'cabinClass',
+  'Booking reference',
+  'Booking status',
+  'Passenger name',
+  'Passenger type',
+  'Cabin',
   // N12: the seat number this passenger chose on this flight (FLT-28), empty when none was chosen. The roster
   // view still shows the booking's seat count; a CSV row is one passenger, so a count of seats did not fit it.
-  'seat',
+  'Seat',
 ];
+
+/** UTF-8 byte order mark: without it Excel opens the file as ANSI and breaks Arabic (or any non-Latin) names. */
+const UTF8_BOM = '\uFEFF';
 
 /**
  * FLT-29: an airline moderator's read-only view of the bookings on THEIR OWN flight, and the passenger
@@ -65,6 +70,7 @@ export class FlightRosterService {
     @InjectModel(Cabin.name) private readonly cabins: Model<Cabin>,
     @InjectModel(FlightBooking.name)
     private readonly bookings: Model<FlightBooking>,
+    private readonly airlines: AirlinesService,
   ) {}
 
   /** 403 for anyone but a moderator of the flight's airline, 404 for an unknown flight. */
@@ -173,7 +179,9 @@ export class FlightRosterService {
    * The passenger list of the flying (CONFIRMED and COMPLETED) bookings, one row per passenger. Commas,
    * quotes and line breaks are quoted, and a value that a spreadsheet would run as a formula is neutralised.
    * Passport/ID numbers and dates of birth are not exported. A legacy booking without passenger details
-   * gets one row with an empty name so the booking still appears in the file.
+   * gets one row with an empty name so the booking still appears in the file. The file starts with a UTF-8 BOM so
+   * spreadsheets read non-Latin names correctly, and is named `<airline code>-<flight number>-<local departure
+   * date>-passengers.csv` (only letters, digits, dot, underscore and hyphen; anything else becomes "_").
    */
   async exportPassengers(
     user: AuthenticatedUser,
@@ -206,17 +214,21 @@ export class FlightRosterService {
         ]);
       });
     }
+    const airline = await this.airlines.getById(flight.airlineId.toString());
     return {
-      content: stringify(rows, {
-        header: true,
-        columns: CSV_COLUMNS,
-        escape_formulas: true,
-        record_delimiter: '\r\n',
-      }),
-      filename: `flight-${flight.flightNumber}-passengers.csv`.replace(
-        /[^A-Za-z0-9._-]/g,
-        '_',
-      ),
+      content:
+        UTF8_BOM +
+        stringify(rows, {
+          header: true,
+          columns: CSV_COLUMNS,
+          escape_formulas: true,
+          record_delimiter: '\r\n',
+        }),
+      filename:
+        `${airline.code}-${flight.flightNumber}-${flight.departureLocalDate}-passengers.csv`.replace(
+          /[^A-Za-z0-9._-]/g,
+          '_',
+        ),
     };
   }
 }

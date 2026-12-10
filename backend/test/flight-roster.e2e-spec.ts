@@ -455,11 +455,16 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
 
       expect(res.headers['content-type']).toMatch(/^text\/csv/);
       expect(res.headers['content-disposition']).toBe(
-        'attachment; filename="flight-MS900-passengers.csv"',
+        // <airline code>-<flight number>-<local departure date at the departure airport>
+        'attachment; filename="MS-MS900-2090-12-01-passengers.csv"',
       );
-      const lines = res.text.split('\r\n').filter((l) => l !== '');
+      expect(res.text.startsWith('\uFEFF')).toBe(true); // UTF-8 BOM, so spreadsheets read the names right
+      const lines = res.text
+        .replace(/^\uFEFF/, '')
+        .split('\r\n')
+        .filter((l) => l !== '');
       expect(lines[0]).toBe(
-        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seat',
+        'Booking reference,Booking status,Passenger name,Passenger type,Cabin,Seat',
       );
       expect(lines).toContain(
         'FLT-AAAAAAAAAAAA,CONFIRMED,"Hassan, Sara",ADULT,ECONOMY,12A',
@@ -484,9 +489,34 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
         .set('Cookie', moderator)
         .buffer(true)
         .expect(200);
-      expect(res.text.trim()).toBe(
-        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seat',
+      expect(res.text.replace(/^\uFEFF/, '').trim()).toBe(
+        'Booking reference,Booking status,Passenger name,Passenger type,Cabin,Seat',
       );
+    });
+
+    it('starts with the UTF-8 BOM bytes and keeps an Arabic name intact', async () => {
+      await seedBooking(flightId, {
+        bookingReference: 'FLT-ARABICNAME01',
+        passengers: [passenger('سارة حسن')],
+      });
+      const res = await http()
+        .get(EXPORT(flightId))
+        .set('Cookie', moderator)
+        .buffer(true)
+        .parse((response, done) => {
+          const chunks: Buffer[] = [];
+          response.on('data', (chunk: Buffer) => chunks.push(chunk));
+          response.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const bytes = res.body as Buffer;
+      expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      const text = bytes.subarray(3).toString('utf8');
+      expect(text.split('\r\n')).toContain(
+        'FLT-ARABICNAME01,CONFIRMED,سارة حسن,ADULT,ECONOMY,',
+      );
+      // The BOM appears once, at the very start, never before a later row.
+      expect(text.includes('\uFEFF')).toBe(false);
     });
   });
 
