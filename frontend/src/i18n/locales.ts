@@ -13,6 +13,9 @@ export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 /** Each language named in itself, as the picker shows it. */
 export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', ar: 'العربية', de: 'Deutsch' };
 
+/** The short form the compact picker in the header bar shows next to its globe (the full name is in the list). */
+export const LOCALE_SHORT_NAMES: Record<Locale, string> = { en: 'EN', ar: 'ع', de: 'DE' };
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 }

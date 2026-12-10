@@ -903,6 +903,82 @@ a.btn {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
+/* The header bar's compact picker: a globe and EN / ع / DE drawn under an invisible native select, so a click,
+   a tap or the keyboard still opens the real list with the full names. The full name replaces the code from 80rem. */
+.language-picker-bar {
+  position: relative;
+}
+.language-picker-face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  padding-inline: var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+.language-picker-globe {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.language-picker-name {
+  display: none;
+}
+.language-picker-bar .language-picker-select {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.language-picker-bar:hover .language-picker-face {
+  background: var(--surface-2);
+}
+.language-picker-bar:has(.language-picker-select:focus-visible) .language-picker-face {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+@media (min-width: 80rem) {
+  .language-picker-name {
+    display: inline;
+  }
+  .language-picker-code {
+    display: none;
+  }
+}
+/* The phone Menu's picker: a labelled select on its own row at the end of the drawer. */
+.site-nav-language {
+  display: none;
+}
+.language-picker-drawer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  /* The label lines up with the link text above it. */
+  padding-inline-start: var(--space-3);
+  border-block-start: var(--border-width) solid var(--border);
+  font-size: var(--font-size-sm);
+}
+@media (width < 56.25rem) {
+  .site-header-tools > .language-picker-bar {
+    display: none;
+  }
+  .site-nav-language {
+    display: block;
+  }
+}
 
 .skip-link {
   position: absolute;
@@ -1170,6 +1246,22 @@ a.btn {
   }
   .site-header-tools > .theme-switch .theme-switch-label {
     display: none;
+  }
+}
+/* GEN language phase 1: between the phone Menu (56.25rem) and 64rem the links share the bar with the language
+   picker, so the bar tightens: icon-only theme switch (its aria-label still names it), narrower link padding and gaps. */
+@media (56.25rem <= width < 64rem) {
+  .site-header-inner {
+    column-gap: var(--space-2);
+  }
+  .site-header-tools {
+    gap: var(--space-1);
+  }
+  .site-header-tools > .theme-switch .theme-switch-label {
+    display: none;
+  }
+  .site-nav-link {
+    padding: 0 var(--space-1);
   }
 }
 @media (width < 22.5rem) {

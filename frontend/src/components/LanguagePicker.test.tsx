@@ -31,6 +31,23 @@ describe('LanguagePicker', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a compact face in the bar: the short code and the full name (CSS picks one), hidden from screen readers', () => {
+    setTestLocale('ar');
+    const { container } = render(<LanguagePicker />);
+    const face = container.querySelector('.language-picker-face');
+    expect(face).toHaveAttribute('aria-hidden', 'true');
+    expect(face?.querySelector('.language-picker-code')).toHaveTextContent('ع');
+    expect(face?.querySelector('.language-picker-name')).toHaveTextContent('العربية');
+    expect(screen.getByRole('combobox', { name: 'اللغة' })).toHaveValue('ar');
+  });
+
+  it('in the phone Menu, is a select with a visible label', () => {
+    const { container } = render(<LanguagePicker placement="drawer" />);
+    expect(container.querySelector('.language-picker-face')).toBeNull();
+    expect(screen.getByText('Language')).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Language' })).toHaveValue('en');
+  });
+
   it('labels itself in the page language', () => {
     setTestLocale('de');
     render(<LanguagePicker />);

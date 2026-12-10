@@ -34,7 +34,10 @@ describe.each(['ar', 'de'] as const)('phase 1 pages in %s', (locale) => {
     expect(screen.getByRole('navigation', { name: m.nav.footer })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: m.login.title })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: m.login.submit })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: m.languagePicker.label })).toHaveValue(locale);
+    // The bar picker and the phone Menu's picker (CSS shows one of the two).
+    const pickers = screen.getAllByRole('combobox', { name: m.languagePicker.label });
+    expect(pickers).toHaveLength(2);
+    for (const picker of pickers) expect(picker).toHaveValue(locale);
   });
 
   it('uses digits 0-9 for the year in the footer', () => {

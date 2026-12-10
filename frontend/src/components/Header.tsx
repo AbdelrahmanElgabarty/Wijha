@@ -134,6 +134,10 @@ export function Header() {
               )}
             </ul>
           )}
+          {/* On phones the bar has no room for the language picker, so it sits in the Menu (CSS shows one of the two). */}
+          <div className="site-nav-language">
+            <LanguagePicker placement="drawer" />
+          </div>
         </nav>
       </div>
     </header>
