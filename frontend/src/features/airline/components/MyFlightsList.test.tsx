@@ -38,7 +38,12 @@ function renderList(props: { page?: number; initialData?: MyFlightsPage }) {
   );
 }
 
+// B2: whether the moderator's own airline is deactivated (useOwnAirline is tested with the airline area).
+let ownAirline = { airline: undefined, deactivated: false };
+vi.mock('../useOwnAirline', () => ({ useOwnAirline: () => ownAirline }));
+
 beforeEach(() => {
+  ownAirline = { airline: undefined, deactivated: false };
   vi.stubGlobal('fetch', vi.fn());
 });
 
@@ -71,6 +76,15 @@ describe('MyFlightsList (FLT-30)', () => {
 
     expect(screen.getByRole('heading', { name: 'No flights yet' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Create a flight' })).toHaveAttribute('href', '/airline/flights/new');
+  });
+
+  it('B2: for a deactivated airline, New flight is a disabled button and the empty state offers no create link', () => {
+    ownAirline = { airline: undefined, deactivated: true };
+    renderList({ initialData: page([]) });
+
+    expect(screen.getByRole('button', { name: 'New flight' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'New flight' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Create a flight' })).toBeNull();
   });
 
   it('shows previous and next links when the response has multiple pages', () => {

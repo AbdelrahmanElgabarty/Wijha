@@ -105,6 +105,14 @@
       "message": "Dazu fehlt Ihnen die Berechtigung.",
       "hint": "Wenn Sie das für einen Fehler halten, melden Sie sich mit einem anderen Konto an oder wenden Sie sich an den Support."
     },
+    "airlineDeactivated": {
+      "message": "Ihre Fluggesellschaft ist deaktiviert, daher können Sie keine neuen Flüge anlegen.",
+      "hint": "Ein Administrator hat sie deaktiviert. Wenden Sie sich an einen Administrator, um sie wieder zu aktivieren."
+    },
+    "noAirlineLinked": {
+      "message": "Ihr Konto ist mit keiner Fluggesellschaft verknüpft, daher können Sie keine Flüge anlegen.",
+      "hint": "Bitten Sie einen Administrator, Ihr Konto mit Ihrer Fluggesellschaft zu verknüpfen."
+    },
     "notFound": {
       "message": "Das Gesuchte wurde nicht gefunden.",
       "hint": "Es wurde möglicherweise verschoben oder entfernt. Gehen Sie zurück und prüfen Sie den Link."

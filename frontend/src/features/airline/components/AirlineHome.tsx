@@ -9,6 +9,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useApi } from '@/api/useApi';
 import { toFriendlyError } from '@/lib/apiError';
 import { airlineKey, FLIGHT_STATUSES, type Airline, type AirlineHomeData } from '../api';
+import { NewFlightAction } from './AirlineDeactivated';
 import styles from '../airline.module.css';
 
 const LABELS: Record<string, string> = { SCHEDULED: 'Scheduled flights', DEPARTED: 'Departed flights', CANCELLED: 'Cancelled flights' };
@@ -34,7 +35,7 @@ export function AirlineHome({ initial }: { initial: AirlineHomeData }) {
 
   return (
     <>
-      <PageHeader title={data.name} description={`Airline code ${data.code}`} action={<Link className="btn btn-primary" href="/airline/flights/new">New flight</Link>} />
+      <PageHeader title={data.name} description={`Airline code ${data.code}`} action={<NewFlightAction deactivated={data.isActive === false} />} />
       <p>
         <StatusBadge status={data.isActive ? 'ACTIVE' : 'INACTIVE'} />
       </p>

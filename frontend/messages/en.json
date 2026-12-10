@@ -104,6 +104,14 @@
       "message": "You don’t have permission to do that.",
       "hint": "If you think this is a mistake, sign in with a different account or contact support."
     },
+    "airlineDeactivated": {
+      "message": "Your airline is deactivated, so you can’t create new flights.",
+      "hint": "An admin deactivated it. Contact an admin to have it reactivated."
+    },
+    "noAirlineLinked": {
+      "message": "Your account isn’t linked to an airline, so you can’t create flights.",
+      "hint": "Ask an admin to link your account to your airline."
+    },
     "notFound": {
       "message": "We couldn’t find what you were looking for.",
       "hint": "It may have been moved or removed. Go back and check the link."

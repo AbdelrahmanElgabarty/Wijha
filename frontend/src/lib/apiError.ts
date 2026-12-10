@@ -23,6 +23,8 @@ export type FriendlyKey =
   | 'invalid'
   | 'signedOut'
   | 'forbidden'
+  | 'airlineDeactivated'
+  | 'noAirlineLinked'
   | 'notFound'
   | 'conflict'
   | 'tooMany'
@@ -98,6 +100,24 @@ function isApiFailure(input: unknown): input is ApiFailure {
   return isRecord(input) && typeof input.status === 'number';
 }
 
+/**
+ * B2 / ACC-15: 403 reasons the backend gives that the person can act on, matched on the EXACT sentence the server
+ * sends (flights.service.ts; flights.e2e-spec.ts pins it). Each is shown as our own text, never the server's, and
+ * any other 403 keeps the generic "no permission" text, so arbitrary server text is never passed through.
+ */
+const KNOWN_FORBIDDEN: Record<string, { key: FriendlyKey; message: string; hint: string }> = {
+  'This airline is deactivated': {
+    key: 'airlineDeactivated',
+    message: 'Your airline is deactivated, so you can’t create new flights.',
+    hint: 'An admin deactivated it. Contact an admin to have it reactivated.',
+  },
+  'Only an airline moderator can create flights': {
+    key: 'noAirlineLinked',
+    message: 'Your account isn’t linked to an airline, so you can’t create flights.',
+    hint: 'Ask an admin to link your account to your airline.',
+  },
+};
+
 /** `now` is injectable so a Retry-After date can be tested. */
 export function toFriendlyError(input: unknown, now: number = Date.now()): FriendlyError {
   const generic: FriendlyError = {
@@ -165,6 +185,10 @@ export function toFriendlyError(input: unknown, now: number = Date.now()): Frien
   }
 
   if (status === 403) {
+    // Own keys only: a message such as "constructor" must not match something inherited from Object.
+    if (serverMessage !== undefined && Object.prototype.hasOwnProperty.call(KNOWN_FORBIDDEN, serverMessage)) {
+      return { ...KNOWN_FORBIDDEN[serverMessage], fromServer: false, fieldErrors: {}, retryable: false, status };
+    }
     return {
       key: 'forbidden',
       fromServer: false,
