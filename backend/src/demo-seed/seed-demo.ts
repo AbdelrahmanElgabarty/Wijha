@@ -300,9 +300,14 @@ export async function runDemoSeed(
       { number: route.number, from: fromAirport!, to: toAirport!, time: route.outboundTime },
       { number: route.number + 1, from: toAirport!, to: fromAirport!, time: route.returnTime },
     ];
+    // Departure times are local to each airport, so "tomorrow" is counted from the airports' own dates, not
+    // from the UTC date: late in the UTC evening it is already tomorrow in Dubai or Tokyo, and a 02:30 departure
+    // "tomorrow" there would be in the past. Starting the day after the later of the two local dates puts both
+    // legs after local midnight tonight, which is in the future at any hour.
+    const localToday = [fromAirport!, toAirport!].map((airport) => utcToLocal(now, airport.time_zone).slice(0, 10)).sort()[1];
     const dates: string[] = [];
     for (let day = 1; day <= DEMO_FLIGHT_DAYS; day += route.everyDays ?? DEMO_FLIGHT_EVERY_DAYS) {
-      dates.push(addDays(today, day));
+      dates.push(addDays(localToday, day));
     }
     const flightNumbers = legs.map((leg) => `${code}${leg.number}`);
     const existingFlights = await flightModel

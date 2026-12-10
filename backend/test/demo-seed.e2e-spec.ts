@@ -196,6 +196,25 @@ describe('demo seed (live-test plan row 6), real AppModule', () => {
       }
     });
 
+    it('works late in the UTC evening, when it is already tomorrow in Dubai and Tokyo', async () => {
+      // 23:30 UTC is 03:30 the next day in Dubai and 02:30 in Riyadh: counted from the UTC date, DXB330 (02:30 local)
+      // and the 02:10 and 03:10 return legs from Riyadh and Dubai would be "tomorrow" but already in the past.
+      const late = new Date('2097-06-20T23:30:00Z');
+      await expect(runDemoSeed(app, PASSWORD, late)).resolves.toBeDefined();
+      const past = await db
+        .collection('flights')
+        .countDocuments({ departureLocalDate: { $gte: '2097-06-20' }, departureAt: { $lte: late } });
+      expect(past).toBe(0);
+      const first = await db
+        .collection('flights')
+        .find({ flightNumber: { $regex: '330$' }, departureLocalDate: { $gte: '2097-06-20' } })
+        .sort({ departureAt: 1 })
+        .limit(1)
+        .next();
+      expect(first?.departureLocalDate).toBe('2097-06-22');
+      expect((first?.departureAt as Date).getTime()).toBeGreaterThan(late.getTime());
+    }, SEED_TIMEOUT_MS);
+
     it('refuses a moderator email that belongs to another kind of account, without changing it', async () => {
       await db.collection('users').updateOne({ email: demoModeratorEmail('hotel', 1) }, { $set: { role: 'USER' } });
       await expect(runDemoSeed(app, PASSWORD, NOW)).rejects.toThrow('already belongs to another account');
