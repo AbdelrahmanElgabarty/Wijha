@@ -79,6 +79,29 @@ describe('CreateFlightForm (FLT-03)', () => {
     expect(screen.queryByText(/don’t have permission/)).toBeNull();
   });
 
+  it('explains that a round trip is two separate flights', () => {
+    render(<SWRConfig value={{ ...swrDefaults, provider: () => new Map() }}><CreateFlightForm /></SWRConfig>);
+    expect(screen.getByText(/A round trip is two flights/)).toBeVisible();
+    expect(screen.queryByText(/the airports are already reversed/)).toBeNull();
+  });
+
+  it('final test C2: "Create the return flight" arrives with the airports reversed and sends them', async () => {
+    createMock.mockResolvedValue({ id: 'f2' } as never);
+    const user = userEvent.setup();
+    render(<SWRConfig value={{ ...swrDefaults, provider: () => new Map() }}><CreateFlightForm from="JFK" to="CAI" /></SWRConfig>);
+    expect(screen.getByText(/the airports are already reversed/)).toBeVisible();
+    await user.type(screen.getByLabelText(/Flight number/), 'MS778');
+    fireEvent.change(screen.getByLabelText(/Departure time/), { target: { value: '2026-12-08T10:00' } });
+    fireEvent.change(screen.getByLabelText(/Arrival time/), { target: { value: '2026-12-09T03:00' } });
+    await user.click(screen.getByRole('button', { name: 'Create flight' }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledWith(expect.objectContaining({ departureAirport: 'JFK', arrivalAirport: 'CAI' })));
+  });
+
+  it('ignores airports in the address that are not IATA codes', () => {
+    render(<SWRConfig value={{ ...swrDefaults, provider: () => new Map() }}><CreateFlightForm from="<x>" to="cai" /></SWRConfig>);
+    expect(screen.queryByText(/the airports are already reversed/)).toBeNull();
+  });
+
   it('shows which time zone each time box is in once its airport is chosen', async () => {
     await fillValid();
     expect(await screen.findByText(/Africa\/Cairo/)).toBeInTheDocument();

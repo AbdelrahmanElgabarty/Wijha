@@ -317,5 +317,10 @@
     "failed": "We couldn't hide it.",
     "refreshFailed": "It is hidden, but the page couldn't refresh.",
     "hiddenBadge": "Hidden by an admin"
+  },
+  "airlineFlights": {
+    "roundTripHint": "A round trip is two flights: this one and a return flight on the reversed route. You don't link them. Travellers who search with a return date see your outbound and return flights together and book both as one booking, with one payment and one reference.",
+    "returnPrefilled": "Return flight: the airports are already reversed. Enter its own flight number and times.",
+    "createReturn": "Create the return flight"
   }
 }

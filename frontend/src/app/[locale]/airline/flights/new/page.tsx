@@ -5,10 +5,15 @@ import { SITE_NAME } from '@/lib/brand';
 
 export const metadata: Metadata = { title: `New flight | ${SITE_NAME}` };
 
-export default function NewFlightPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : undefined);
+
+/** `?from=JFK&to=CAI` pre-fills the airports ("Create the return flight", final test C2). */
+export default async function NewFlightPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
   return (
     <RequireRole roles={['AIRLINE_MODERATOR']}>
-      <CreateFlightForm />
+      <CreateFlightForm from={one(params.from)} to={one(params.to)} />
     </RequireRole>
   );
 }

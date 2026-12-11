@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
@@ -19,6 +21,7 @@ import { FlightTimesForm } from './FlightTimesForm';
 
 /** FLT-04 / FLT-05 / FLT-06: one flight of the airline moderator: change it, manage its cabins, cancel it. */
 export function FlightManage({ flightId }: { flightId: string }) {
+  const t = useTranslations('airlineFlights');
   const flight = useApi<FlightDetails>(flightKey(flightId));
   const { user } = useAuth();
   // The refund summary lives in the cancel panel, so keep it mounted after the refetch turns the flight CANCELLED.
@@ -63,6 +66,11 @@ export function FlightManage({ flightId }: { flightId: string }) {
       <PageHeader title={`Flight ${data.flightNumber}`} description={`${data.departureAirport.iataCode} to ${data.arrivalAirport.iataCode}, departs ${formatInZone(data.departureAt, data.departureAirport.timeZone, { showZone: true })}`} />
       <p>
         Status: <StatusBadge status={data.status} />
+      </p>
+      {/* Final test C2: a round trip is this flight plus a separate return flight; travellers pair them in search. */}
+      <p className="field-hint">
+        {t('roundTripHint')}{' '}
+        <Link href={`/airline/flights/new?from=${data.arrivalAirport.iataCode}&to=${data.departureAirport.iataCode}`}>{t('createReturn')}</Link>
       </p>
       {scheduled ? null : <Alert variant="info">This flight is {data.status === 'CANCELLED' ? 'cancelled' : 'no longer scheduled'}, so it can only be viewed.</Alert>}
       <Card title="Cabins">

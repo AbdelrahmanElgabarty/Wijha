@@ -318,5 +318,10 @@
     "failed": "",
     "refreshFailed": "",
     "hiddenBadge": ""
+  },
+  "airlineFlights": {
+    "roundTripHint": "",
+    "returnPrefilled": "",
+    "createReturn": ""
   }
 }

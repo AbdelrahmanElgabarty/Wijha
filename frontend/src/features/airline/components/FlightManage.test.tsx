@@ -50,6 +50,12 @@ describe('FlightManage (FLT-06)', () => {
     expect(screen.getByRole('link', { name: 'Your flights' })).toHaveAttribute('href', '/airline/flights');
   });
 
+  it('final test C2: offers to create the return flight on the reversed route', async () => {
+    render(<SWRConfig value={{ ...swrDefaults, provider: () => new Map() }}><FlightManage flightId="f1" /></SWRConfig>);
+    expect(await screen.findByRole('link', { name: 'Create the return flight' })).toHaveAttribute('href', '/airline/flights/new?from=JFK&to=CAI');
+    expect(screen.getByText(/You don't link them/)).toBeVisible();
+  });
+
   it('still shows the refund summary after the refetch turns the flight CANCELLED', async () => {
     vi.mocked(cancelFlight).mockImplementation(async () => {
       status = 'CANCELLED';

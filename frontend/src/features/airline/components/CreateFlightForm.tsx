@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/Alert';
@@ -25,11 +26,19 @@ function zoneHint(airport: string, zone: string | undefined, which: string): str
   return zone ? `Local time at ${airport}, time zone ${zoneLabel(zone)}.` : `Local time at ${airport}.`;
 }
 
-/** FLT-03: create a flight. Times are typed in each airport's own local time; the backend converts them to UTC. */
-export function CreateFlightForm() {
+/** An IATA airport code from the address (?from=JFK&to=CAI), or '' when it is missing or malformed. */
+const iata = (value: string | undefined) => (value && /^[A-Z]{3}$/.test(value) ? value : '');
+
+/**
+ * FLT-03: create a flight. Times are typed in each airport's own local time; the backend converts them to UTC.
+ * Final test C2: `from`/`to` pre-fill the airports, for "Create the return flight" on a flight's page.
+ */
+export function CreateFlightForm({ from, to }: { from?: string; to?: string } = {}) {
+  const t = useTranslations('airlineFlights');
   const router = useRouter();
   const toast = useToast();
-  const [values, setValues] = useState<FlightFormValues>(EMPTY);
+  const [values, setValues] = useState<FlightFormValues>(() => ({ ...EMPTY, departureAirport: iata(from), arrivalAirport: iata(to) }));
+  const isReturn = iata(from) !== '' && iata(to) !== '' && iata(from) !== iata(to);
   const [errors, setErrors] = useState<FlightFormErrors>({});
   const [formError, setFormError] = useState<FriendlyError | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -90,6 +99,8 @@ export function CreateFlightForm() {
     <>
       {breadcrumbs}
       <PageHeader title="Create a flight" description="Enter the route and each time in the local time of its airport." />
+      {isReturn ? <Alert variant="info">{t('returnPrefilled')}</Alert> : null}
+      <p className="field-hint">{t('roundTripHint')}</p>
       <form className="auth-form" onSubmit={onSubmit} noValidate>
         {formError ? (
           <Alert variant="error" hint={formError.hint} onRetry={formError.retryable ? () => void submit() : undefined}>

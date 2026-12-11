@@ -7037,3 +7037,12 @@ Related Requirement: FLT-27
 Prompt: Final test note C12: in change flight, when I change the date I find the same flight no matter the date.
 How the output was used: Root cause: the backend search filters by the exact local departure date and the request used the picked date, but the list only reloaded when Find flights was pressed; changing the date field left the previous date's flights on screen, so every date seemed to show the same flight. After a first search, a new valid date now searches at once, and the list is headed with its date ("Flights on Mon, 11 Jan 2027"), also in the no-flight message.
 Verification: FlightChangePanel test: changing the date after a search requests the new date and shows its heading.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: FLT-12, FLT-03
+Prompt: Final test note C2: as an airline moderator I set up a round trip; a round trip is 2 flights with 2 different codes, but how is the traveller linked to the round trip?
+How the output was used: Workbook check: FLT-03 has an airline create single flights and FLT-12 makes a round trip a traveller search that returns outbound and return options, booked as one booking with two segments, one payment and one reference. So no link between two flights is needed or stored; the airline only has to create the return flight. The create-flight page and each flight's page now say this (en.json airlineFlights.roundTripHint), and a flight's page has "Create the return flight", which opens the form with the airports reversed (?from=&to=, only accepted as 3-letter codes).
+Verification: CreateFlightForm tests (hint, reversed airports sent, bad codes ignored) and FlightManage test for the link.
