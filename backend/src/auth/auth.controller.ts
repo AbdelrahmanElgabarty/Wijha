@@ -24,7 +24,7 @@ import { VerifyEmailResponseDto } from './dto/verify-email-response.dto';
 import { FORGOT_PASSWORD_RESPONSE_MESSAGE } from './auth.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto, ForgotPasswordResponseDto } from './dto/forgot-password.dto';
-import { ResetPasswordDto } from './dto/reset-password.dto';
+import { CheckResetTokenDto, CheckResetTokenResponseDto, ResetPasswordDto } from './dto/reset-password.dto';
 import { PasswordResetService } from './password-reset.service';
 import { LoginDto } from './dto/login.dto';
 import { LogoutResponseDto } from './dto/logout-response.dto';
@@ -80,6 +80,24 @@ export class AuthController {
   @ApiResponse({ status: 429, type: ErrorResponseDto, description: 'More than 10 requests from this IP in 15 minutes. Retry-After header gives the seconds to wait.' })
   async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
     await this.passwordReset.reset(dto);
+  }
+
+  // ACC-07 (final test A8): the reset page calls this when it opens, so a used or replaced link shows "expired" at once
+  // instead of a form that only fails on submit. Read-only; POST so the token stays out of access logs.
+  @Public()
+  @UseGuards(AuthRateLimitGuard)
+  @AuthRateLimited('reset-password-check')
+  @Post('reset-password/check')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Tell whether a password-reset link still works, without using it.',
+    description: 'valid=false for an unknown, expired, already used or replaced link (one answer for all). Nothing is consumed.',
+  })
+  @ApiOkResponse({ type: CheckResetTokenResponseDto })
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Missing or malformed token' })
+  @ApiResponse({ status: 429, type: ErrorResponseDto, description: 'More than 10 requests from this IP in 15 minutes. Retry-After header gives the seconds to wait.' })
+  async checkResetToken(@Body() dto: CheckResetTokenDto): Promise<CheckResetTokenResponseDto> {
+    return { valid: await this.passwordReset.isTokenUsable(dto.token) };
   }
 
   @Public()

@@ -20,3 +20,17 @@ export class ResetPasswordDto {
   @IsValidPassword()
   newPassword: string;
 }
+
+/** ACC-07: the reset page asks first whether its link still works, so a used or replaced link shows a clear page. */
+export class CheckResetTokenDto {
+  @ApiProperty({ description: 'The `token` query parameter of the link in the email.', example: 'k3J...base64url...' })
+  @IsString({ message: RESET_TOKEN_ERROR_MESSAGE })
+  @IsNotEmpty({ message: 'token should not be empty' })
+  @MaxLength(RESET_TOKEN_MAX_LENGTH, { message: RESET_TOKEN_ERROR_MESSAGE })
+  token: string;
+}
+
+export class CheckResetTokenResponseDto {
+  @ApiProperty({ description: 'false when the link is unknown, expired, already used or replaced by a newer request (one answer for all).' })
+  valid: boolean;
+}

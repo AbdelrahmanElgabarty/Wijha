@@ -354,6 +354,33 @@ describe('forgot-password / reset-password (e2e)', () => {
     });
   });
 
+  describe('POST /api/auth/reset-password/check (final test A8)', () => {
+    const check = (token: string) => request(app.getHttpServer()).post('/api/auth/reset-password/check').send({ token });
+
+    it('a fresh link is valid; after it is used, or replaced by a newer request, it is not', async () => {
+      const email = await register();
+      await forgot(email);
+      const first = lastTokenFor(email);
+      expect((await check(first).expect(200)).body).toEqual({ valid: true });
+      expect((await check(first).expect(200)).body).toEqual({ valid: true }); // checking consumes nothing
+
+      await endCooldown(email);
+      await forgot(email);
+      const second = lastTokenFor(email);
+      expect((await check(first).expect(200)).body).toEqual({ valid: false });
+      expect((await check(second).expect(200)).body).toEqual({ valid: true });
+
+      await reset(second, NEW).expect(204);
+      expect((await check(second).expect(200)).body).toEqual({ valid: false });
+    });
+
+    it('an unknown token is simply not valid; a missing one is a 400 on token', async () => {
+      expect((await check('nope').expect(200)).body).toEqual({ valid: false });
+      const res = await request(app.getHttpServer()).post('/api/auth/reset-password/check').send({}).expect(400);
+      expect(fieldsOf(res)).toContain('token');
+    });
+  });
+
   describe('Swagger', () => {
     it('documents both routes with their responses', () => {
       const { paths } = buildSwaggerDocument(app);

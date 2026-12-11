@@ -208,11 +208,16 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Authentication required');
     }
 
-    if (!(await compare(dto.currentPassword, user.passwordHash))) {
+    const forcedChange = user.mustChangePassword === true;
+    // ACC-08: a normal change needs the current password. ACC-07a: the forced change after an admin reset does not ask
+    // for the temporary password again (this session was opened with it); if it is sent anyway it must be right.
+    if (dto.currentPassword === undefined || dto.currentPassword === '') {
+      if (!forcedChange) throw this.fieldError('currentPassword', 'currentPassword should not be empty');
+    } else if (!(await compare(dto.currentPassword, user.passwordHash))) {
       throw this.fieldError('currentPassword', 'current password is incorrect');
     }
 
-    if (dto.newPassword === dto.currentPassword) {
+    if (dto.currentPassword !== undefined && dto.currentPassword !== '' ? dto.newPassword === dto.currentPassword : await compare(dto.newPassword, user.passwordHash)) {
       throw this.fieldError(
         'newPassword',
         user.mustChangePassword

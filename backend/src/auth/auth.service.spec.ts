@@ -22,6 +22,7 @@ describe('AuthService', () => {
     resetFailedLogins: jest.fn(),
     findByIdWithPassword: jest.fn(),
     replacePasswordHash: jest.fn(),
+    completeForcedPasswordChange: jest.fn(),
   };
   const jwtService = { signAsync: jest.fn(), verifyAsync: jest.fn() };
   const emailVerification = { sendInBackground: jest.fn() };
@@ -445,6 +446,25 @@ describe('AuthService', () => {
         details: [{ field: 'currentPassword', message: expect.any(String) }],
       });
       expect(usersService.replacePasswordHash).not.toHaveBeenCalled();
+    });
+
+    it('a normal change without the current password is a field-level 400 on currentPassword', async () => {
+      const error = await service.changePassword(ID, { newPassword: change.newPassword }).catch((e: BadRequestException) => e);
+      expect((error as BadRequestException).getResponse()).toMatchObject({ details: [{ field: 'currentPassword' }] });
+      expect(usersService.replacePasswordHash).not.toHaveBeenCalled();
+    });
+
+    it('ACC-07a: the forced change after an admin reset does not need the temporary password', async () => {
+      usersService.findByIdWithPassword.mockResolvedValue(userDoc({ mustChangePassword: true }));
+      usersService.completeForcedPasswordChange.mockResolvedValue(true);
+      await expect(service.changePassword(ID, { newPassword: change.newPassword })).resolves.toBe(true);
+      expect(usersService.completeForcedPasswordChange).toHaveBeenCalled();
+    });
+
+    it('ACC-07a: the forced change still refuses the temporary password itself as the new one', async () => {
+      usersService.findByIdWithPassword.mockResolvedValue(userDoc({ mustChangePassword: true }));
+      const error = await service.changePassword(ID, { newPassword: 'Passw0rdOK' }).catch((e: BadRequestException) => e);
+      expect((error as BadRequestException).getResponse()).toMatchObject({ details: [{ field: 'newPassword' }] });
     });
 
     it('409 when another request changed the password in between (nothing overwritten)', async () => {

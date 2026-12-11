@@ -10,6 +10,10 @@ const replace = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn() }) }));
 
+// The open-time link check is its own module (resetLink.test.ts); here the link is treated as still usable.
+const linkUsable = vi.hoisted(() => vi.fn(async () => true as boolean | null));
+vi.mock('./resetLink', () => ({ isResetLinkUsable: linkUsable }));
+
 const fetchMock = vi.fn();
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 const done = () => new Response(null, { status: 204 });
@@ -44,6 +48,14 @@ async function submit(password = 'N3wPassw0rd', confirm = password) {
 }
 
 describe('ResetPasswordForm (ACC-07)', () => {
+  it('final test A8: a used or replaced link switches to the "expired or already used" page when it opens', async () => {
+    linkUsable.mockResolvedValueOnce(false);
+    render(<ResetPasswordForm token={TOKEN} />);
+    expect(await screen.findByText('This link has expired or was already used.')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/New password/)).not.toBeInTheDocument();
+    expect(linkUsable).toHaveBeenCalledWith(TOKEN);
+  });
+
   it('without a token offers a new link and no form', () => {
     render(<ResetPasswordForm token="" />);
     expect(screen.getByText('This link is incomplete.')).toBeInTheDocument();
@@ -120,7 +132,7 @@ describe('ResetPasswordForm (ACC-07)', () => {
     fetchMock.mockResolvedValue(fieldError('token', 'token is invalid or has expired'));
     render(<ResetPasswordForm token={TOKEN} />);
     await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent('This link is invalid or has expired.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('This link has expired or was already used.');
     expect(screen.queryByLabelText(/New password/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ask for a new link' })).toHaveAttribute('href', '/forgot-password');
   });

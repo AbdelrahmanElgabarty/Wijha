@@ -134,6 +134,20 @@ export class PasswordResetService {
     if (!(await this.users.completeEmailPasswordReset(user.id, user.passwordHash, newHash, oldWasTemporary))) throw this.invalidToken();
   }
 
+  /**
+   * ACC-07: true only for a link that `reset` would still accept right now (live token, account ACTIVE). Read-only:
+   * nothing is consumed. One boolean for every failure, so the reason (unknown / expired / used / replaced) never leaks.
+   */
+  async isTokenUsable(token: string): Promise<boolean> {
+    const row = await this.tokens
+      .findOne({ tokenHash: hashToken(token), usedAt: { $exists: false }, expiresAt: { $gt: new Date() } })
+      .lean()
+      .exec();
+    if (!row) return false;
+    const user = await this.users.findById(row.userId.toString());
+    return !!user && user.status === AccountStatus.ACTIVE;
+  }
+
   private buildEmail(to: string, token: string): { to: string; subject: string; text: string; html: string } {
     const frontendUrl = this.config.get<string>('frontendUrl');
     return {

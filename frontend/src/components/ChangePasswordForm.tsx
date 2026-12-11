@@ -47,12 +47,16 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<FriendlyError | null>(null);
 
+  // ACC-07a (final test A12): after an admin reset the person just signed in with the temporary password, so the
+  // forced change does not ask for it again. A normal change still needs the current password (ACC-08).
+  const forced = user?.mustChangePassword === true;
+
   async function submit() {
     const problems: Record<string, string> = {};
-    if (!currentPassword) problems.currentPassword = tv('currentPasswordRequired');
+    if (!forced && !currentPassword) problems.currentPassword = tv('currentPasswordRequired');
     const weak = checkNewPassword(newPassword, tv);
     if (weak) problems.newPassword = weak;
-    else if (newPassword === currentPassword) problems.newPassword = tv('newPasswordSameAsCurrent');
+    else if (!forced && newPassword === currentPassword) problems.newPassword = tv('newPasswordSameAsCurrent');
     if (!problems.newPassword && confirm !== newPassword) problems.confirm = tv('passwordsDoNotMatch');
     setFieldErrors(problems);
     setFormError(null);
@@ -60,7 +64,7 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
 
     setSubmitting(true);
     try {
-      await api('/auth/change-password', { method: 'PATCH', body: { currentPassword, newPassword } });
+      await api('/auth/change-password', { method: 'PATCH', body: forced ? { newPassword } : { currentPassword, newPassword } });
     } catch (error) {
       const friendly = toFriendlyError(error);
       const known: Record<string, string> = {};
@@ -120,15 +124,17 @@ export function ChangePasswordForm({ embedded = false }: { embedded?: boolean } 
             {formError.message}
           </Alert>
         ) : null}
-        <PasswordField
-          label={t('currentPassword')}
-          name="currentPassword"
-          autoComplete="current-password"
-          required
-          value={currentPassword}
-          onChange={(event) => setCurrentPassword(event.target.value)}
-          error={fieldErrors.currentPassword}
-        />
+        {forced ? null : (
+          <PasswordField
+            label={t('currentPassword')}
+            name="currentPassword"
+            autoComplete="current-password"
+            required
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            error={fieldErrors.currentPassword}
+          />
+        )}
         <PasswordField
           label={t('newPassword')}
           name="newPassword"

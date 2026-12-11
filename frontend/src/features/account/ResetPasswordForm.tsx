@@ -20,6 +20,7 @@ import { ApiError, api } from '@/lib/api';
 import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { useFriendlyError } from '@/lib/useFriendlyError';
+import { isResetLinkUsable } from './resetLink';
 import { newPasswordSchema, type ValidationTranslator } from './validation';
 
 /** The same rules as the backend's `IsValidPassword`, checked before anything is sent. */
@@ -46,7 +47,8 @@ let spentToken = '';
  * ACC-07: the page the reset email links to (/reset-password?token=...). The token is a secret that sets a
  * password: it is held in memory, removed from the address bar, and this page sends it only in the body of the
  * reset call and never logs it. The first page request still carries it in its address, as the emailed link does.
- * There is no endpoint to check it, so a bad token shows up when the form is sent.
+ * When the page opens it asks the backend whether the link still works (final test A8), so a used link, or one
+ * replaced by a newer request, switches to the "expired or already used" page instead of the form.
  */
 export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
   const t = useTranslations('resetPassword');
@@ -82,6 +84,19 @@ export function ResetPasswordForm({ token: tokenFromLink }: { token: string }) {
       if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
     }, 0);
     return () => clearTimeout(timer);
+  }, [token]);
+
+  // Final test A8: a used link, or one replaced by a newer request, switches to the "expired or already used" page.
+  // Only while the form is still untouched by a submit: a link spent by this very form shows "changed" instead.
+  useEffect(() => {
+    if (!token || token === spentToken) return;
+    let alive = true;
+    void isResetLinkUsable(token).then((usable) => {
+      if (alive && usable === false && !sending.current) setOutcome((current) => (current === 'form' ? 'invalid' : current));
+    });
+    return () => {
+      alive = false;
+    };
   }, [token]);
 
   const onValid = async ({ newPassword }: Values) => {

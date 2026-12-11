@@ -10,6 +10,10 @@ const success = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success }) }));
 
+// The open-time link check is its own module (resetLink.test.ts); here the link is treated as still usable.
+const linkUsable = vi.hoisted(() => vi.fn(async () => true as boolean | null));
+vi.mock('./resetLink', () => ({ isResetLinkUsable: linkUsable }));
+
 const fetchMock = vi.fn();
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 

@@ -140,10 +140,20 @@ describe('ChangePasswordForm (ACC-11)', () => {
       authUser = { id: 'm1', email: 'mod@example.com', role: 'AIRLINE_MODERATOR', mustChangePassword: true };
     });
 
+    it('final test A12: does not ask for the temporary password again and sends only the new one', async () => {
+      apiMock.mockResolvedValue(undefined);
+      login.mockResolvedValue({ id: 'm1', role: 'AIRLINE_MODERATOR', mustChangePassword: false });
+      await fill('');
+      expect(screen.queryByLabelText(/Current password/)).not.toBeInTheDocument();
+      await waitFor(() => expect(apiMock).toHaveBeenCalled());
+      expect(apiMock.mock.calls[0][1]).toMatchObject({ body: { newPassword: 'N3wPassw0rd' } });
+      expect(apiMock.mock.calls[0][1].body).not.toHaveProperty('currentPassword');
+    });
+
     it('logs in again with the new password and lands on the role home, not on /login', async () => {
       apiMock.mockResolvedValue(undefined);
       login.mockResolvedValue({ id: 'm1', role: 'AIRLINE_MODERATOR', mustChangePassword: false });
-      await fill();
+      await fill('');
       await waitFor(() => expect(replace).toHaveBeenCalledWith('/airline'));
       expect(login).toHaveBeenCalledWith('mod@example.com', 'N3wPassw0rd');
       expect(logout).not.toHaveBeenCalled();
@@ -153,7 +163,7 @@ describe('ChangePasswordForm (ACC-11)', () => {
     it('if that login fails, it still ends the session and asks to log in', async () => {
       apiMock.mockResolvedValue(undefined);
       login.mockRejectedValue(new TypeError('offline'));
-      await fill();
+      await fill('');
       await waitFor(() => expect(replace).toHaveBeenCalledWith('/login'));
       expect(resetSession).toHaveBeenCalledTimes(1);
       expect(toastSuccess).toHaveBeenCalledWith('Password changed, please log in again.');

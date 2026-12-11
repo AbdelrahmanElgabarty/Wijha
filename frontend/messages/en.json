@@ -220,7 +220,7 @@
     "incompleteTitle": "This link is incomplete.",
     "incompleteText": "Open the link from the email again, or ask for a new one.",
     "newLink": "Ask for a new link",
-    "invalidTitle": "This link is invalid or has expired.",
+    "invalidTitle": "This link has expired or was already used.",
     "invalidText": "A link works once, for 30 minutes, and a newer link replaces older ones. If you have just changed your password, log in with the new one.",
     "changedTitle": "Your password has been changed.",
     "changedText": "Log in with your new password."
