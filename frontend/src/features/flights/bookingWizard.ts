@@ -160,10 +160,13 @@ export interface BaggageLimits {
   currency: string;
 }
 
-/** Combine the segments into the one set of limits the wizard can show. */
-export function baggageLimits(segments: readonly BaggageSegment[]): BaggageLimits {
+/**
+ * Combine the segments into the one set of limits the wizard can show. `fallbackCurrency` (the flight's
+ * platform currency) names the currency when no segment has a baggage policy, so a 0 bag fee is not shown in another currency.
+ */
+export function baggageLimits(segments: readonly BaggageSegment[], fallbackCurrency = ''): BaggageLimits {
   if (segments.length === 0) {
-    return { offered: false, maxExtraBags: 0, maxBagWeightKg: 0, pricePerBagCents: 0, currency: 'USD' };
+    return { offered: false, maxExtraBags: 0, maxBagWeightKg: 0, pricePerBagCents: 0, currency: fallbackCurrency };
   }
 
   const offered = segments.every((segment) => segment.policy !== null && segment.policy.maxExtraBags > 0);
@@ -173,7 +176,7 @@ export function baggageLimits(segments: readonly BaggageSegment[]): BaggageLimit
   const weights = segments.map((segment) => segment.maxBagWeightKg).filter((kg) => Number.isFinite(kg) && kg > 0);
   const maxBagWeightKg = weights.length > 0 ? Math.min(...weights) : 0;
   const pricePerBagCents = segments.reduce((total, segment) => total + (segment.policy?.extraBagPriceCents ?? 0), 0);
-  const currency = segments.find((segment) => segment.policy)?.policy?.currency ?? 'USD';
+  const currency = segments.find((segment) => segment.policy)?.policy?.currency ?? fallbackCurrency;
 
   return { offered, maxExtraBags, maxBagWeightKg, pricePerBagCents, currency };
 }

@@ -32,7 +32,7 @@ export class FreeRoomItemDto {
   @ApiProperty({ example: 3 })
   nights: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 }
 
@@ -65,7 +65,7 @@ export class PartlyFreeRoomItemDto {
   @ApiProperty({ example: 8500, description: 'Integer cents of the platform currency.' })
   pricePerNightCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({

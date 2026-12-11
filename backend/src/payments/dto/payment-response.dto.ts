@@ -22,7 +22,7 @@ export class PaymentResponseDto {
   @ApiProperty({ example: 25000, description: 'Integer minor units (cents).' })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({

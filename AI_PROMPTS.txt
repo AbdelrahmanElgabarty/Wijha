@@ -7010,3 +7010,12 @@ Related Requirement: HTL-16
 Prompt: Final test note F4: booking two hotel rooms where one room has no adults is accepted; every room needs at least one adult (frontend and backend).
 How the output was used: Not changed as asked, because it conflicts with the workbook: HTL-16 says "at least one adult per reservation", so a children-only room in a reservation with an adult elsewhere is valid. The booking page already refused a room with no guest at all, but the API accepted one; the API now refuses a room with zero adults and zero children (field rooms.N.adults), which the workbook's "assigning adults and children to each room" supports.
 Verification: e2e: a reservation with one empty room is a 400 on rooms.1.adults and nothing is booked; the existing no-adult reservation test still passes.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: PAY-04
+Prompt: University evaluation audit: the platform currency must be EGP. PLATFORM_CURRENCY defaults to USD in the backend code and in .env.example, and two frontend labels hardcode "USD". Make EGP the default in the code, .env.example and docs, and make the frontend labels read the platform currency. Don't touch any real .env.
+How the output was used: PLATFORM_CURRENCY now defaults to EGP in common/constants.ts and the env validation, in the root .env.example and in the two architecture docs (and their viewer page). The flight price filter labels read the currency of the search results ("Min price (EGP)"), and the booking wizard's bag fee falls back to the flight's currency instead of USD when no segment sells bags. Swagger examples say EGP; the OpenAPI snapshot and types were regenerated from the built backend. The test fixtures were written with USD prices, so a test setup file pins PLATFORM_CURRENCY=USD for the unit and e2e suites; a new spec checks the EGP default. No real .env changed; Railway's value is set by Ahmed.
+Verification: new platform-currency spec and env.validation spec, FlightSearchPanel and bookingWizard tests, OpenAPI snapshot equal to a fresh dump, full backend and frontend runs before the report.

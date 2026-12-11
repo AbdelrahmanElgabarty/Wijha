@@ -72,7 +72,7 @@ export class FlightBaggagePolicyDto {
   })
   extraBagPriceCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 }
 
@@ -139,7 +139,7 @@ export class FlightDetailsResponseDto {
   @ApiProperty({ example: 735, description: 'Elapsed flight time in minutes' })
   durationMinutes: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({

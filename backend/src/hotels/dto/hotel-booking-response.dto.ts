@@ -50,7 +50,7 @@ export class HotelBookingResponseDto {
   @ApiProperty({ example: 25500, description: 'Sum of each room stay total, in cents.' })
   totalCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ enum: BookingStatus, example: BookingStatus.PENDING_PAYMENT })

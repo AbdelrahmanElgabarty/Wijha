@@ -8,7 +8,7 @@ describe('validateEnv', () => {
     expect(env.PORT).toBe(3001);
     expect(env.HOLD_MINUTES).toBe(10);
     expect(env.COOKIE_SECURE).toBe(false);
-    expect(env.PLATFORM_CURRENCY).toBe('USD');
+    expect(env.PLATFORM_CURRENCY).toBe('EGP');
   });
 
   it('defaults COOKIE_SECURE to true in production and lets it be switched off explicitly', () => {

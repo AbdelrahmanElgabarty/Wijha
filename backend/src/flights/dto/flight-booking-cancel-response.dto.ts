@@ -45,7 +45,7 @@ export class FlightBookingCancelResponseDto {
   })
   bookingReference?: string;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({

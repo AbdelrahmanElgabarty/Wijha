@@ -115,7 +115,7 @@ export class FlightBookingResponseDto {
     description: 'Extra-baggage fees included in totalCents',
   })
   baggageFeeCents: number;
-  @ApiProperty({ example: 'USD' }) currency: string;
+  @ApiProperty({ example: 'EGP' }) currency: string;
   @ApiProperty({ enum: BookingStatus, example: BookingStatus.PENDING_PAYMENT })
   status: BookingStatus;
   @ApiPropertyOptional({

@@ -53,7 +53,7 @@ export class FlightChangePaymentDto {
   @ApiProperty({ example: 4500, description: 'The fare difference to pay, integer cents.' })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({
@@ -83,7 +83,7 @@ export class FlightChangeResponseDto {
   @ApiProperty({ example: 4500, description: 'newTotalCents - currentTotalCents: positive to pay, negative to be refunded, 0 for the same fare.' })
   differenceCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ type: FlightBookingSummaryResponseDto, description: 'The booking as it is after this call.' })

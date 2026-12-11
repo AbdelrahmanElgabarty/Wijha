@@ -34,7 +34,7 @@ export class HotelCancellationPreviewDto {
   @ApiProperty({ example: 25500, description: 'The full reservation total, in cents.' })
   totalCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ example: 12750, description: 'What the traveler gets back: the tier percentage of the full total, in cents. 0 when no tier applies.' })
@@ -61,7 +61,7 @@ export class HotelCancellationRefundDto {
   @ApiProperty({ example: 12750, description: 'Integer cents.' })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ example: '2026-11-19T10:00:00.000Z' })

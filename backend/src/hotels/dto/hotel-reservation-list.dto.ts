@@ -34,7 +34,7 @@ export class HotelReservationRowDto {
   @ApiProperty({ example: 25_500, description: 'Reservation total in cents.' })
   totalCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ enum: BookingStatus, example: BookingStatus.CONFIRMED })

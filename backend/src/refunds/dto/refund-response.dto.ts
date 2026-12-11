@@ -19,7 +19,7 @@ export class RefundResponseDto {
   @ApiProperty({ example: 12500, description: 'Integer minor units (cents).' })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ required: false, example: 'Cancelled per tier 2' })

@@ -24,7 +24,7 @@ export class RoomResponseDto {
   @ApiProperty({ description: 'Integer cents of the platform currency.', example: 8500 })
   pricePerNightCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ description: 'false = taken out of sale.' })

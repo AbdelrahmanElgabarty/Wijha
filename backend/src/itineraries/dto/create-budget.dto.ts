@@ -35,7 +35,7 @@ export class CreateBudgetDto {
   amountCents: number;
 
   @ApiPropertyOptional({
-    example: 'USD',
+    example: 'EGP',
     default: PLATFORM_CURRENCY,
     description:
       'The currency the amount is in: a supported currency code, lower case is accepted. The platform currency when not sent.',

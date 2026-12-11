@@ -31,7 +31,7 @@ export class UserResponseDto {
   @ApiPropertyOptional({ description: 'Only for hotel moderators.' })
   hotelId?: string;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   preferredCurrency: string;
 
   @ApiPropertyOptional({ example: '+201001234567', description: 'Only present once the user has set a phone number.' })

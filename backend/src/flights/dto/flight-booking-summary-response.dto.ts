@@ -35,7 +35,7 @@ export class FlightBookingRefundDto {
   @ApiProperty({ example: 12500, description: 'Integer minor units (cents)' })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiPropertyOptional({ example: 'Cancelled per tier 2' })
@@ -71,7 +71,7 @@ export class FlightFareChangeDto {
   @ApiProperty({ example: 4500, description: 'Integer cents, always positive.' })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiPropertyOptional({
@@ -123,7 +123,7 @@ export class FlightBookingSummaryResponseDto {
   })
   totalCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ enum: BookingStatus, example: BookingStatus.PENDING_PAYMENT })

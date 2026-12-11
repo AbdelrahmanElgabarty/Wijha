@@ -171,6 +171,7 @@ export function FlightBookingWizard({
   const returnBaggage = returnFlight && returnCabinClass ? segmentBaggage(returnFlight, returnCabinClass) : null;
   const limits: BaggageLimits = baggageLimits(
     [outboundBaggage, ...(roundTrip ? [returnBaggage] : [])].filter((segment): segment is NonNullable<typeof segment> => segment !== null),
+    flight?.currency,
   );
 
   const outboundDate = flight ? localDepartureDate(flight.departureLocal) : '';

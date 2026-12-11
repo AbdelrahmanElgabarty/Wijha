@@ -16,7 +16,7 @@ export const HOLD_MINUTES = Number(process.env.HOLD_MINUTES) > 0 ? Number(proces
 export const PAYMENT_PAUSE_MAX_MINUTES = 5;
 
 /** The single platform currency for prices, payments and refunds (PAY-04). */
-export const PLATFORM_CURRENCY = process.env.PLATFORM_CURRENCY || 'USD';
+export const PLATFORM_CURRENCY = process.env.PLATFORM_CURRENCY || 'EGP';
 
 // Auth
 export const LOGIN_MAX_FAILED_ATTEMPTS = 5;

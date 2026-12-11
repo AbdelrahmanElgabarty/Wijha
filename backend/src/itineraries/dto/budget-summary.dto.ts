@@ -47,7 +47,7 @@ export class BudgetDayTotalDto {
 }
 
 export class BudgetCurrencyTotalDto {
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({

@@ -45,7 +45,7 @@ flowchart LR
 | `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | backend | Required; validated at start-up. |
 | `COOKIE_SECURE` | backend | `false` for local http; defaults to true when `NODE_ENV=production`. Wrong value means login cookies are not stored. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | backend | Payments. The webhook secret is the `whsec_...` that `stripe listen` prints. |
-| `HOLD_MINUTES`, `PLATFORM_CURRENCY` | backend | Booking hold length (default 10) and the single platform currency (default USD). |
+| `HOLD_MINUTES`, `PLATFORM_CURRENCY` | backend | Booking hold length (default 10) and the single platform currency (default EGP). |
 | `SMTP_*` | backend | Empty means an Ethereal test inbox; the preview URL of each email is logged. |
 | `AUTO_VERIFY_EMAIL` | backend | Dev/demo only. Exactly `true` verifies new accounts without an email. |
 | `UPLOAD_STORAGE_ROOT` | backend | Folder for uploaded images (default `./uploads`). A temporary disk on a host loses images on restart. |

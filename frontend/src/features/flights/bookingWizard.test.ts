@@ -153,6 +153,14 @@ describe('flight booking wizard rules (FLT-19 / FLT-21 / FLT-22)', () => {
     expect(baggageLimits([])).toMatchObject({ offered: false, maxExtraBags: 0, pricePerBagCents: 0 });
   });
 
+  it("uses the flight's currency for the bag fee when no segment has a policy", () => {
+    expect(baggageLimits([], 'EGP').currency).toBe('EGP');
+    expect(baggageLimits([{ policy: null, maxBagWeightKg: 23 }], 'EGP').currency).toBe('EGP');
+    expect(
+      baggageLimits([{ policy: { maxExtraBags: 2, extraBagPriceCents: 3000, currency: 'EGP' }, maxBagWeightKg: 23 }], 'XXX').currency,
+    ).toBe('EGP');
+  });
+
   it('reads the baggage segment for the chosen cabin, or null for an unsold cabin', () => {
     expect(segmentBaggage(flight(), 'ECONOMY')).toEqual({
       policy: { maxExtraBags: 2, extraBagPriceCents: 3000, currency: 'USD' },

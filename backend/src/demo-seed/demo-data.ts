@@ -4,7 +4,7 @@ import { CabinClass } from '../common';
  * Demo data for the live site (live-test fix plan, row 6): airlines with flights and cabins, and hotels with
  * rooms and availability, in the seeded cities, plus one moderator per airline and per hotel, and demo travellers
  * with completed stays and guest reviews. Every name ends in
- * "(demo)" or starts with "Demo" so it is easy to tell apart from real data. Prices are integer cents (USD).
+ * "(demo)" or starts with "Demo" so it is easy to tell apart from real data. Prices are integer cents in the platform currency.
  */
 
 export interface DemoAirline {

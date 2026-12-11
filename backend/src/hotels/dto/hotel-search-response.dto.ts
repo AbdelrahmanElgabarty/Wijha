@@ -60,7 +60,7 @@ export class HotelSearchItemDto {
   })
   freeRanges: FreeDateRangeDto[];
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 }
 

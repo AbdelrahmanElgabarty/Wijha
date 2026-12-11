@@ -2485,7 +2485,7 @@ export interface components {
              * @example 3000
              */
             extraBagPriceCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @example 2 */
             maxExtraBags: number;
@@ -2564,7 +2564,7 @@ export interface components {
              * @example 25000
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description Only on create/retry — pass to Stripe.js to confirm the PaymentIntent.
@@ -2592,7 +2592,7 @@ export interface components {
              * @example 12500
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @example Cancelled per tier 2 */
             reason?: string;
@@ -2658,7 +2658,7 @@ export interface components {
             airlineId?: string;
             /** @description Only for hotel moderators. */
             hotelId?: string;
-            /** @example USD */
+            /** @example EGP */
             preferredCurrency: string;
             /**
              * @description Only present once the user has set a phone number.
@@ -3178,7 +3178,7 @@ export interface components {
             partlyFree: boolean;
             /** @description When partlyFree is true: the free [startDate, endDate) range of each partly free room inside the searched stay (one per room, exact duplicates listed once), in date order. Ranges of different rooms may overlap; they are not joined. Empty otherwise. */
             freeRanges: components["schemas"]["FreeDateRangeDto"][];
-            /** @example USD */
+            /** @example EGP */
             currency: string;
         };
         HotelSearchPageDto: {
@@ -3308,7 +3308,7 @@ export interface components {
             checkOut: string;
             /** @example 3 */
             nights: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
         };
         FreeRoomsPageDto: {
@@ -3350,7 +3350,7 @@ export interface components {
              * @example 8500
              */
             pricePerNightCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @description The parts of the searched stay on which this room is free, in date order. Never the whole stay. */
             freeRanges: components["schemas"]["FreeDateRangeDto"][];
@@ -3534,7 +3534,7 @@ export interface components {
              * @example 25500
              */
             totalCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @example CONFIRMED
@@ -3644,7 +3644,7 @@ export interface components {
              * @example 25500
              */
             totalCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @example PENDING_PAYMENT
@@ -3727,7 +3727,7 @@ export interface components {
              * @example 25500
              */
             totalCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @example PENDING_PAYMENT
@@ -3781,7 +3781,7 @@ export interface components {
              * @example 25500
              */
             totalCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @example CONFIRMED
@@ -3820,7 +3820,7 @@ export interface components {
              * @example 25500
              */
             totalCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description What the traveler gets back: the tier percentage of the full total, in cents. 0 when no tier applies.
@@ -3860,7 +3860,7 @@ export interface components {
              * @example 12750
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * Format: date-time
@@ -4015,7 +4015,7 @@ export interface components {
              * @example 8500
              */
             pricePerNightCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @description false = taken out of sale. */
             isActive: boolean;
@@ -4075,7 +4075,7 @@ export interface components {
              * @example 8500
              */
             pricePerNightCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @description false = taken out of sale. */
             isActive: boolean;
@@ -4338,7 +4338,7 @@ export interface components {
             departureTimeZone: string;
             /** @example America/New_York */
             arrivalTimeZone: string;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @description Cabins with enough seats, cheapest first */
             cabins: components["schemas"]["CabinOptionDto"][];
@@ -4466,7 +4466,7 @@ export interface components {
              * @example 3000
              */
             extraBagPriceCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
         };
         FlightCancellationTierDto: {
@@ -4518,7 +4518,7 @@ export interface components {
              * @example 735
              */
             durationMinutes: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description SCHEDULED, CANCELLED or DEPARTED. A SCHEDULED flight whose departure time has passed is reported as DEPARTED. CANCELLED is only reported when it is already stored: cancelling a flight is a separate ticket (FLT-06) and this endpoint set does not do it. Only SCHEDULED flights are searchable, editable or bookable.
@@ -4784,7 +4784,7 @@ export interface components {
              * @example 45000
              */
             totalCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description When the booking was created; list rows are ordered by this, newest first
@@ -4824,7 +4824,7 @@ export interface components {
              * @example 12500
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @example Cancelled per tier 2 */
             reason?: string;
@@ -4858,7 +4858,7 @@ export interface components {
              * @example 139500
              */
             totalCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @example PENDING_PAYMENT
@@ -4970,7 +4970,7 @@ export interface components {
              * @example FLT-9F2C41A7B3D84E60
              */
             bookingReference?: string;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description The booking total the refund percentage is applied to, in integer cents
@@ -5137,7 +5137,7 @@ export interface components {
              * @example 3000
              */
             baggageFeeCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @example PENDING_PAYMENT
@@ -5189,7 +5189,7 @@ export interface components {
              * @example 45000
              */
             priceCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @example 1 */
             freeBags: number;
@@ -5298,7 +5298,7 @@ export interface components {
              * @example 3500
              */
             costCents: number | null;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @description The images attached to the activity (ITN-12), at most 5, in the order they were attached */
             images: components["schemas"]["ActivityImageDto"][];
@@ -5356,7 +5356,7 @@ export interface components {
             totalCents: number;
         };
         BudgetCurrencyTotalDto: {
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description Grand total in cents of this currency. The category totals add up to it, and so do the day totals.
@@ -5387,7 +5387,7 @@ export interface components {
             itineraryId: string;
             /**
              * @description The platform currency. Activity costs are always in it. Its totals come first.
-             * @example USD
+             * @example EGP
              */
             platformCurrency: string;
             /** @description One block per currency used. Amounts in different currencies are NOT added together here: the raw totals and their currency are exposed so the FX service (ITN-18) can convert them. Empty when the itinerary has no cost yet. */
@@ -5561,7 +5561,7 @@ export interface components {
             amountCents: number;
             /**
              * @description A supported currency code
-             * @example USD
+             * @example EGP
              */
             currency: string;
         };
@@ -5738,8 +5738,8 @@ export interface components {
             amountCents: number;
             /**
              * @description The currency the amount is in: a supported currency code, lower case is accepted. The platform currency when not sent.
-             * @default USD
-             * @example USD
+             * @default EGP
+             * @example EGP
              */
             currency: string;
         };
@@ -5857,7 +5857,7 @@ export interface components {
              * @example 30000
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
         };
         ItineraryBookingListItemDto: {
@@ -5885,7 +5885,7 @@ export interface components {
              * @example 30000
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description The status of the booking now, read from its owner. null if the booking cannot be read any more.
@@ -6368,7 +6368,7 @@ export interface components {
              * @example 4500
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description Refunds only: where the refund is.
@@ -6392,7 +6392,7 @@ export interface components {
              * @example 4500
              */
             amountCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /**
              * @description Pay before this; afterwards the replacement seats are released and the booking stays on its flight.
@@ -6416,7 +6416,7 @@ export interface components {
              * @example 4500
              */
             differenceCents: number;
-            /** @example USD */
+            /** @example EGP */
             currency: string;
             /** @description The booking as it is after this call. */
             booking: components["schemas"]["FlightBookingSummaryResponseDto"];

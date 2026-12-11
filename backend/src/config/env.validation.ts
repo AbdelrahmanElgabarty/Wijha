@@ -63,6 +63,6 @@ export function validateEnv(raw: Record<string, unknown>): Record<string, unknow
     // Secure cookies are the default in production (PDF 8.1); local http dev opts out with COOKIE_SECURE=false.
     COOKIE_SECURE: String(raw.COOKIE_SECURE ?? String(raw.NODE_ENV === 'production')) === 'true',
     HOLD_MINUTES: holdMinutes,
-    PLATFORM_CURRENCY: String(raw.PLATFORM_CURRENCY ?? 'USD'),
+    PLATFORM_CURRENCY: String(raw.PLATFORM_CURRENCY ?? 'EGP'),
   };
 }

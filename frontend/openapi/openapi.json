@@ -14981,7 +14981,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "maxExtraBags": {
             "type": "number",
@@ -15143,7 +15143,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "clientSecret": {
             "type": "string",
@@ -15195,7 +15195,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "reason": {
             "type": "string",
@@ -15338,7 +15338,7 @@
           },
           "preferredCurrency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "phone": {
             "type": "string",
@@ -16424,7 +16424,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           }
         },
         "required": [
@@ -16704,7 +16704,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           }
         },
         "required": [
@@ -16804,7 +16804,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "freeRanges": {
             "description": "The parts of the searched stay on which this room is free, in date order. Never the whole stay.",
@@ -17224,7 +17224,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "status": {
             "enum": [
@@ -17449,7 +17449,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "status": {
             "enum": [
@@ -17641,7 +17641,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "status": {
             "enum": [
@@ -17751,7 +17751,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "status": {
             "enum": [
@@ -17838,7 +17838,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "refundCents": {
             "type": "number",
@@ -17908,7 +17908,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "createdAt": {
             "format": "date-time",
@@ -18236,7 +18236,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "isActive": {
             "type": "boolean",
@@ -18366,7 +18366,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "isActive": {
             "type": "boolean",
@@ -18875,7 +18875,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "cabins": {
             "description": "Cabins with enough seats, cheapest first",
@@ -19160,7 +19160,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           }
         },
         "required": [
@@ -19250,7 +19250,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "status": {
             "enum": [
@@ -19749,7 +19749,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "createdAt": {
             "type": "string",
@@ -19832,7 +19832,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "reason": {
             "type": "string",
@@ -19903,7 +19903,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "status": {
             "enum": [
@@ -20142,7 +20142,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "totalCents": {
             "type": "number",
@@ -20450,7 +20450,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "status": {
             "enum": [
@@ -20544,7 +20544,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "freeBags": {
             "type": "number",
@@ -20737,7 +20737,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "images": {
             "description": "The images attached to the activity (ITN-12), at most 5, in the order they were attached",
@@ -20862,7 +20862,7 @@
         "properties": {
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "totalCents": {
             "type": "number",
@@ -20924,7 +20924,7 @@
           },
           "platformCurrency": {
             "type": "string",
-            "example": "USD",
+            "example": "EGP",
             "description": "The platform currency. Activity costs are always in it. Its totals come first."
           },
           "totals": {
@@ -21230,7 +21230,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD",
+            "example": "EGP",
             "description": "A supported currency code"
           }
         },
@@ -21555,8 +21555,8 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD",
-            "default": "USD",
+            "example": "EGP",
+            "default": "EGP",
             "description": "The currency the amount is in: a supported currency code, lower case is accepted. The platform currency when not sent."
           }
         },
@@ -21779,7 +21779,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           }
         },
         "required": [
@@ -21839,7 +21839,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "bookingStatus": {
             "nullable": true,
@@ -22882,7 +22882,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "refundStatus": {
             "enum": [
@@ -22925,7 +22925,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "expiresAt": {
             "type": "string",
@@ -22969,7 +22969,7 @@
           },
           "currency": {
             "type": "string",
-            "example": "USD"
+            "example": "EGP"
           },
           "booking": {
             "description": "The booking as it is after this call.",

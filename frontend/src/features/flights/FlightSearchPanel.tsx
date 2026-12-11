@@ -129,6 +129,8 @@ function FlightResults({
   const empty = outbound.items.length === 0 && (!inbound || inbound.items.length === 0);
   /** The two-step flow is only for a round trip opened from the URL-aware page (not the read-only reuse). */
   const selectable = roundTrip && Boolean(onSelectionChange);
+  /** Every result is priced in the one platform currency (PAY-04), so the first result names it. */
+  const currency = outbound.items[0]?.currency ?? inbound?.items[0]?.currency;
 
   return (
     <section className="flight-results" aria-labelledby="flight-results-heading">
@@ -154,6 +156,7 @@ function FlightResults({
         key={`${query.minPrice ?? ''}-${query.maxPrice ?? ''}-${query.sort}-${query.order}`}
         query={query}
         onApply={onQueryChange}
+        currency={currency}
       />
 
       {empty ? (

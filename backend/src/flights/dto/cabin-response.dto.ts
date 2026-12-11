@@ -34,7 +34,7 @@ export class CabinResponseDto {
   })
   priceCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ example: 1 })

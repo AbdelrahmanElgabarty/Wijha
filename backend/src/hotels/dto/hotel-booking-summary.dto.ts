@@ -86,7 +86,7 @@ export class HotelBookingSummaryDto {
   })
   totalCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({ enum: BookingStatus, example: BookingStatus.CONFIRMED })

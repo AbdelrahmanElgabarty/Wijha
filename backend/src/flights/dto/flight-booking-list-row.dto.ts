@@ -72,7 +72,7 @@ export class FlightBookingListRowDto {
   })
   totalCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 
   @ApiProperty({

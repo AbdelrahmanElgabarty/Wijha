@@ -17,6 +17,8 @@ export interface ResultsFiltersProps {
   query: FlightSearchQuery;
   /** Applies the refined query: the page writes it to the URL and the results reload. */
   onApply: (query: FlightSearchQuery) => void;
+  /** The platform currency the results are priced in (PAY-04), shown in the price labels; left out when there are no results to read it from. */
+  currency?: string;
 }
 
 interface Errors {
@@ -25,10 +27,11 @@ interface Errors {
 }
 
 /**
- * FLT-15: price range (per passenger, typed in dollars and sent as integer cents) and sort order.
+ * FLT-15: price range (per passenger, typed in the platform currency and sent as integer minor units) and sort order.
  * Applying keeps the route, dates, passengers and cabin, and goes back to page 1.
  */
-export function ResultsFilters({ query, onApply }: ResultsFiltersProps) {
+export function ResultsFilters({ query, onApply, currency }: ResultsFiltersProps) {
+  const unit = currency ? ` (${currency})` : '';
   const [minPrice, setMinPrice] = useState(centsToPriceInput(query.minPrice));
   const [maxPrice, setMaxPrice] = useState(centsToPriceInput(query.maxPrice));
   const [sortChoice, setSortChoice] = useState(sortChoiceOf(query.sort ?? 'departureTime', query.order ?? 'asc'));
@@ -68,7 +71,7 @@ export function ResultsFilters({ query, onApply }: ResultsFiltersProps) {
         ))}
       </SelectField>
       <TextField
-        label="Min price (USD)"
+        label={`Min price${unit}`}
         type="number"
         min={0}
         step="0.01"
@@ -79,7 +82,7 @@ export function ResultsFilters({ query, onApply }: ResultsFiltersProps) {
         error={errors.minPrice}
       />
       <TextField
-        label="Max price (USD)"
+        label={`Max price${unit}`}
         type="number"
         min={0}
         step="0.01"

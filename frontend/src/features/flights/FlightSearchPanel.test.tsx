@@ -177,6 +177,22 @@ describe('FlightSearchPanel (FLT-11, FLT-12, FLT-15)', () => {
     expect(screen.getByText(/· Round trip/)).toBeInTheDocument();
   });
 
+  it('names the platform currency of the results in the price filter labels', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.startsWith('/api/flights/search')
+          ? json(page([{ ...outboundFlight, currency: 'EGP' }]))
+          : json({ items: [], page: 1, limit: 50, total: 0, totalPages: 0 }),
+      ),
+    );
+    mount(toFlightSearchQuery(form));
+    await screen.findByText('EgyptAir');
+
+    expect(screen.getByLabelText('Min price (EGP)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Max price (EGP)')).toBeInTheDocument();
+    expect(screen.queryByText(/USD/)).not.toBeInTheDocument();
+  });
+
   it('applies a price filter and sort without dropping the route', async () => {
     const onQueryChange = mount(toFlightSearchQuery(form));
     await screen.findByText('EgyptAir');

@@ -23,7 +23,7 @@ export class BudgetDto {
   })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD', description: 'A supported currency code' })
+  @ApiProperty({ example: 'EGP', description: 'A supported currency code' })
   currency: string;
 }
 

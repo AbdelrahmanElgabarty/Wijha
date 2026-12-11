@@ -34,7 +34,7 @@ export class FlightSearchItemDto {
   arrivalLocal: string;
   @ApiProperty({ example: 'Africa/Cairo' }) departureTimeZone: string;
   @ApiProperty({ example: 'America/New_York' }) arrivalTimeZone: string;
-  @ApiProperty({ example: 'USD' }) currency: string;
+  @ApiProperty({ example: 'EGP' }) currency: string;
   @ApiProperty({ type: [CabinOptionDto], description: 'Cabins with enough seats, cheapest first' })
   cabins: CabinOptionDto[];
 }

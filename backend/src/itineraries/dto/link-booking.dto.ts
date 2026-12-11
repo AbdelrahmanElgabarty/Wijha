@@ -73,7 +73,7 @@ export class ItineraryBookingDto {
   })
   amountCents: number;
 
-  @ApiProperty({ example: 'USD' })
+  @ApiProperty({ example: 'EGP' })
   currency: string;
 }
 

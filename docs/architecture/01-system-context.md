@@ -40,4 +40,4 @@ flowchart TB
 - **Only the platform talks to Stripe with secrets.** The browser is meant to send card details to Stripe directly (Stripe.js), so card data never reaches our API. The checkout page that does this is planned (ticket M2-51), not built yet.
 - **A booking is confirmed only by Stripe's webhook**, never by the browser telling us the payment worked. See [flow c](05-dynamic-flows.md#c-flight-booking-payment-and-confirmation).
 - **Reference data** (airports, cities, countries, attractions) is loaded into MongoDB once by `npm run seed` from CSV files in `backend/data/`. It is not a live external system.
-- **Currency:** prices and payments use one platform currency (`PLATFORM_CURRENCY`, default USD); FXRatesAPI rates are only for showing converted amounts.
+- **Currency:** prices and payments use one platform currency (`PLATFORM_CURRENCY`, default EGP); FXRatesAPI rates are only for showing converted amounts.
