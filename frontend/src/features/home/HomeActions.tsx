@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { ActionTiles } from '@/components/ActionTiles';
 import { useAuth } from '@/components/AuthProvider';
 
 /**
@@ -22,6 +23,16 @@ export function HomeActions() {
           {t('findHotels')}
         </Link>
       </div>
+      {/* Final test A8c: logging out lands here, so the home page shows what the site offers instead of two bare buttons. */}
+      <ActionTiles
+        label={t('tilesLabel')}
+        tiles={[
+          { href: '/flights', icon: 'plane', title: t('findFlights'), description: t('flightsText') },
+          { href: '/hotels', icon: 'rooms', title: t('findHotels'), description: t('hotelsText') },
+          { href: '/explore', icon: 'map', title: t('exploreTitle'), description: t('exploreText') },
+          { href: '/blog', icon: 'pen', title: t('blogTitle'), description: t('blogText') },
+        ]}
+      />
       {!loading && !user ? (
         <section className="home-signup" aria-labelledby="home-signup-title">
           <h2 id="home-signup-title">{t('signupTitle')}</h2>

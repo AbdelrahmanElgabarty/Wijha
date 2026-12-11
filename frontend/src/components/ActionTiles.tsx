@@ -9,6 +9,8 @@ const ICONS = {
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   star: 'M12 3l2.8 5.8l6.2.9l-4.5 4.4l1.1 6.2L12 17.4l-5.6 2.9l1.1-6.2L3 9.7l6.2-.9z',
   plane: 'M2 16l20-6l-20-6l3 6zM5 10h9',
+  map: 'M9 4l-6 2v14l6-2l6 2l6-2V4l-6 2zM9 4v14M15 6v14',
+  pen: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
 } as const;
 
 export type TileIcon = keyof typeof ICONS;

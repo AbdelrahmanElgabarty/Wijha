@@ -6992,3 +6992,12 @@ Related Requirement: FLT-26
 Prompt: Final test note C13: remove the decimal in the days in the cancel refund message.
 How the output was used: The cancel preview message shows whole days, rounded down because a tier needs at least that many days ("Departure is in 12 days" for 12.5), and "less than a day" under one day.
 Verification: FlightBookingCancellation test checks the whole-day text.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC-06, ACC-05, GEN-16
+Prompt: Final test note A8c: logging out and in 17 times was never rate limited (check the workbook's rule: failed attempts vs all logins); after Logout the page that appears looks bad: logout should land cleanly on the home page.
+How the output was used: Workbook check: ACC-05 locks an account after 5 consecutive FAILED logins (A5 passed); the workbook has no limit on successful logins. The extra per-IP limit (30 logins per 15 minutes, AUTH_LOGIN_RATE_LIMIT) works as designed, so 17 successful logins are allowed; nothing changed. Logout already goes to the home page; the guest home page was two bare buttons and a sign-up box, so it now also shows four tiles (flights, hotels, explore trips, blog) with a line each, using the ActionTiles component and new en.json home keys.
+Verification: Home, language-file parity and app-shell tests.

@@ -64,7 +64,14 @@
     "findHotels": "Hotels finden",
     "signupTitle": "Die ganze Reise an einem Ort planen",
     "signupText": "Erstellen Sie ein kostenloses Konto, um zu buchen, Reisepläne Tag für Tag mit Budget zu erstellen und sie zu teilen.",
-    "signUp": "Registrieren"
+    "signUp": "Registrieren",
+    "tilesLabel": "",
+    "flightsText": "",
+    "hotelsText": "",
+    "exploreTitle": "",
+    "exploreText": "",
+    "blogTitle": "",
+    "blogText": ""
   },
   "notFound": {
     "metaTitle": "Seite nicht gefunden",

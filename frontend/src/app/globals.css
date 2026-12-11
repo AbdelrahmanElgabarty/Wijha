@@ -2605,10 +2605,11 @@ textarea.field-input {
 }
 /* N24: the home page's next steps */
 .home-actions {
-  margin-block: var(--space-4) var(--space-8);
+  margin-block: var(--space-4) 0;
 }
 .home-signup {
   max-width: 40rem;
+  margin-block-start: var(--space-8);
   padding: var(--space-4);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-lg);

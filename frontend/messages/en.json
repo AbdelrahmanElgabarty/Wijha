@@ -63,7 +63,14 @@
     "findHotels": "Find hotels",
     "signupTitle": "Plan your whole trip in one place",
     "signupText": "Create a free account to book, build day-by-day itineraries with a budget, and share them.",
-    "signUp": "Sign up"
+    "signUp": "Sign up",
+    "tilesLabel": "What you can do on Wijha",
+    "flightsText": "Search flights by date and book seats in one payment.",
+    "hotelsText": "Find rooms for your dates and book several rooms at once.",
+    "exploreTitle": "Explore trips",
+    "exploreText": "Browse public day-by-day itineraries and copy one as your own.",
+    "blogTitle": "Travel blog",
+    "blogText": "Read and write travel stories, tips and photos."
   },
   "notFound": {
     "metaTitle": "Page not found",

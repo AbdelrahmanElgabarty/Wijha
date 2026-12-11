@@ -64,7 +64,14 @@
     "findHotels": "ابحث عن فنادق",
     "signupTitle": "خطّط رحلتك كاملةً في مكان واحد",
     "signupText": "أنشئ حسابًا مجانيًا لتحجز، وتبني خطط رحلات يومًا بيوم مع ميزانية، وتشاركها.",
-    "signUp": "أنشئ حسابًا"
+    "signUp": "أنشئ حسابًا",
+    "tilesLabel": "",
+    "flightsText": "",
+    "hotelsText": "",
+    "exploreTitle": "",
+    "exploreText": "",
+    "blogTitle": "",
+    "blogText": ""
   },
   "notFound": {
     "metaTitle": "الصفحة غير موجودة",

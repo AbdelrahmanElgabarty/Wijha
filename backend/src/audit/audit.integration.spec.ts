@@ -151,9 +151,12 @@ describe('AuditModule persistence, exported DI and authenticated HTTP listing', 
       before.getTime(),
     );
     const response = await list().expect(200);
+    // Final test B11: the actor is named (the fixture admin); the target 'CAI' is no database id, so it has no label.
     expect(response.body.items[0]).toEqual({
       id: stored!._id.toString(),
       actorId,
+      actorName: 'Audit Fixture',
+      actorEmail: expect.stringMatching(/@example\.test$/),
       action: entry.action,
       targetType: entry.targetType,
       targetId: 'CAI',
