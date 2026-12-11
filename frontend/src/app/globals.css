@@ -1309,13 +1309,12 @@ a.btn {
   font-size: var(--font-size-xs, 0.75rem);
 }
 .site-footer-contributors h2 {
-  display: inline;
-  margin: 0;
-  font-size: inherit;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
   color: var(--foreground);
 }
 .site-footer-contributors ul {
-  display: inline;
+  display: block;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1327,7 +1326,7 @@ a.btn {
   content: ' · ';
 }
 .site-footer-contributors li:first-child::before {
-  content: ': ';
+  content: none;
 }
 .site-footer-contributors a {
   color: var(--foreground);
