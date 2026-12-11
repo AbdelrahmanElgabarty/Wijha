@@ -7,6 +7,8 @@ import { flightRosterKey, type FlightRosterPage } from '@/features/airline/api';
 import { ApiError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return await pageMetadata(params, 'flightBookings');
 }

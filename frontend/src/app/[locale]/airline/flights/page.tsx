@@ -6,6 +6,8 @@ import { MyFlightsList } from '@/features/airline/components/MyFlightsList';
 import { myFlightsKey, type MyFlightsPage } from '@/features/airline/api';
 import { serverApi } from '@/lib/serverApi';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return await pageMetadata(params, 'myFlights');
 }

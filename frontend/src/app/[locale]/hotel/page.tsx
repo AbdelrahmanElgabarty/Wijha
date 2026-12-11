@@ -3,6 +3,8 @@ import type { Metadata } from 'next';
 import { HotelHomeClient } from '@/features/hotels/moderator/HotelHomeClient';
 import { loadModeratorHotelProfile } from '@/features/hotels/moderator/hotelModeratorServer';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return await pageMetadata(params, 'hotel');
 }
