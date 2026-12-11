@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { withQuery, type Schema } from '@/api/types';
@@ -10,7 +13,6 @@ import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
 import { formatCalendarDate, formatDayCount } from '@/features/itineraries/format';
 import { useCountries } from '@/features/itineraries/useCountries';
-import { toFriendlyError } from '@/lib/apiError';
 import { PostList } from '../PostList';
 import styles from './author.module.css';
 
@@ -19,14 +21,17 @@ export type AuthorPage = Schema<'AuthorPageDto'>;
 const PAGE_SIZE = 10;
 
 function Posts({ posts }: { posts: AuthorPage['posts'] }) {
-  if (posts.total === 0) return <EmptyState headingLevel={3} title="No published posts yet" description="Published stories show here." />;
-  if (posts.items.length === 0) return <p className="field-hint">No more posts on this page.</p>;
+  const t = useTranslations('authorLists');
+  if (posts.total === 0) return <EmptyState headingLevel={3} title={t('noPublishedPostsYet')} description={t('publishedStoriesShowHere')} />;
+  if (posts.items.length === 0) return <p className="field-hint">{t('noMorePostsOnThisPage')}</p>;
   return <PostList posts={posts.items} />;
 }
 
 function Trips({ trips, countryName }: { trips: AuthorPage['itineraries']; countryName: (code: string) => string }) {
-  if (trips.total === 0) return <EmptyState headingLevel={3} title="No public itineraries yet" description="Trips made public show here." />;
-  if (trips.items.length === 0) return <p className="field-hint">No more itineraries on this page.</p>;
+  const p = usePhrase();
+  const t = useTranslations('authorLists');
+  if (trips.total === 0) return <EmptyState headingLevel={3} title={t('noPublicItinerariesYet')} description={t('tripsMadePublicShowHere')} />;
+  if (trips.items.length === 0) return <p className="field-hint">{t('noMoreItinerariesOnThisPage')}</p>;
   return (
     <ul className={`grid-cards ${styles.trips}`}>
       {trips.items.map((trip) => (
@@ -38,7 +43,7 @@ function Trips({ trips, countryName }: { trips: AuthorPage['itineraries']; count
           </h3>
           <p className={styles.line}>{trip.countryCodes.map(countryName).join(', ')}</p>
           <p className={styles.meta}>
-            {formatDayCount(trip.dayCount)} · Starts {formatCalendarDate(trip.startDate)}
+            {t('daycountStartsDate', { dayCount: p(formatDayCount(trip.dayCount)), date: formatCalendarDate(trip.startDate) })}
           </p>
         </li>
       ))}
@@ -51,6 +56,9 @@ function Trips({ trips, countryName }: { trips: AuthorPage['itineraries']; count
  * backend has one page number for both lists, so one pager turns both and later pages are read here.
  */
 export function AuthorLists({ initial, countryNames }: { initial: AuthorPage; countryNames: Record<string, string> }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('authorLists');
   const [page, setPage] = useState(1);
   const later = useApi<AuthorPage>(page > 1 ? withQuery(`/api/authors/${initial.id}`, { page, limit: PAGE_SIZE }) : null);
   const { nameOf } = useCountries();
@@ -70,12 +78,12 @@ export function AuthorLists({ initial, countryNames }: { initial: AuthorPage; co
     return (
       <>
         <section className={styles.posts} aria-labelledby="author-posts">
-          <h2 id="author-posts">Posts</h2>
+          <h2 id="author-posts">{t('posts')}</h2>
           <Posts posts={data.posts} />
         </section>
         <section aria-labelledby="author-itineraries">
-          <h2 id="author-itineraries">Public itineraries</h2>
-          <Trips trips={data.itineraries} countryName={(code) => countryNames[code] ?? nameOf(code)} />
+          <h2 id="author-itineraries">{t('publicItineraries')}</h2>
+          <Trips trips={data.itineraries} countryName={(code) => countryNames[code] ?? p(nameOf(code))} />
         </section>
       </>
     );

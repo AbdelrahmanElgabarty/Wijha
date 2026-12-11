@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,7 +19,7 @@ import { Spinner } from '@/components/Spinner';
 import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { EMPTY_POST, postFormSchema, postToForm, type PostFormValues } from './postForm';
 import { refreshPostPages } from './delete/refreshPostPages';
@@ -42,6 +45,9 @@ export interface PostEditorProps {
  * 5 images. Images belong to a saved post, so a new post is saved first and then opened in the editor.
  */
 export function PostEditor({ post: initial }: PostEditorProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('postEditor');
   const router = useRouter();
   const toast = useToast();
   const [post, setPost] = useState(initial);
@@ -66,18 +72,18 @@ export function PostEditor({ post: initial }: PostEditorProps) {
         // open the editor again, so the writer had to press "Save changes" a second time to reach the post. Images can be
         // added later with Edit; a new draft still opens the editor, where its images are added.
         if (created.status === 'PUBLISHED' && !created.isHidden) {
-          toast.success('Post published. Add images any time with Edit.');
+          toast.success(t('postPublishedAddImagesAnyTime'));
           await refreshPostPages(created.id, created.authorId).catch(() => undefined);
           router.push(postHref(created.id));
           return; // keep the buttons disabled while the post page opens, so the post is never created twice
         }
-        toast.success('Draft saved. You can add images now.');
+        toast.success(t('draftSavedYouCanAddImages'));
         router.replace(editPostHref(created.id));
         return; // keep the buttons disabled while the editor opens, so the post is never created twice
       }
       const updated = await updatePost(post.id, body);
       setPost(updated);
-      toast.success(status === 'PUBLISHED' ? (published ? 'Changes saved.' : 'Post published.') : (published ? 'Post moved to drafts.' : 'Draft saved.'));
+      toast.success(status === 'PUBLISHED' ? (published ? t('changesSaved') : t('postPublished')) : (published ? t('postMovedToDrafts') : t('draftSaved')));
       // Row 33: after publishing or saving a published post, show it. A draft, or a post a moderator hid, has no public
       // page, so the author stays in the editor. The cached post page is refreshed first so it shows the new text.
       if (updated.status === 'PUBLISHED' && !updated.isHidden) {
@@ -88,7 +94,7 @@ export function PostEditor({ post: initial }: PostEditorProps) {
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 400 && error.details.length > 0) {
         const rest = applyApiErrors(onFormFields(error), setError, FIELDS);
-        if (rest) setBanner({ message: rest, hint: 'Check what you entered and try again.', fieldErrors: {}, retryable: false });
+        if (rest) setBanner({ message: rest, hint: t('checkWhatYouEnteredAndTry'), fieldErrors: {}, retryable: false });
       } else {
         setBanner(toFriendlyError(error));
       }
@@ -97,47 +103,47 @@ export function PostEditor({ post: initial }: PostEditorProps) {
   });
 
   // The main action always leaves the post published: it publishes a draft, or saves a published post.
-  const primaryLabel = published ? 'Save changes' : 'Publish post';
-  const secondaryLabel = published ? 'Move to drafts' : 'Save draft';
+  const primaryLabel = published ? t('saveChanges') : t('publishPost');
+  const secondaryLabel = published ? t('moveToDrafts') : t('saveDraft');
 
   return (
     <form className={`auth-form ${styles.editor}`} noValidate onSubmit={(event) => void save('PUBLISHED')(event)}>
       {post?.isHidden ? (
-        <Alert variant="warning" title="Hidden by a moderator">
-          Only you and the administrators can see this post. You can still edit it.
+        <Alert variant="warning" title={t('hiddenByAModerator')}>
+          {t('onlyYouAndTheAdministratorsCan')}
         </Alert>
       ) : null}
       {banner ? <Alert variant="error" hint={banner.hint}>{banner.message}</Alert> : null}
       {post ? (
         <p className={styles.meta}>
-          Status: <strong>{published ? 'Published' : 'Draft'}</strong>
-          {published && !post.isHidden ? <> · <Link href={postHref(post.id)}>View post</Link></> : null}
+          {t('status')} <strong>{published ? t('published') : t('draft')}</strong>
+          {published && !post.isHidden ? <> · <Link href={postHref(post.id)}>{t('viewPost')}</Link></> : null}
         </p>
       ) : null}
 
-      <TextField label="Title" required maxLength={POST_TITLE_MAX_LENGTH} hint={`Up to ${POST_TITLE_MAX_LENGTH} characters.`}
+      <TextField label={t('title')} required maxLength={POST_TITLE_MAX_LENGTH} hint={t('upToPostTitleMaxLength', { POST_TITLE_MAX_LENGTH })}
         error={errors.title?.message} {...register('title')} />
 
       <div className="field">
         <label className="field-label" htmlFor="post-body">
-          Text<span className="field-required" aria-hidden="true">*</span>
+          {t('text')}<span className="field-required" aria-hidden="true">*</span>
         </label>
         <textarea id="post-body" className={`field-input ${styles.body}`} rows={12} required maxLength={POST_BODY_MAX_LENGTH}
           aria-invalid={errors.body ? true : undefined} aria-describedby={errors.body ? 'post-body-error' : undefined}
           {...register('body')} />
-        {errors.body ? <p id="post-body-error" className="field-error">{errors.body.message}</p> : null}
+        {errors.body ? <p id="post-body-error" className="field-error">{p(errors.body.message)}</p> : null}
       </div>
 
       <Controller control={control} name="tags"
         render={({ field }) => <TagInput tags={field.value} onChange={field.onChange} error={errors.tags?.message} disabled={pending !== null} />} />
 
       {post ? (
-        <ImageUploader key={post.id} label="Images" maxImages={POST_MAX_IMAGES} images={images} onChange={setImages}
+        <ImageUploader key={post.id} label={t('images')} maxImages={POST_MAX_IMAGES} images={images} onChange={setImages}
           disabled={pending !== null}
           upload={(file) => uploadImage({ kind: 'post', id: post.id }, file)}
           remove={(image) => removeImage({ kind: 'post', id: post.id, imageId: image.id })} />
       ) : (
-        <p className="field-hint">Save a draft first to add up to {POST_MAX_IMAGES} images (JPG or PNG, up to 5 MB each), or attach an itinerary.</p>
+        <p className="field-hint">{t('saveADraftFirstToAdd', { POST_MAX_IMAGES })}</p>
       )}
 
       {post ? (
@@ -147,13 +153,13 @@ export function PostEditor({ post: initial }: PostEditorProps) {
 
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={pending !== null} aria-busy={pending === 'PUBLISHED' || undefined}>
-          {pending === 'PUBLISHED' ? <Spinner size="sm" label="Saving post" /> : null} {primaryLabel}
+          {pending === 'PUBLISHED' ? <Spinner size="sm" label={t('savingPost')} /> : null} {primaryLabel}
         </button>
         <button type="button" className="btn" disabled={pending !== null} aria-busy={pending === 'DRAFT' || undefined}
           onClick={() => void save('DRAFT')()}>
-          {pending === 'DRAFT' ? <Spinner size="sm" label="Saving draft" /> : null} {secondaryLabel}
+          {pending === 'DRAFT' ? <Spinner size="sm" label={t('savingDraft')} /> : null} {secondaryLabel}
         </button>
-        <Link className="btn" href="/blog/mine">Cancel</Link>
+        <Link className="btn" href="/blog/mine">{t('cancel')}</Link>
       </div>
     </form>
   );

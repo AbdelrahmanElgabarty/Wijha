@@ -1,3 +1,4 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { postsKey } from '@/api/blog';
@@ -10,31 +11,36 @@ import { loadPosts } from '@/features/blog/loadPosts';
 import { normalizeTag } from '@/features/blog/postForm';
 import { firstParam, pageParam, type ParamValue } from '@/features/blog/searchParams';
 import styles from '@/features/blog/blog.module.css';
-import { SITE_NAME } from '@/lib/brand';
+import { toLocale } from '@/i18n/locales';
+import { siteNameFor } from '@/lib/brand';
 
 type SearchParams = Promise<Record<string, ParamValue>>;
 
-const DESCRIPTION = 'Read travel stories from other travellers. Search by title, tag or author.';
-
 /** BLG-02/09: the title says what is being searched, so tabs and shared links stay clear. */
-export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+export async function generateMetadata({ params: routeParams, searchParams }: { params?: Promise<{ locale?: string }>; searchParams: SearchParams }): Promise<Metadata> {
+  const locale = toLocale((await routeParams)?.locale);
+  const t = await getTranslations({ locale, namespace: 'pageMeta' });
+  const site = siteNameFor(locale);
+  const description = t('readTravelStoriesFromOtherTravellers');
   const params = await searchParams;
   const q = firstParam(params.q);
   const tag = firstParam(params.tag);
-  const what = q ? `Search: ${q}` : tag ? `#${normalizeTag(tag)}` : 'Blog';
-  const title = `${what} | ${q || tag ? 'Blog | ' : ''}${SITE_NAME}`;
+  const what = q ? t('searchQ', { q }) : tag ? `#${normalizeTag(tag)}` : t('blog');
+  const title = `${what} | ${q || tag ? `${t('blog')} | ` : ''}${site}`;
   return {
     title,
-    description: DESCRIPTION,
+    description,
     alternates: { canonical: '/blog' },
-    openGraph: { title, description: DESCRIPTION, type: 'website' },
+    openGraph: { title, description, type: 'website' },
     // Search result pages are not worth indexing; the plain list is.
     robots: q || tag ? { index: false, follow: true } : undefined,
   };
 }
 
 /** BLG-02, BLG-08, BLG-09: published posts, newest first, with search, a tag filter and pagination. Rendered on each request. */
-export default async function BlogPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function BlogPage({ params: routeParams, searchParams }: { params?: Promise<{ locale?: string }>; searchParams: SearchParams }) {
+  setRequestLocale(toLocale((await routeParams)?.locale));
+  const t = await getTranslations('blogPage');
   const params = await searchParams;
   const q = firstParam(params.q);
   // Row 34: "#Cairo" typed in the filter box is the tag "cairo".
@@ -45,20 +51,20 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Blog' }]} />
-      <PageHeader title="Blog" description="Read and share travel stories."
-        action={<Link className="btn btn-primary" href="/blog/new">Write a post</Link>} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('blog') }]} />
+      <PageHeader title={t('blog')} description={t('readAndShareTravelStories')}
+        action={<Link className="btn btn-primary" href="/blog/new">{t('writeAPost')}</Link>} />
       <BlogSearchForm q={q} tag={tag} />
       {filtered ? (
         <p className={styles.filters} aria-live="polite">
-          Showing posts{q ? <> matching “{q}”</> : null}{tag ? <> tagged #{tag}</> : null}.
-          <Link href="/blog">Clear search</Link>
+          {t('showingPosts')}{q ? <> {t('matchingQ', { q })}</> : null}{tag ? <> {t('taggedTag', { tag })}</> : null}.
+          <Link href="/blog">{t('clearSearch')}</Link>
         </p>
       ) : null}
       <BlogResults result={result} basePath="/blog" query={{ q, tag }}
         empty={filtered
-          ? { ...emptyMessages.postSearch, action: { label: 'Show all posts', href: '/blog' } }
-          : { ...emptyMessages.posts, action: { label: 'Write a post', href: '/blog/new' } }} />
+          ? { ...emptyMessages.postSearch, action: { label: t('showAllPosts'), href: '/blog' } }
+          : { ...emptyMessages.posts, action: { label: t('writeAPost'), href: '/blog/new' } }} />
     </>
   );
 }
