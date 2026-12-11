@@ -7001,3 +7001,12 @@ Related Requirement: ACC-06, ACC-05, GEN-16
 Prompt: Final test note A8c: logging out and in 17 times was never rate limited (check the workbook's rule: failed attempts vs all logins); after Logout the page that appears looks bad: logout should land cleanly on the home page.
 How the output was used: Workbook check: ACC-05 locks an account after 5 consecutive FAILED logins (A5 passed); the workbook has no limit on successful logins. The extra per-IP limit (30 logins per 15 minutes, AUTH_LOGIN_RATE_LIMIT) works as designed, so 17 successful logins are allowed; nothing changed. Logout already goes to the home page; the guest home page was two bare buttons and a sign-up box, so it now also shows four tiles (flights, hotels, explore trips, blog) with a line each, using the ActionTiles component and new en.json home keys.
 Verification: Home, language-file parity and app-shell tests.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: HTL-16
+Prompt: Final test note F4: booking two hotel rooms where one room has no adults is accepted; every room needs at least one adult (frontend and backend).
+How the output was used: Not changed as asked, because it conflicts with the workbook: HTL-16 says "at least one adult per reservation", so a children-only room in a reservation with an adult elsewhere is valid. The booking page already refused a room with no guest at all, but the API accepted one; the API now refuses a room with zero adults and zero children (field rooms.N.adults), which the workbook's "assigning adults and children to each room" supports.
+Verification: e2e: a reservation with one empty room is a 400 on rooms.1.adults and nothing is booked; the existing no-adult reservation test still passes.

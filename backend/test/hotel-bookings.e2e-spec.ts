@@ -375,6 +375,23 @@ describe('hotel bookings (HTL-16) over HTTP', () => {
     expect(await bookingCount()).toBe(0);
   });
 
+  it('final test F4: a children-only room is allowed (HTL-16 is per reservation) but a room with no guest is refused', async () => {
+    const empty = await http()
+      .post('/api/hotel-bookings')
+      .set('Cookie', travelerCookie)
+      .send({
+        checkIn: day(2),
+        checkOut: day(5),
+        rooms: [
+          { roomId: roomIds.standard.toHexString(), adults: 1, children: 0 },
+          { roomId: roomIds.family.toHexString(), adults: 0, children: 0 },
+        ],
+      })
+      .expect(400);
+    expect(empty.body.details).toContainEqual({ field: 'rooms.1.adults', message: 'each room needs at least one guest' });
+    expect(await bookingCount()).toBe(0);
+  });
+
   it('rejects a room whose assigned guests exceed its maximum occupancy', async () => {
     const response = await http()
       .post('/api/hotel-bookings')

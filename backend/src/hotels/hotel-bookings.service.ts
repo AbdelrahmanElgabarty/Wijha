@@ -637,6 +637,13 @@ export class HotelBookingsService implements RoomReservations, BookingProvider, 
     if (dto.rooms.reduce((sum, room) => sum + room.adults, 0) < 1) {
       details.push({ field: 'rooms', message: 'at least one adult is required for the reservation' });
     }
+    // Final test F4: HTL-16 asks for one adult per RESERVATION (a children-only room is allowed), but a room with no
+    // guest at all is not "assigning adults and children to each room"; the booking page already refuses it.
+    dto.rooms.forEach((room, index) => {
+      if (room.adults + room.children < 1) {
+        details.push({ field: `rooms.${index}.adults`, message: 'each room needs at least one guest' });
+      }
+    });
     if (details.length > 0) throw new BadRequestException({ message: 'Validation failed', details });
   }
 
