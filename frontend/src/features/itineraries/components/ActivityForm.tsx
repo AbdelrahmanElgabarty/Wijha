@@ -1,12 +1,15 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useId, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Alert } from '@/components/Alert';
 import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { ACTIVITY_DESCRIPTION_MAX_LENGTH, ACTIVITY_NAME_MAX_LENGTH, activityFormSchema, type ActivityFormValues } from '../activityForm';
 
@@ -37,6 +40,9 @@ function onFormFields(error: ApiError): ApiError {
 
 /** ITN-10: an activity's name, description, optional time and optional cost. */
 export function ActivityForm({ label, defaultValues, currency, submitLabel, onSave, onCancel, onDraftChange }: ActivityFormProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('activityForm');
   const descriptionId = useId();
   const descriptionErrorId = useId();
   const { register, control, handleSubmit, setError, setFocus, formState } = useForm<ActivityFormValues>({
@@ -60,7 +66,7 @@ export function ActivityForm({ label, defaultValues, currency, submitLabel, onSa
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 400 && error.details.length > 0) {
         const rest = applyApiErrors(onFormFields(error), setError, FIELDS);
-        if (rest) setBanner({ message: rest, hint: 'Check what you entered and try again.', fieldErrors: {}, retryable: false });
+        if (rest) setBanner({ message: rest, hint: t('checkWhatYouEnteredAndTry'), fieldErrors: {}, retryable: false });
       } else {
         setBanner(toFriendlyError(error));
       }
@@ -74,10 +80,10 @@ export function ActivityForm({ label, defaultValues, currency, submitLabel, onSa
           {banner.message}
         </Alert>
       ) : null}
-      <TextField label="Name" required maxLength={ACTIVITY_NAME_MAX_LENGTH} error={errors.name?.message} {...register('name')} />
+      <TextField label={t('name')} required maxLength={ACTIVITY_NAME_MAX_LENGTH} error={errors.name?.message} {...register('name')} />
       <div className="field">
         <label className="field-label" htmlFor={descriptionId}>
-          Description
+          {t('description')}
         </label>
         <textarea
           id={descriptionId}
@@ -90,27 +96,27 @@ export function ActivityForm({ label, defaultValues, currency, submitLabel, onSa
         />
         {errors.description ? (
           <p id={descriptionErrorId} className="field-error">
-            {errors.description.message}
+            {p(errors.description.message)}
           </p>
         ) : null}
       </div>
       <div className="activity-form-pair">
-        <TextField label="Time" type="time" error={errors.time?.message} {...register('time')} />
+        <TextField label={t('time')} type="time" error={errors.time?.message} {...register('time')} />
         <TextField
-          label={currency ? `Cost in ${currency}` : 'Cost'}
+          label={currency ? t('costInCurrency', { currency }) : t('cost')}
           inputMode="decimal"
           autoComplete="off"
           error={errors.cost?.message}
           {...register('cost')}
         />
       </div>
-      <p className="field-hint">Time and cost are optional. Enter 0 for a free activity.</p>
+      <p className="field-hint">{t('timeAndCostAreOptionalEnter')}</p>
       <div className="row-actions">
         <button type="submit" className="btn" disabled={isSubmitting} aria-busy={isSubmitting || undefined}>
-          {isSubmitting ? 'Saving…' : submitLabel}
+          {isSubmitting ? t('saving') : submitLabel}
         </button>
         <button type="button" className="btn" disabled={isSubmitting} onClick={onCancel}>
-          Cancel
+          {t('cancel')}
         </button>
       </div>
     </form>

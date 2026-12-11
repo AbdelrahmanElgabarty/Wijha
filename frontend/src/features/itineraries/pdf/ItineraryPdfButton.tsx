@@ -1,9 +1,10 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { downloadPdf, PRINTABLE_PDF_LABEL } from '@/lib/pdfDownload';
 import { shownTheme } from '@/lib/theme';
 import { ITINERARIES_PATH, itineraryPath } from '../api';
@@ -16,6 +17,8 @@ import { ITINERARIES_PATH, itineraryPath } from '../api';
  * On a public itinerary (/explore/[id], row 30) `publicView` asks the public address, which guests may use too.
  */
 export function ItineraryPdfButton({ id, publicView = false }: { id: string; publicView?: boolean }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('itineraryPdfButton');
   const toast = useToast();
   const [busy, setBusy] = useState<'shown' | 'light' | null>(null);
 
@@ -27,7 +30,7 @@ export function ItineraryPdfButton({ id, publicView = false }: { id: string; pub
       await downloadPdf(path, kind === 'light' ? 'light' : shownTheme(), 'itinerary.pdf');
     } catch (failure) {
       const { message, hint } = toFriendlyError(failure);
-      toast.error(`We couldn’t download the PDF. ${message} ${hint}`);
+      toast.error(t('weCouldntDownloadThePdfMessage', { message, hint }));
     } finally {
       setBusy(null);
     }
@@ -44,10 +47,10 @@ export function ItineraryPdfButton({ id, publicView = false }: { id: string; pub
       >
         {busy === 'shown' ? (
           <>
-            <Spinner size="sm" label="Preparing PDF" /> Preparing PDF…
+            <Spinner size="sm" label={t('preparingPdf2')} /> {t('preparingPdf')}
           </>
         ) : (
-          'Download PDF'
+          t('downloadPdf')
         )}
       </button>
       <button
@@ -57,7 +60,7 @@ export function ItineraryPdfButton({ id, publicView = false }: { id: string; pub
         disabled={busy !== null}
         aria-busy={busy === 'light' || undefined}
       >
-        {busy === 'light' ? <Spinner size="sm" label="Preparing printable PDF" /> : null}
+        {busy === 'light' ? <Spinner size="sm" label={t('preparingPrintablePdf')} /> : null}
         {PRINTABLE_PDF_LABEL}
       </button>
     </span>

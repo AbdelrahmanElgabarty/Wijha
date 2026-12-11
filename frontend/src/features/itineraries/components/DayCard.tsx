@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { ItineraryDay } from '../api';
 import { formatCalendarDate } from '../format';
@@ -20,25 +21,26 @@ interface DayCardProps {
 
 /** One day: its number, date and notes, with the move (ITN-08), edit (ITN-05) and delete (ITN-07) buttons. */
 export function DayCard({ day, isFirst, isLast, moving, onMove, onEdit, onDelete, children }: DayCardProps) {
+  const t = useTranslations('dayCard');
   const n = day.dayNumber;
   return (
     <article className="day-card">
       <h3 className="day-card-title">
-        Day {n} · {formatCalendarDate(day.date)}
+        {t('dayNDate', { n, date: formatCalendarDate(day.date) })}
       </h3>
-      {day.notes ? <p className="day-card-notes">{day.notes}</p> : <p className="field-hint">No notes yet.</p>}
+      {day.notes ? <p className="day-card-notes">{day.notes}</p> : <p className="field-hint">{t('noNotesYet')}</p>}
       <div className="row-actions">
-        <button type="button" id={moveButtonId(day.id, 'up')} className="btn btn-sm" aria-label={`Move day ${n} up`} disabled={isFirst || moving} onClick={() => onMove('up')}>
-          Move up
+        <button type="button" id={moveButtonId(day.id, 'up')} className="btn btn-sm" aria-label={t('moveDayNUp', { n })} disabled={isFirst || moving} onClick={() => onMove('up')}>
+          {t('moveUp')}
         </button>
-        <button type="button" id={moveButtonId(day.id, 'down')} className="btn btn-sm" aria-label={`Move day ${n} down`} disabled={isLast || moving} onClick={() => onMove('down')}>
-          Move down
+        <button type="button" id={moveButtonId(day.id, 'down')} className="btn btn-sm" aria-label={t('moveDayNDown', { n })} disabled={isLast || moving} onClick={() => onMove('down')}>
+          {t('moveDown')}
         </button>
-        <button type="button" id={editButtonId(day.id)} className="btn btn-sm" aria-label={`Edit city and notes of day ${n}`} onClick={onEdit}>
-          Edit city and notes
+        <button type="button" id={editButtonId(day.id)} className="btn btn-sm" aria-label={t('editCityAndNotesOfDay', { n })} onClick={onEdit}>
+          {t('editCityAndNotes')}
         </button>
-        <button type="button" className="btn btn-sm btn-quiet-danger" aria-label={`Delete day ${n}`} onClick={onDelete}>
-          Delete day
+        <button type="button" className="btn btn-sm btn-quiet-danger" aria-label={t('deleteDayN', { n })} onClick={onDelete}>
+          {t('deleteDay')}
         </button>
       </div>
       {children}

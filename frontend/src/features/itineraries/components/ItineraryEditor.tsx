@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@/api/useApi';
@@ -11,7 +14,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import {
   addDay,
@@ -64,6 +66,9 @@ interface MovedDay {
  * derived by the backend and are never worked out here.
  */
 export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinerary }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('itineraryEditor');
   const confirm = useConfirm();
   const toast = useToast();
   const { data, error, isLoading, mutate } = useApi<Itinerary>(itineraryPath(id), { fallbackData: initial });
@@ -133,7 +138,7 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
     if (isLoading) {
       return (
         <>
-          <Spinner label="Loading itinerary" />
+          <Spinner label={t('loadingItinerary')} />
           <Skeleton lines={5} />
         </>
       );
@@ -157,7 +162,7 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
     try {
       await mutate(await moveDay(id, day.id, position), { revalidate: false });
       movedRef.current = { dayId: day.id, direction };
-      toast.success(`Moved to day ${position}.`);
+      toast.success(t('movedToDayPosition', { position }));
     } catch (failure) {
       report(failure);
       await mutate();
@@ -169,15 +174,15 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
   async function remove(day: ItineraryDay, itinerary: Itinerary) {
     try {
       const deleted = await confirm({
-        title: `Delete day ${day.dayNumber}?`,
+        title: t('deleteDayDaynumber', { dayNumber: day.dayNumber }),
         message: dayDeletionMessage(day, itinerary),
-        confirmLabel: 'Delete day',
-        cancelLabel: 'Keep day',
+        confirmLabel: t('deleteDay'),
+        cancelLabel: t('keepDay'),
         destructive: true,
         onConfirm: () => deleteDay(id, day.id),
       });
       if (!deleted) return;
-      toast.success('Day deleted.');
+      toast.success(t('dayDeleted'));
     } catch (failure) {
       report(failure);
     }
@@ -188,12 +193,12 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
   const addDayForm = (
     <DayForm
       countryCodes={data.countryCodes}
-      label="Add a day"
-      submitLabel="Add day"
+      label={t('addADay')}
+      submitLabel={t('addDay')}
       onSave={async (body) => {
         await addDay(id, body);
         await mutate();
-        toast.success('Day added.');
+        toast.success(t('dayAdded'));
       }}
     />
   );
@@ -207,15 +212,15 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Itineraries', href: '/itineraries' }, { label: data.title }]} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('itineraries'), href: '/itineraries' }, { label: data.title }]} />
       <PageHeader
         title={data.title}
-        description={`${data.countryCodes.map(countryName).join(', ')} · starts ${formatCalendarDate(data.startDate)} · ${formatDayCount(dayCount)}`}
+        description={t('valueStartsDateDaycount', { value: data.countryCodes.map(countryName).join(', '), date: formatCalendarDate(data.startDate), dayCount: p(formatDayCount(dayCount)) })}
         action={
           <div className="row-actions">
             <ItineraryPdfButton id={data.id} />
             <Link className="btn" href={`/itineraries/${data.id}/edit`}>
-              Edit details
+              {t('editDetails')}
             </Link>
           </div>
         }
@@ -227,22 +232,19 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
 
       {budgetError ? (
         <Alert variant="error" hint={toFriendlyError(budgetError).hint} onRetry={() => void reloadBudget()}>
-          Budget totals could not be loaded.
+          {t('budgetTotalsCouldNotBeLoaded')}
         </Alert>
       ) : null}
 
       <p className="field-hint itinerary-intro">
-        A trip is a list of days. Each day is one city, with notes and optional activities that can have a cost. Day 1
-        is the start date ({formatCalendarDate(data.startDate)}), day 2 the next day, and so on. The Budget tab adds up
-        the costs.
+        {t('aTripIsAListOf', { date: formatCalendarDate(data.startDate) })}
       </p>
 
       {dayCount === 0 ? (
         <div className="add-day" id={ADD_DAY_ID}>
-          <Card title="Add your first day">
+          <Card title={t('addYourFirstDay')}>
             <p className="field-hint">
-              No days yet. Start with day 1, {formatCalendarDate(data.startDate)}: pick the city where you will be. You
-              can add notes now and activities after saving.
+              {t('noDaysYetStartWithDay', { date: formatCalendarDate(data.startDate) })}
             </p>
             {addDayForm}
           </Card>
@@ -250,9 +252,9 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
       ) : dayCount < MAX_DAYS ? (
         <div className="itinerary-days-actions">
           <button type="button" className="btn btn-primary" onClick={goToAddDay}>
-            Add a day
+            {t('addADay')}
           </button>
-          <span className="field-hint">New days go at the end of the trip; move them with Move up and Move down.</span>
+          <span className="field-hint">{t('newDaysGoAtTheEnd')}</span>
         </div>
       ) : null}
 
@@ -260,12 +262,12 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
         const days = data.days.filter((day) => day.dayNumber >= group.fromDayNumber && day.dayNumber <= group.toDayNumber);
         const city = cityName(group.cityId);
         return (
-          <section key={days[0]?.id ?? group.fromDayNumber} className="city-group" aria-label={groupLabel(group, city)}>
+          <section key={days[0]?.id ?? group.fromDayNumber} className="city-group" aria-label={p(groupLabel(group, city))}>
             <h2 className="city-group-title">{city}</h2>
             <p className="city-group-meta">
-              <span>{formatDayCount(group.dayCount)}</span>
-              <span>{groupDates(group)}</span>
-              {budget ? <span>Budget in {budget.platformCurrency}: {formatMoney(group.subtotalCents, budget.platformCurrency)}</span> : null}
+              <span>{p(formatDayCount(group.dayCount))}</span>
+              <span>{p(groupDates(group))}</span>
+              {budget ? <span>{t('budgetInPlatformcurrencyAmount', { platformCurrency: budget.platformCurrency, amount: formatMoney(group.subtotalCents, budget.platformCurrency) })}</span> : null}
             </p>
             <ol className="day-list">
               {days.map((day) => (
@@ -273,21 +275,21 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
                   {editingId === day.id ? (
                     <div className="day-card">
                       <h3 className="day-card-title">
-                        Day {day.dayNumber} · {formatCalendarDate(day.date)}
+                        {t('dayDaynumberDate', { dayNumber: day.dayNumber, date: formatCalendarDate(day.date) })}
                       </h3>
                       <DayForm
                         countryCodes={data.countryCodes}
-                        label={`Edit day ${day.dayNumber}`}
+                        label={t('editDayDaynumber', { dayNumber: day.dayNumber })}
                         initial={draft ?? { cityId: day.cityId, notes: day.notes }}
                         onDraftChange={setDraft}
                         focusNotes
-                        submitLabel="Save day"
+                        submitLabel={t('saveDay')}
                         onCancel={() => closeEditor(day.id)}
                         onSave={async (body) => {
                           await updateDay(id, day.id, body);
                           await mutate();
                           closeEditor(day.id);
-                          toast.success('Day saved.');
+                          toast.success(t('daySaved'));
                         }}
                       />
                     </div>
@@ -324,9 +326,9 @@ export function ItineraryEditor({ id, initial }: { id: string; initial?: Itinera
       {dayCount > 0 ? (
         <div className="add-day" id={ADD_DAY_ID}>
           {dayCount >= MAX_DAYS ? (
-            <Alert>This itinerary has {MAX_DAYS} days, which is the most it can have.</Alert>
+            <Alert>{t('thisItineraryHasMaxDaysDays', { MAX_DAYS })}</Alert>
           ) : (
-            <Card title={`Add day ${dayCount + 1}`}>{addDayForm}</Card>
+            <Card title={t('addDayDaycount', { dayCount: dayCount + 1 })}>{addDayForm}</Card>
           )}
         </div>
       ) : null}
