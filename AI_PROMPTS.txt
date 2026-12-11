@@ -7046,3 +7046,12 @@ Related Requirement: FLT-12, FLT-03
 Prompt: Final test note C2: as an airline moderator I set up a round trip; a round trip is 2 flights with 2 different codes, but how is the traveller linked to the round trip?
 How the output was used: Workbook check: FLT-03 has an airline create single flights and FLT-12 makes a round trip a traveller search that returns outbound and return options, booked as one booking with two segments, one payment and one reference. So no link between two flights is needed or stored; the airline only has to create the return flight. The create-flight page and each flight's page now say this (en.json airlineFlights.roundTripHint), and a flight's page has "Create the return flight", which opens the form with the airports reversed (?from=&to=, only accepted as 3-letter codes).
 Verification: CreateFlightForm tests (hint, reversed airports sent, bad codes ignored) and FlightManage test for the link.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: BLG-01, BLG-10
+Prompt: Final test note H1: the issue with publish post and then save changes again.
+How the output was used: Cause: on /blog/new, Publish post created the post and then reopened it in the editor ("You can add images now"), so the writer had to press Save changes a second time to reach the published post. A new post that is published now refreshes the cached pages and opens the post, exactly like publishing an existing draft (row 33); images are added later with Edit. Save draft on a new post still opens the editor for images.
+Verification: PostEditor test: publishing a new post sends one POST, refreshes the cached pages and opens /blog/<id>, never the editor.

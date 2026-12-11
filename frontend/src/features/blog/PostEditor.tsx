@@ -62,7 +62,16 @@ export function PostEditor({ post: initial }: PostEditorProps) {
       const body = { ...values, status };
       if (!post) {
         const created = await createPost(body);
-        toast.success(status === 'PUBLISHED' ? 'Post published. You can add images now.' : 'Draft saved. You can add images now.');
+        // Final test H1: a new post that is published opens straight away, like publishing a draft (row 33). It used to
+        // open the editor again, so the writer had to press "Save changes" a second time to reach the post. Images can be
+        // added later with Edit; a new draft still opens the editor, where its images are added.
+        if (created.status === 'PUBLISHED' && !created.isHidden) {
+          toast.success('Post published. Add images any time with Edit.');
+          await refreshPostPages(created.id, created.authorId).catch(() => undefined);
+          router.push(postHref(created.id));
+          return; // keep the buttons disabled while the post page opens, so the post is never created twice
+        }
+        toast.success('Draft saved. You can add images now.');
         router.replace(editPostHref(created.id));
         return; // keep the buttons disabled while the editor opens, so the post is never created twice
       }

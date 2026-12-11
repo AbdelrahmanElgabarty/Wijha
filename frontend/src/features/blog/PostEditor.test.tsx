@@ -65,12 +65,18 @@ describe('PostEditor: new post (BLG-01)', () => {
     expect(screen.getByRole('button', { name: 'Publish post' })).toBeDisabled();
   });
 
-  it('publishes straight away with the main button', async () => {
+  it('final test H1: publishing a new post opens the post itself, not the editor again', async () => {
+    answer = () => Promise.resolve(json({ ...draftPost, id: 'new1', status: 'PUBLISHED', publishedAt: '2026-11-29T10:00:00.000Z' }, 201));
     mountWithProviders(<PostEditor />);
     await fill();
     await userEvent.click(screen.getByRole('button', { name: 'Publish post' }));
-    await waitFor(() => expect(sent('POST')).toHaveLength(1));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/blog/new1'));
+    expect(sent('POST')).toHaveLength(1);
     expect(bodyOf(sent('POST')[0])).toMatchObject({ status: 'PUBLISHED', tags: [] });
+    expect(refreshPostPages).toHaveBeenCalledWith('new1', 'u1');
+    expect(replace).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('Post published. Add images any time with Edit.');
+    expect(screen.getByRole('button', { name: /Publish post/ })).toBeDisabled();
   });
 
   it('asks to save first before images can be added', () => {
