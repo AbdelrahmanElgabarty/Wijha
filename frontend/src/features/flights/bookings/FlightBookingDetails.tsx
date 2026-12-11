@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
@@ -18,7 +20,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ApiError, isNotFoundError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import { FlightETicketDownload } from './FlightETicketDownload';
@@ -46,6 +47,8 @@ export interface FlightBookingDetailsProps {
 }
 
 export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetailsProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightBookingDetails');
   const initialClosed = initialBooking && !isSummary(initialBooking) ? initialBooking : undefined;
   const initialSummary = initialBooking && isSummary(initialBooking) ? initialBooking : undefined;
   const [closedLookup, setClosedLookup] = useState<ClosedBookingLookup>({ status: 'idle' });
@@ -130,13 +133,13 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
   return (
     <>
       <PageHeader
-        title="Flight booking details"
-        description="Review the itinerary, passengers, payment status and amounts for this booking."
-        action={<Link className="btn" href="/bookings/flights">Back to my bookings</Link>}
+        title={t('flightBookingDetails')}
+        description={t('reviewTheItineraryPassengersPaymentStatus')}
+        action={<Link className="btn" href="/bookings/flights">{t('backToMyBookings')}</Link>}
       />
 
       {!showingBooking && (detail.isLoading || lookupPending) ? (
-        <div aria-busy="true" aria-label="Flight booking details">
+        <div aria-busy="true" aria-label={t('flightBookingDetails')}>
           <Skeleton lines={5} />
           <Skeleton lines={4} />
         </div>
@@ -144,24 +147,24 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
 
       {!showingBooking && isMissing ? (
         <EmptyState
-          title="Flight booking not found"
-          description="It may have been removed, or it may not belong to this account."
-          action={{ label: 'Back to my bookings', href: '/bookings/flights' }}
+          title={t('flightBookingNotFound')}
+          description={t('itMayHaveBeenRemovedOr')}
+          action={{ label: t('backToMyBookings'), href: '/bookings/flights' }}
         />
       ) : null}
 
       {!showingBooking && closedLookup.status === 'missing' ? (
         <EmptyState
-          title="Flight booking not found"
-          description="It may have been removed, or it may not belong to this account."
-          action={{ label: 'Back to my bookings', href: '/bookings/flights' }}
+          title={t('flightBookingNotFound')}
+          description={t('itMayHaveBeenRemovedOr')}
+          action={{ label: t('backToMyBookings'), href: '/bookings/flights' }}
         />
       ) : null}
 
       {!showingBooking && friendly && !lookupPending && !isMissing && closedLookup.status !== 'missing' ? (
         <Alert
           variant="error"
-          title="We couldn’t load this flight booking"
+          title={t('weCouldntLoadThisFlightBooking')}
           hint={friendly.hint}
           onRetry={closedLookup.status === 'error'
             ? () => setLookupAttempt((attempt) => attempt + 1)
@@ -176,11 +179,11 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
       {showingBooking && detail.error && !isConflict(detail.error) ? (
         <Alert
           variant="warning"
-          title="Booking details may be out of date"
+          title={t('bookingDetailsMayBeOutOf')}
           hint={toFriendlyError(detail.error).hint}
           onRetry={() => void detail.mutate()}
         >
-          We couldn’t refresh the current booking status.
+          {t('weCouldntRefreshTheCurrentBooking')}
         </Alert>
       ) : null}
 
@@ -188,16 +191,16 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
         <div className={styles.list}>
           <section className={`card ${styles.bookingCard}`} aria-labelledby="booking-status-title">
             <div className={styles.bookingHeader}>
-              <h2 id="booking-status-title">Booking status</h2>
+              <h2 id="booking-status-title">{t('bookingStatus')}</h2>
               <StatusBadge status={status ?? showingBooking.status} />
             </div>
             <p>
-              Reference: <strong>{showingBooking.bookingReference ?? (status === 'PENDING_PAYMENT' ? 'Available after payment' : 'Not available')}</strong>
+              {t('reference')} <strong>{showingBooking.bookingReference ?? (status === 'PENDING_PAYMENT' ? t('availableAfterPayment') : t('notAvailable'))}</strong>
             </p>
 
             {status === 'PENDING_PAYMENT' ? (
               hasOpenHold ? (
-                <Alert variant="info" title="Payment is awaiting confirmation">
+                <Alert variant="info" title={t('paymentIsAwaitingConfirmation')}>
                   <p>
                     <Countdown
                       expiresAt={holdExpiresAt}
@@ -207,13 +210,13 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
                       }}
                     />
                   </p>
-                  <Link className="btn btn-primary" href={`/checkout/flight/${encodeURIComponent(id)}`}>Pay now</Link>
+                  <Link className="btn btn-primary" href={`/checkout/flight/${encodeURIComponent(id)}`}>{t('payNow')}</Link>
                 </Alert>
               ) : (
-                <Alert variant="warning" title="Payment time has run out">
+                <Alert variant="warning" title={t('paymentTimeHasRunOut')}>
                   {holdExpiresAt ? (
                     <>
-                      <p>We are checking whether the booking has expired.</p>
+                      <p>{t('weAreCheckingWhetherTheBooking')}</p>
                       <p>
                         <Countdown
                           expiresAt={holdExpiresAt}
@@ -224,36 +227,35 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
                         />
                       </p>
                     </>
-                  ) : 'The payment deadline is unavailable, so payment cannot be started from this page.'}
-                  <button className="btn btn-sm" type="button" onClick={() => void detail.mutate()}>Refresh status</button>
+                  ) : t('thePaymentDeadlineIsUnavailableSo')}
+                  <button className="btn btn-sm" type="button" onClick={() => void detail.mutate()}>{t('refreshStatus')}</button>
                 </Alert>
               )
             ) : null}
 
             {status === 'CONFIRMED' ? (
-              <Alert variant="success" title="Your flight booking is confirmed">
+              <Alert variant="success" title={t('yourFlightBookingIsConfirmed')}>
                 {showingBooking.bookingReference
-                  ? `Your booking reference is ${showingBooking.bookingReference}.`
-                  : 'This older confirmed booking has no reference on record.'}
+                  ? t('yourBookingReferenceIsBookingreference', { bookingReference: showingBooking.bookingReference })
+                  : t('thisOlderConfirmedBookingHasNo')}
               </Alert>
             ) : null}
 
             {status === 'EXPIRED' ? (
-              <Alert variant="warning" title="Not paid, no longer held">
-                This booking was not paid: the time to pay ran out, or you cancelled it at checkout. Its seats were released and
-                nothing was charged.
+              <Alert variant="warning" title={t('notPaidNoLongerHeld')}>
+                {t('thisBookingWasNotPaidThe')}
               </Alert>
             ) : null}
 
             {status === 'CANCELLED' ? (
-              <Alert variant="warning" title="This booking was cancelled">
-                The booking is cancelled and is no longer active.
+              <Alert variant="warning" title={t('thisBookingWasCancelled')}>
+                {t('theBookingIsCancelledAndIs')}
               </Alert>
             ) : null}
 
             {status === 'COMPLETED' ? (
-              <Alert variant="info" title="This trip is complete">
-                The flight booking has been completed.
+              <Alert variant="info" title={t('thisTripIsComplete')}>
+                {t('theFlightBookingHasBeenCompleted')}
               </Alert>
             ) : null}
 
@@ -274,7 +276,7 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
           />
 
           <section className={`card ${styles.bookingCard}`} aria-labelledby="itinerary-title">
-            <h2 id="itinerary-title">Itinerary</h2>
+            <h2 id="itinerary-title">{t('itinerary')}</h2>
             <FlightBookingItinerary segments={showingBooking.segments} currency={showingBooking.currency} />
           </section>
 
@@ -304,7 +306,7 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
           ) : null}
 
           <section className={`card ${styles.bookingCard}`} aria-labelledby="passengers-title">
-            <h2 id="passengers-title">Passengers</h2>
+            <h2 id="passengers-title">{t('passengers')}</h2>
             {showingBooking.passengers.length > 0 ? (
               <ul className={styles.passengers}>
                 {showingBooking.passengers.map((passenger, index) => (
@@ -319,51 +321,50 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
                         );
                         return (
                           <p className={styles.seatAssignment} key={selection.flightId}>
-                            Seat{selectedSegment ? ` on ${selectedSegment.flight.flightNumber}` : ''}: {selection.seat}
+                            {t('valueSelectNoneSeatOtherSeat', { value: selectedSegment?.flight.flightNumber ?? 'none', seat: selection.seat })}
                           </p>
                         );
                       })}
                     <p>
                       {passenger.extraBags.length
-                        ? `${passenger.extraBags.length} extra ${passenger.extraBags.length === 1 ? 'bag' : 'bags'} (${passenger.extraBags.map((bag) => `${bag.weightKg} kg`).join(', ')})`
-                        : 'No extra bags'}
+                        ? t('extrabagcountExtraExtrabagcountValue', { extraBagCount: passenger.extraBags.length, value: passenger.extraBags.map((bag) => t('weightkgKg', { weightKg: bag.weightKg })).join(', ') })
+                        : t('noExtraBags')}
                     </p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className={styles.muted}>Passenger details are unavailable for this booking.</p>
+              <p className={styles.muted}>{t('passengerDetailsAreUnavailableForThis')}</p>
             )}
           </section>
 
           <section className={`card ${styles.bookingCard}`} aria-labelledby="amounts-title">
-            <h2 id="amounts-title">Amounts</h2>
+            <h2 id="amounts-title">{t('amounts')}</h2>
             <dl className={styles.amounts}>
               <div>
-                <dt>Extra baggage</dt>
+                <dt>{t('extraBaggage')}</dt>
                 <dd>{formatMoney(baggageFeeCents, showingBooking.currency)}</dd>
               </div>
               <div className={styles.total}>
-                <dt>Total</dt>
+                <dt>{t('total')}</dt>
                 <dd>{formatMoney(showingBooking.totalCents, showingBooking.currency)}</dd>
               </div>
             </dl>
             {refund ? (
               <p>
-                Refund: <StatusBadge status={refund.status} /> {formatMoney(refund.amountCents, refund.currency)}
+                {t('refund')} <StatusBadge status={refund.status} /> {formatMoney(refund.amountCents, refund.currency)}
               </p>
             ) : null}
             {showingBooking.status === 'CONFIRMED' && !refund && hasSummary ? (
-              <p className={styles.muted}>No refund has been recorded for this booking.</p>
+              <p className={styles.muted}>{t('noRefundHasBeenRecordedFor')}</p>
             ) : null}
             {'fareChanges' in showingBooking && showingBooking.fareChanges?.length ? (
               <div>
-                <h3>Flight changes</h3>
-                <ul aria-label="Fare differences from flight changes">
+                <h3>{t('flightChanges')}</h3>
+                <ul aria-label={t('fareDifferencesFromFlightChanges')}>
                   {showingBooking.fareChanges.map((change) => (
                     <li key={`${change.kind}-${change.createdAt}`}>
-                      {change.kind === 'PAYMENT' ? 'Paid' : 'Refunded'} {formatMoney(change.amountCents, change.currency)} fare
-                      difference on {formatInZone(change.createdAt, 'UTC', { showZone: true })}
+                      {t('valueAmountFareDifferenceOnDate', { value: change.kind === 'PAYMENT' ? t('paid') : t('refunded'), amount: formatMoney(change.amountCents, change.currency), date: formatInZone(change.createdAt, 'UTC', { showZone: true }) })}
                       {change.refundStatus ? <> <StatusBadge status={change.refundStatus} /></> : null}
                     </li>
                   ))}

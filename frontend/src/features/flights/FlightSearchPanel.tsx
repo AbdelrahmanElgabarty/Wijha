@@ -1,5 +1,8 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import {
   flightSearchKey,
@@ -14,7 +17,6 @@ import { emptyMessages } from '@/components/emptyMessages';
 import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
-import { toFriendlyError } from '@/lib/apiError';
 import { ResultsFilters } from './ResultsFilters';
 import { SearchForm } from './SearchForm';
 import {
@@ -55,6 +57,7 @@ export function FlightSearchPanel({
   selection = EMPTY_SELECTION,
   onSelectionChange,
 }: FlightSearchPanelProps) {
+  const t = useTranslations('flightSearchPanel');
   const key = query ? flightSearchKey(query) : null;
   const { data, error, isLoading, mutate } = useApi<FlightSearchResponse>(key);
 
@@ -76,7 +79,7 @@ export function FlightSearchPanel({
     <div className="flight-search">
       <section className="card flight-search-card" aria-labelledby="flight-search-heading">
         <h2 id="flight-search-heading" className="card-title">
-          Search flights
+          {t('searchFlights')}
         </h2>
         <SearchForm key={formKey} initial={form} onSearch={search} />
       </section>
@@ -84,13 +87,12 @@ export function FlightSearchPanel({
       {!query ? (
         <section className="card flight-intro" aria-labelledby="flight-intro-heading">
           <h2 id="flight-intro-heading" className="card-title">
-            Compare flights in one place
+            {t('compareFlightsInOnePlace')}
           </h2>
           <p>
-            Choose a round trip or one way, where you are flying from and to, and your dates. For a round trip you pick the
-            outbound first, then a return that leaves after it lands, and book both as one booking.
+            {t('chooseARoundTripOrOne')}
           </p>
-          <p className="field-hint">Times are shown in each airport&apos;s own time zone and fares are per adult (children 2–11 pay half, infants 10%).</p>
+          <p className="field-hint">{t('timesAreShownInEachAirports')}</p>
         </section>
       ) : error ? (
         <FlightResultsError error={error} onRetry={() => void mutate()} />
@@ -122,6 +124,8 @@ function FlightResults({
   onSelectionChange?: (selection: FlightSelection) => void;
   onQueryChange: (query: FlightSearchQuery) => void;
 }) {
+  const t = useTranslations('flightSearchPanel');
+  const p = usePhrase();
   const roundTrip = isRoundTripResponse(data);
   const outbound = roundTrip ? data.outbound : data;
   const inbound = roundTrip ? data.return : null;
@@ -137,18 +141,17 @@ function FlightResults({
       <div className="flight-results-header">
         <div>
           <h2 id="flight-results-heading" className="flight-results-title">
-            {query.departureAirport} <span aria-hidden="true">&#8594;</span> {query.arrivalAirport}
+            {query.departureAirport} <span className="direction-arrow" aria-hidden="true">&#8594;</span> {query.arrivalAirport}
           </h2>
           <p className="flight-results-summary">
             {formatDate(query.departureDate)}
-            {query.returnDate ? ` – ${formatDate(query.returnDate)}` : ''} · {query.passengers}{' '}
-            {query.passengers === 1 ? 'passenger' : 'passengers'} · {roundTrip ? 'Round trip' : 'One way'}
+            {query.returnDate ? ` – ${formatDate(query.returnDate)}` : ''} · {p(`${query.passengers} ${query.passengers === 1 ? 'passenger' : 'passengers'}`)} · {roundTrip ? t('roundTrip') : t('oneWay')}
           </p>
         </div>
         <p className="flight-results-count" aria-live="polite">
           {roundTrip
-            ? `${outbound.total} outbound · ${data.return.total} return`
-            : `${outbound.total} ${outbound.total === 1 ? 'flight' : 'flights'}`}
+            ? t('totalOutboundTotal2Return', { total: outbound.total, total2: data.return.total })
+            : p(`${outbound.total} ${outbound.total === 1 ? 'flight' : 'flights'}`)}
         </p>
       </div>
 
@@ -164,7 +167,7 @@ function FlightResults({
       ) : (
         <>
           {!roundTrip ? (
-            <FlightSection title="Flights" page={outbound} passengers={query.passengers} />
+            <FlightSection title={t('flights')} page={outbound} passengers={query.passengers} />
           ) : selectable ? (
             <RoundTripPicker
               route={query}
@@ -177,14 +180,14 @@ function FlightResults({
           ) : (
             <>
               <FlightSection
-                title="Outbound flights"
-                description={`${query.departureAirport} to ${query.arrivalAirport} on ${formatDate(query.departureDate)}`}
+                title={t('outboundFlights')}
+                description={t('departureairportToArrivalairportOnDate', { departureAirport: query.departureAirport, arrivalAirport: query.arrivalAirport, date: formatDate(query.departureDate) })}
                 page={outbound}
                 passengers={query.passengers}
               />
               <FlightSection
-                title="Return flights"
-                description={`${query.arrivalAirport} to ${query.departureAirport} on ${formatDate(query.returnDate ?? '')}`}
+                title={t('returnFlights')}
+                description={t('arrivalairportToDepartureairportOnDate', { arrivalAirport: query.arrivalAirport, departureAirport: query.departureAirport, date: formatDate(query.returnDate ?? '') })}
                 page={inbound!}
                 passengers={query.passengers}
               />
@@ -205,18 +208,21 @@ function FlightResults({
 }
 
 function FlightResultsLoading() {
+  const t = useTranslations('flightSearchPanel');
   return (
     <div className="card flight-loading" aria-busy="true">
-      <Spinner label="Loading flights" />
+      <Spinner label={t('loadingFlights')} />
       <Skeleton lines={4} />
     </div>
   );
 }
 
 function FlightResultsError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightSearchPanel');
   const { message, hint } = toFriendlyError(error);
   return (
-    <Alert variant="error" title="Could not load flights" hint={hint} onRetry={onRetry}>
+    <Alert variant="error" title={t('couldNotLoadFlights')} hint={hint} onRetry={onRetry}>
       {message}
     </Alert>
   );

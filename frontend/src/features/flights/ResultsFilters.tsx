@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import type { FlightSearchQuery } from '@/api/flights';
 import { SelectField } from '@/components/SelectField';
@@ -31,6 +33,8 @@ interface Errors {
  * Applying keeps the route, dates, passengers and cabin, and goes back to page 1.
  */
 export function ResultsFilters({ query, onApply, currency }: ResultsFiltersProps) {
+  const p = usePhrase();
+  const t = useTranslations('resultsFilters');
   const unit = currency ? ` (${currency})` : '';
   const [minPrice, setMinPrice] = useState(centsToPriceInput(query.minPrice));
   const [maxPrice, setMaxPrice] = useState(centsToPriceInput(query.maxPrice));
@@ -42,10 +46,10 @@ export function ResultsFilters({ query, onApply, currency }: ResultsFiltersProps
     const min = priceInputToCents(minPrice);
     const max = priceInputToCents(maxPrice);
     const found: Errors = {};
-    if (min === null) found.minPrice = 'Enter a price of 0 or more.';
-    if (max === null) found.maxPrice = 'Enter a price of 0 or more.';
+    if (min === null) found.minPrice = t('enterAPriceOf0Or');
+    if (max === null) found.maxPrice = t('enterAPriceOf0Or');
     if (min !== null && min !== undefined && max !== null && max !== undefined && min > max) {
-      found.minPrice = 'The minimum price cannot be more than the maximum.';
+      found.minPrice = t('theMinimumPriceCannotBeMore');
     }
     setErrors(found);
     if (Object.keys(found).length > 0) return;
@@ -62,43 +66,42 @@ export function ResultsFilters({ query, onApply, currency }: ResultsFiltersProps
   const filters: Pick<SearchFilters, 'sort' | 'order'> = parseSortChoice(sortChoice);
 
   return (
-    <form className="flight-filters" onSubmit={submit} noValidate aria-label="Filter and sort flights">
-      <SelectField label="Sort by" value={sortChoice} onChange={(event) => setSortChoice(event.target.value)}>
+    <form className="flight-filters" onSubmit={submit} noValidate aria-label={t('filterAndSortFlights')}>
+      <SelectField label={t('sortBy')} value={sortChoice} onChange={(event) => setSortChoice(event.target.value)}>
         {SORT_OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {p(option.label)}
           </option>
         ))}
       </SelectField>
       <TextField
-        label={`Min price${unit}`}
+        label={t('minPriceUnit', { unit })}
         type="number"
         min={0}
         step="0.01"
         inputMode="decimal"
-        hint="Per passenger."
+        hint={t('perPassenger')}
         value={minPrice}
         onChange={(event) => setMinPrice(event.target.value)}
         error={errors.minPrice}
       />
       <TextField
-        label={`Max price${unit}`}
+        label={t('maxPriceUnit', { unit })}
         type="number"
         min={0}
         step="0.01"
         inputMode="decimal"
-        hint="Per passenger."
+        hint={t('perPassenger')}
         value={maxPrice}
         onChange={(event) => setMaxPrice(event.target.value)}
         error={errors.maxPrice}
       />
       <div className="flight-filters-action">
         <button type="submit" className="btn">
-          Apply filters
+          {t('applyFilters')}
         </button>
         <span className="field-hint" aria-live="polite">
-          Sorted by {filters.sort === 'price' ? 'price' : filters.sort === 'duration' ? 'duration' : 'departure time'} (
-          {filters.order === 'asc' ? 'ascending' : 'descending'}).
+          {t('valueValue2', { value: filters.sort ?? 'departureTime', value2: filters.order ?? 'desc' })}
         </span>
       </div>
     </form>

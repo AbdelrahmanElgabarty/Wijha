@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { activeFormatLocale } from '@/i18n/activeLocale';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import {
   changeFlightBooking,
@@ -14,7 +17,6 @@ import { Alert } from '@/components/Alert';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import { CABIN_LABELS } from '../searchParams';
@@ -28,7 +30,7 @@ const localDate = (local: string) => local.slice(0, 10);
 
 /** "2027-01-12" as "Tue, 12 Jan 2027": a calendar date, so it is read in UTC and never shifts a day. */
 function formatSearchedDate(day: string): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+  return new Intl.DateTimeFormat(activeFormatLocale('en-GB'), { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
     .format(new Date(`${day}T00:00:00Z`));
 }
 
@@ -78,6 +80,8 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
   onChanged: (updated: FlightBookingDetails) => void;
   now?: number;
 }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightChangePanel');
   const segment = booking.segments.length === 1 ? booking.segments[0] : undefined;
   // Read once when the panel first shows (a clock read during render is not allowed).
   const [now] = useState(() => nowProp ?? Date.now());
@@ -128,8 +132,8 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
     const to = flightNumber ?? result.booking.flight.flightNumber;
     toast.success(
       result.refund
-        ? `Your booking is now on ${to}. ${formatMoney(result.refund.amountCents, result.refund.currency)} is on its way back to your card.`
-        : `Your booking is now on ${to}.`,
+        ? t('yourBookingIsNowOnTo', { to, amount: formatMoney(result.refund.amountCents, result.refund.currency) })
+        : t('yourBookingIsNowOnTo2', { to }),
     );
   }
 
@@ -138,16 +142,16 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
     try {
       const preview = await previewFlightChange(id, flight.id);
       await confirm({
-        title: `Move to ${flight.flightNumber}?`,
+        title: t('moveToFlightnumber', { flightNumber: flight.flightNumber }),
         message: describeChange(flight.flightNumber, when, preview.differenceCents, preview.currency),
-        confirmLabel: preview.differenceCents > 0 ? 'Continue to payment' : 'Change flight',
+        confirmLabel: preview.differenceCents > 0 ? t('continueToPayment') : t('changeFlight'),
         onConfirm: async () => {
           finished(await changeFlightBooking(id, flight.id, preview.differenceCents), flight.flightNumber);
         },
       });
     } catch (error) {
       const { message } = toFriendlyError(error);
-      toast.error(`We couldn’t change the flight. ${message}`);
+      toast.error(t('weCouldntChangeTheFlightMessage', { message }));
       void results.mutate();
     }
   }
@@ -161,7 +165,7 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
       finished(await changeFlightBooking(id, pending.replacementFlightId, pending.differenceCents));
     } catch (error) {
       const { message } = toFriendlyError(error);
-      toast.error(`We couldn’t continue the change. ${message}`);
+      toast.error(t('weCouldntContinueTheChangeMessage', { message }));
     } finally {
       setResuming(false);
     }
@@ -180,11 +184,11 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
           onChanged(latest);
           setOpen(false);
           setSearchedDate(null);
-          toast.success(`Payment received. Your booking is now on ${flightNumber ?? latest.flight.flightNumber}.`);
+          toast.success(t('paymentReceivedYourBookingIsNow', { flightNumber: flightNumber ?? latest.flight.flightNumber }));
           return;
         }
       }
-      toast.success('Payment received. Your booking moves to the new flight as soon as your bank confirms it.');
+      toast.success(t('paymentReceivedYourBookingMovesTo'));
     } finally {
       setWaitingForBank(false);
     }
@@ -193,7 +197,7 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
   if (payment) {
     return (
       <section className={`card ${styles.bookingCard}`} aria-labelledby="change-flight-title">
-        <h2 id="change-flight-title">Pay the fare difference</h2>
+        <h2 id="change-flight-title">{t('payTheFareDifference')}</h2>
         <FlightChangePayment {...payment} onPaid={() => void paid()} onClose={() => setPayment(null)} />
       </section>
     );
@@ -205,53 +209,51 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
 
   return (
     <section className={`card ${styles.bookingCard}`} aria-labelledby="change-flight-title">
-      <h2 id="change-flight-title">Change flight</h2>
+      <h2 id="change-flight-title">{t('changeFlight')}</h2>
       <p className="field-hint">
-        Move this booking to another {segment.flight.departureAirport} → {segment.flight.arrivalAirport} flight of the same
-        airline, in {CABIN_LABELS[segment.cabinClass].toLowerCase()}. You see the new total before anything changes: a
-        higher fare is paid by card for the difference only, a lower fare is refunded to your card.
+        {t('moveThisBookingToAnotherDepartureairport', { departureAirport: segment.flight.departureAirport, arrivalAirport: segment.flight.arrivalAirport, CABIN_LABELS: CABIN_LABELS[segment.cabinClass].toLowerCase() })}
       </p>
       {waitingForBank ? (
-        <p role="status"><Spinner size="sm" label="Waiting for the payment" /> Payment sent. Moving your booking…</p>
+        <p role="status"><Spinner size="sm" label={t('waitingForThePayment')} /> {t('paymentSentMovingYourBooking')}</p>
       ) : null}
       {pending && !waitingForBank ? (
         <Alert variant="info" hint={pending.differenceCents > 0
-          ? 'Nothing has been charged yet. If you do not pay in time, the new seats are released and your booking stays as it is.'
-          : 'Your booking has not moved yet. Finish the change to move it and get the difference back.'}>
-          A change to another flight is waiting: {pending.differenceCents > 0
-            ? `${formatMoney(pending.differenceCents, booking.currency)} to pay`
-            : `${formatMoney(-pending.differenceCents, booking.currency)} to refund`}.{' '}
+          ? t('nothingHasBeenChargedYetIf')
+          : t('yourBookingHasNotMovedYet')}>
+          {t('aChangeToAnotherFlightIs', { value: pending.differenceCents > 0
+            ? t('amountToPay', { amount: formatMoney(pending.differenceCents, booking.currency) })
+            : t('amountToRefund', { amount: formatMoney(-pending.differenceCents, booking.currency) }) })}{' '}
           <button type="button" className="btn btn-sm" disabled={resuming} onClick={() => void resume()}>
-            {pending.differenceCents > 0 ? 'Pay now' : 'Finish the change'}
+            {pending.differenceCents > 0 ? t('payNow') : t('finishTheChange')}
           </button>
         </Alert>
       ) : null}
       {!open ? (
-        <button type="button" className="btn" onClick={() => setOpen(true)}>Change flight</button>
+        <button type="button" className="btn" onClick={() => setOpen(true)}>{t('changeFlight')}</button>
       ) : (
         <>
           <form className={styles.changeSearch} onSubmit={search}>
             <label className="field">
-              <span className="field-label">New departure date</span>
+              <span className="field-label">{t('newDepartureDate')}</span>
               <input className="field-input" type="date" required value={date} onChange={(event) => pickDate(event.target.value)} />
             </label>
-            <button type="submit" className="btn btn-primary">Find flights</button>
-            <button type="button" className="btn" onClick={() => { setOpen(false); setSearchedDate(null); }}>Cancel</button>
+            <button type="submit" className="btn btn-primary">{t('findFlights')}</button>
+            <button type="button" className="btn" onClick={() => { setOpen(false); setSearchedDate(null); }}>{t('cancel')}</button>
           </form>
           {searchedDate === null ? null : results.error ? (
             <Alert variant="error" hint={toFriendlyError(results.error).hint} onRetry={() => void results.mutate()}>
-              We couldn’t load the flights.
+              {t('weCouldntLoadTheFlights')}
             </Alert>
           ) : !page ? (
-            <p><Spinner size="sm" label="Loading flights" /> Loading flights…</p>
+            <p><Spinner size="sm" label={t('loadingFlights2')} /> {t('loadingFlights')}</p>
           ) : (
             <>
               {allowed.length === 0 ? (
-                <p>No other flight of this airline on {formatSearchedDate(searchedDate)} has enough seats in this cabin. Try another date.</p>
+                <p>{t('noOtherFlightOfThisAirline', { date: formatSearchedDate(searchedDate) })}</p>
               ) : (
                 <>
-                <p><strong>Flights on {formatSearchedDate(searchedDate)}</strong></p>
-                <ul className={styles.changeList} aria-label={`Flights you can change to on ${searchedDate}`}>
+                <p><strong>{t('flightsOnDate', { date: formatSearchedDate(searchedDate) })}</strong></p>
+                <ul className={styles.changeList} aria-label={t('flightsYouCanChangeToOn', { searchedDate })}>
                   {allowed.map((flight) => (
                     <li key={flight.id} className={styles.changeOption}>
                       <span>
@@ -262,8 +264,8 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
                         <FareHint flight={flight} segment={segment} currency={booking.currency} />
                       </span>
                       <button type="button" className="btn btn-sm" onClick={() => void move(flight)}
-                        aria-label={`Change to ${flight.flightNumber}`}>
-                        Change to this flight
+                        aria-label={t('changeToFlightnumber', { flightNumber: flight.flightNumber })}>
+                        {t('changeToThisFlight')}
                       </button>
                     </li>
                   ))}
@@ -272,8 +274,7 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
               )}
               {unavailable > 0 ? (
                 <p className="field-hint">
-                  {unavailable === 1 ? '1 other flight' : `${unavailable} other flights`} of this airline that day {unavailable === 1 ? 'has' : 'have'} too
-                  few seats in this cabin.
+                  {t('unavailableOfThisAirlineThatDay', { unavailable })}
                 </p>
               ) : null}
             </>
@@ -286,9 +287,10 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
 
 /** The cabin fare per adult on the other flight, against the booked one. The exact total comes from the preview. */
 function FareHint({ flight, segment, currency }: { flight: FlightSearchItem; segment: Segment; currency: string }) {
+  const t = useTranslations('flightChangePanel');
   const fare = flight.cabins.find((cabin) => cabin.cabinClass === segment.cabinClass)?.priceCents;
   if (fare === undefined) return null;
   const delta = fare - segment.farePerPassengerCents;
-  if (delta === 0) return <>same fare</>;
-  return <>{formatMoney(fare, currency)} per adult ({delta > 0 ? '+' : '−'}{formatMoney(Math.abs(delta), currency)})</>;
+  if (delta === 0) return <>{t('sameFare')}</>;
+  return <>{t('amountPerAdultValueAmount2', { amount: formatMoney(fare, currency), value: delta > 0 ? '+' : '−', amount2: formatMoney(Math.abs(delta), currency) })}</>;
 }

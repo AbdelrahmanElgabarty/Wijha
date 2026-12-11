@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { flightDetailsKey, type FlightDetails } from '@/api/flights';
 import { useApi } from '@/api/useApi';
@@ -12,7 +15,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { isNotFoundError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { describeTier } from '@/lib/cancellationTiers';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
@@ -38,6 +40,9 @@ export interface FlightDetailsClientProps {
  * back to the same booking link.
  */
 export function FlightDetailsClient({ id, passengers = 1, initialFlight }: FlightDetailsClientProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightDetailsClient');
   const { user, loading: authLoading } = useAuth();
   const detail = useApi<FlightDetails>(
     flightDetailsKey(id),
@@ -63,25 +68,25 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
     <>
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
-          { label: 'Flights', href: '/flights' },
-          { label: flight ? `${flight.airline.name} ${flight.flightNumber}` : 'Flight details' },
+          { label: t('home'), href: '/' },
+          { label: t('flights'), href: '/flights' },
+          { label: flight ? `${flight.airline.name} ${flight.flightNumber}` : t('flightDetails') },
         ]}
       />
       <PageHeader
-        title={flight ? `${flight.airline.name} ${flight.flightNumber}` : 'Flight details'}
+        title={flight ? `${flight.airline.name} ${flight.flightNumber}` : t('flightDetails')}
         description={
           flight
-            ? `${flight.departureAirport.iataCode} to ${flight.arrivalAirport.iataCode} · ${formatDuration(
+            ? t('iatacodeToIatacode2Departureat', { iataCode: flight.departureAirport.iataCode, iataCode2: flight.arrivalAirport.iataCode, departureAt: p(formatDuration(
                 flight.departureAt,
                 flight.arrivalAt,
-              )}`
-            : 'Airline, route, local times, cabins and the airline’s cancellation policy.'
+              )) })
+            : t('airlineRouteLocalTimesCabinsAnd')
         }
       />
 
       {!flight && detail.isLoading ? (
-        <div className="flight-loading" aria-busy="true" aria-label="Flight details">
+        <div className="flight-loading" aria-busy="true" aria-label={t('flightDetails')}>
           <Skeleton lines={5} />
           <Skeleton lines={4} />
         </div>
@@ -89,16 +94,16 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
 
       {!flight && notFound ? (
         <EmptyState
-          title="Flight not found"
-          description="This flight may have been removed, or the link is wrong. Search again to find another flight."
-          action={{ label: 'Search flights', href: '/flights' }}
+          title={t('flightNotFound')}
+          description={t('thisFlightMayHaveBeenRemoved')}
+          action={{ label: t('searchFlights'), href: '/flights' }}
         />
       ) : null}
 
       {!flight && friendly && !notFound ? (
         <Alert
           variant="error"
-          title="We couldn’t load this flight"
+          title={t('weCouldntLoadThisFlight')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => void detail.mutate() : undefined}
         >
@@ -108,11 +113,11 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
 
       {flight ? (
         <div className="flight-details">
-          <Card title="Flight">
+          <Card title={t('flight')}>
             <div className="flight-details-heading">
-              <p className="flight-route" aria-label={`${flight.departureAirport.iataCode} to ${flight.arrivalAirport.iataCode}`}>
+              <p className="flight-route" aria-label={t('iatacodeToIatacode2', { iataCode: flight.departureAirport.iataCode, iataCode2: flight.arrivalAirport.iataCode })}>
                 <span>{flight.departureAirport.iataCode}</span>
-                <span aria-hidden="true">&#8594;</span>
+                <span className="direction-arrow" aria-hidden="true">&#8594;</span>
                 <span>{flight.arrivalAirport.iataCode}</span>
               </p>
               <StatusBadge status={flight.status} />
@@ -120,7 +125,7 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
 
             <dl className="flight-times">
               <div>
-                <dt>Departs</dt>
+                <dt>{t('departs')}</dt>
                 <dd>
                   <time dateTime={flight.departureAt}>
                     {formatInZone(flight.departureAt, flight.departureAirport.timeZone, { showZone: true })}
@@ -131,13 +136,13 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
                 </dd>
               </div>
               <div>
-                <dt>Arrives</dt>
+                <dt>{t('arrives')}</dt>
                 <dd>
                   <time dateTime={flight.arrivalAt}>
                     {formatInZone(flight.arrivalAt, flight.arrivalAirport.timeZone, { showZone: true })}
                   </time>
                   <DayMark
-                    mark={arrivalDayMark(flight.departureAt, flight.departureAirport.timeZone, flight.arrivalAt, flight.arrivalAirport.timeZone)}
+                    mark={p(arrivalDayMark(flight.departureAt, flight.departureAirport.timeZone, flight.arrivalAt, flight.arrivalAirport.timeZone))}
                   />
                   <span className="flight-airport">
                     {flight.arrivalAirport.name} ({flight.arrivalAirport.iataCode})
@@ -145,53 +150,53 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
                 </dd>
               </div>
               <div>
-                <dt>Duration</dt>
-                <dd>{formatDuration(flight.departureAt, flight.arrivalAt)}</dd>
+                <dt>{t('duration')}</dt>
+                <dd>{p(formatDuration(flight.departureAt, flight.arrivalAt))}</dd>
               </div>
             </dl>
 
             {!isBookable(flight.status) ? (
               <p className="flight-step-hint">
-                This flight is {flight.status.toLowerCase()} and can no longer be booked.
+                {t('thisFlightIsStatusAndCan', { status: flight.status.toLowerCase() })}
               </p>
             ) : null}
           </Card>
 
-          <Card title="Cabins and fares">
+          <Card title={t('cabinsAndFares')}>
             {flight.cabins.length === 0 ? (
-              <p className="field-hint">This flight has no cabins on sale.</p>
+              <p className="field-hint">{t('thisFlightHasNoCabinsOn')}</p>
             ) : (
               <ul className="flight-cabin-list">
                 {flight.cabins.map((cabin) => {
                   const href = bookHref(cabin);
                   return (
                     <li key={cabin.cabinClass} className="flight-cabin flight-details-cabin">
-                      <span className="flight-cabin-name">{CABIN_LABELS[cabin.cabinClass]}</span>
+                      <span className="flight-cabin-name">{p(CABIN_LABELS[cabin.cabinClass])}</span>
                       <span className="flight-cabin-price">
                         {formatMoney(cabin.priceCents, flight.currency)}{' '}
-                        <span className="field-hint">per adult</span>
+                        <span className="field-hint">{t('perAdult')}</span>
                       </span>
-                      <span className="flight-cabin-seats">{seatsText(cabin.availableSeats)}</span>
+                      <span className="flight-cabin-seats">{p(seatsText(cabin.availableSeats))}</span>
                       <span className="flight-details-baggage">
-                        <span className="field-hint">Baggage:</span> {baggageText(cabin.baggageAllowance)}
+                        <span className="field-hint">{t('baggage')}</span> {p(baggageText(cabin.baggageAllowance))}
                       </span>
                       {passengers > 1 ? (
                         <span className="flight-cabin-total">
-                          {formatMoney(cabin.priceCents * passengers, flight.currency)} for {passengers} passengers at the adult fare
+                          {t('amountForPassengersPassengersAtThe', { amount: formatMoney(cabin.priceCents * passengers, flight.currency), passengers })}
                         </span>
                       ) : null}
                       {isBookable(flight.status) && cabin.availableSeats > 0 && cabin.availableSeats < passengers ? (
                         <p className="flight-step-hint">
-                          Only {seatsText(cabin.availableSeats).toLowerCase()} for {passengers} passengers.
+                          {t('onlyAvailableseatsForPassengersPassengers', { availableSeats: p(seatsText(cabin.availableSeats)).toLowerCase(), passengers })}
                         </p>
                       ) : null}
                       {href && isBookable(flight.status) && cabin.availableSeats >= passengers ? (
                         <Link
                           className="btn btn-primary flight-details-book"
                           href={href}
-                          aria-label={`Book ${CABIN_LABELS[cabin.cabinClass]} on ${flight.flightNumber}`}
+                          aria-label={t('bookCabinLabelsOnFlightnumber', { CABIN_LABELS: p(CABIN_LABELS[cabin.cabinClass]), flightNumber: flight.flightNumber })}
                         >
-                          Book
+                          {t('book')}
                         </Link>
                       ) : null}
                     </li>
@@ -201,13 +206,13 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
             )}
           </Card>
 
-          <Card title="Cancellation policy">
+          <Card title={t('cancellationPolicy')}>
             {flight.cancellationPolicy.cancellationTiers.length === 0 ? (
-              <p>This airline does not refund cancellations.</p>
+              <p>{t('thisAirlineDoesNotRefundCancellations')}</p>
             ) : (
               <ul className="flight-policy-list">
                 {flight.cancellationPolicy.cancellationTiers.map((tier) => (
-                  <li key={tier.daysBeforeThreshold}>{describeTier(tier, 'departure')}</li>
+                  <li key={tier.daysBeforeThreshold}>{p(describeTier(tier, 'departure'))}</li>
                 ))}
               </ul>
             )}
