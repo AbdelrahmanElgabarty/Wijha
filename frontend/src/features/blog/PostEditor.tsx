@@ -146,7 +146,6 @@ export function PostEditor({ post: initial }: PostEditorProps) {
           upload={(file) => uploadImage({ kind: 'post', id: post.id }, file)}
           remove={(image) => removeImage({ kind: 'post', id: post.id, imageId: image.id })} />
       ) : (
-        <p className="field-hint">Save a draft first to add up to {POST_MAX_IMAGES} images (JPG or PNG, up to 5 MB each){canAttachItinerary ? ', or attach an itinerary' : ''}.</p>
         <p className="field-hint">{t('saveADraftFirstToAdd', { POST_MAX_IMAGES })}</p>
       )}
 
