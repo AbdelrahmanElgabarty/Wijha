@@ -47,7 +47,7 @@ describe('HotelReservationsList (HTL-20)', () => {
     expect(screen.getByText('2 adults, 1 child')).toBeInTheDocument();
     expect(screen.getByText('$255.00')).toBeInTheDocument();
     expect(screen.getByRole('timer')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pay' })).toHaveAttribute('href', '/checkout/hotel/reservation-1');
+    expect(screen.getByRole('link', { name: 'Pay now' })).toHaveAttribute('href', '/bookings/hotels/reservation-1');
     expect(screen.getByRole('link', { name: 'View reservation details' })).toHaveAttribute(
       'href',
       '/bookings/hotels/reservation-1',

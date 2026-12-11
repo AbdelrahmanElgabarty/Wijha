@@ -54,7 +54,7 @@ function ReservationCard({
   booking: HotelBooking;
   onHoldExpire: () => void;
 }) {
-  const checkoutHref = `/checkout/hotel/${encodeURIComponent(booking.id)}`;
+  const checkoutHref = `/bookings/hotels/${encodeURIComponent(booking.id)}`;
 
   return (
     <article className={`card ${styles.reservationCard}`}>
@@ -105,7 +105,7 @@ function ReservationCard({
             <p className={styles.muted}>Payment hold expiry is unavailable.</p>
           )}
           <Link className="btn btn-primary" href={checkoutHref}>
-            Pay
+            Pay now
           </Link>
         </div>
       ) : null}

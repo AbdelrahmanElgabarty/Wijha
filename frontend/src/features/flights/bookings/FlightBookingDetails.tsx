@@ -12,6 +12,7 @@ import {
 } from '@/api/flightBookings';
 import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
+import { BookingPayment } from '@/components/BookingPayment';
 import { Countdown } from '@/components/Countdown';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
@@ -197,17 +198,15 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
 
             {status === 'PENDING_PAYMENT' ? (
               hasOpenHold ? (
-                <Alert variant="info" title="Payment is awaiting confirmation">
-                  <p>
-                    <Countdown
-                      expiresAt={holdExpiresAt}
-                      onExpire={() => {
-                        setExpiredHold(holdExpiresAt);
-                        void detail.mutate();
-                      }}
-                    />
-                  </p>
-                  <Link className="btn btn-primary" href={`/checkout/flight/${encodeURIComponent(id)}`}>Pay now</Link>
+                <Alert variant="info" title="Waiting for payment">
+                  <BookingPayment
+                    type="flight"
+                    bookingId={id}
+                    holdExpiresAt={holdExpiresAt!}
+                    amountLabel={formatMoney(showingBooking.totalCents, showingBooking.currency)}
+                    onRefresh={() => void detail.mutate()}
+                    onExpire={() => setExpiredHold(holdExpiresAt)}
+                  />
                 </Alert>
               ) : (
                 <Alert variant="warning" title="Payment time has run out">

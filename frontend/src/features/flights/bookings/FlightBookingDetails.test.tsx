@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
-  it('shows pending payment countdown and links to the flight checkout', () => {
+  it('shows the pending payment countdown and Pay now, without a card field until Pay now is pressed', () => {
     const pending = {
       ...flightBookingSummary,
       status: 'PENDING_PAYMENT' as const,
@@ -59,7 +59,8 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
 
     expect(screen.getByText('Awaiting payment')).toBeInTheDocument();
     expect(screen.getByRole('timer')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Pay now' })).toHaveAttribute('href', '/checkout/flight/booking-1');
+    expect(screen.getByRole('button', { name: 'Pay now' })).toBeInTheDocument();
+    expect(screen.queryByText('Card details')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Download e-ticket (PDF)' })).not.toBeInTheDocument();
     const config = useApiMock.mock.calls[0]?.[1];
     expect(config?.refreshInterval).toBeTypeOf('function');
@@ -134,7 +135,7 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
     expect(screen.getByText('Expired')).toBeInTheDocument();
     expect(screen.getByText('Not paid, no longer held')).toBeInTheDocument();
     expect(screen.getByText(/or you cancelled it at checkout\. Its seats were released and nothing was charged\./)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 
   it('recovers the exact closed-booking status from the paginated owner list after a 409', async () => {
@@ -157,7 +158,7 @@ describe('FlightBookingDetails (FLT-23 / FLT-25)', () => {
     render(<ConfirmProvider><FlightBookingDetails id="booking-1" /></ConfirmProvider>);
 
     await waitFor(() => expect(screen.getByText('Not paid, no longer held')).toBeInTheDocument());
-    expect(screen.queryByRole('link', { name: 'Pay now' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 
   it('refreshes the summary when requested from the pending hold countdown', () => {

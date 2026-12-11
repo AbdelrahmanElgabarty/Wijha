@@ -101,7 +101,8 @@ describe('HotelReservationDetails (HTL-20 / HTL-17)', () => {
 
     expect(await screen.findByText('Payment is pending')).toBeInTheDocument();
     expect(screen.getAllByRole('timer').length).toBeGreaterThan(0);
-    expect(screen.getByRole('link', { name: 'Pay' })).toHaveAttribute('href', '/checkout/hotel/reservation-1');
+    expect(screen.getByRole('button', { name: 'Pay now' })).toBeInTheDocument();
+    expect(screen.queryByText('Card details')).not.toBeInTheDocument();
   });
 
   it('does not offer payment when the backend says the pending reservation is no longer open', async () => {
@@ -117,7 +118,7 @@ describe('HotelReservationDetails (HTL-20 / HTL-17)', () => {
     mount(pending);
 
     expect(await screen.findByText('Reservation status is unavailable')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Pay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 
   it('says an expired reservation was not paid and nothing was charged, true for a run-out hold and a Cancel at checkout', async () => {
@@ -127,7 +128,7 @@ describe('HotelReservationDetails (HTL-20 / HTL-17)', () => {
 
     expect(await screen.findByText('Not paid, no longer held')).toBeInTheDocument();
     expect(screen.getByText(/or you cancelled it at checkout\. The rooms were released and nothing was charged\./)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Pay' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pay now' })).not.toBeInTheDocument();
   });
 
   it('shows the cancellation preview for a confirmed reservation', async () => {

@@ -9,7 +9,7 @@ import {
 } from '@/api/hotelBookings';
 import { usePollBooking } from '@/api/usePollBooking';
 import { Alert } from '@/components/Alert';
-import { Countdown } from '@/components/Countdown';
+import { BookingPayment } from '@/components/BookingPayment';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
@@ -121,7 +121,6 @@ export function HotelReservationDetails({
     );
   }
 
-  const checkoutHref = `/checkout/hotel/${encodeURIComponent(booking.id)}`;
 
   return (
     <div className={`page ${styles.page}`}>
@@ -154,13 +153,19 @@ export function HotelReservationDetails({
             <StatusBadge status={currentStatus} /> Complete payment before the room hold expires.
           </p>
           {holdExpiresAt ? (
-            <p>
-              <Countdown expiresAt={holdExpiresAt} onExpire={polled.refresh} />
-            </p>
+            <BookingPayment
+              type="hotel"
+              bookingId={id}
+              holdExpiresAt={holdExpiresAt}
+              amountLabel={formatMoney(booking.totalCents, booking.currency)}
+              onRefresh={() => {
+                polled.refresh();
+                void detail.mutate();
+              }}
+            />
           ) : (
             <p>The payment hold expiry is unavailable. Refresh the reservation before continuing.</p>
           )}
-          {holdExpiresAt ? <Link className="btn btn-primary" href={checkoutHref}>Pay</Link> : null}
         </Alert>
       ) : null}
 

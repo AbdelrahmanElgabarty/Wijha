@@ -67,7 +67,7 @@ function fillDetails() {
 function goToSummary() {
   fillDetails();
   fireEvent.click(screen.getByRole('button', { name: 'Continue to baggage' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue to summary' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to checkout' }));
 }
 
 beforeEach(() => {
@@ -142,7 +142,7 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
     expect(screen.getByRole('heading', { name: 'Baggage for Amina Example' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add extra bag' }));
     fireEvent.change(screen.getByLabelText(/Extra bag 1 weight \(kg\)/), { target: { value: '20' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to summary' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to checkout' }));
 
     expect(screen.getByRole('heading', { name: 'Your flights' })).toBeInTheDocument();
     expect(screen.getByText('Test Air ZT100 · Economy')).toBeInTheDocument();
@@ -152,12 +152,22 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
     expect(screen.getByText('$480.00')).toBeInTheDocument();
   });
 
-  it('confirms through POST /api/flight-bookings and goes to checkout with the booking id', async () => {
+  it('shows a summary-only Checkout step: no card field and no payment, just Back and Checkout', () => {
+    renderWizard();
+    goToSummary();
+    expect(screen.queryByText('Card details')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
+    const actions = screen.getByRole('button', { name: 'Checkout' }).parentElement!;
+    expect([...actions.querySelectorAll('button')].map((button) => button.textContent?.trim())).toEqual(['Back', 'Checkout']);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('confirms through POST /api/flight-bookings and opens the booking page with the booking id', async () => {
     create.mockResolvedValue({ id: 'booking-1' });
     renderWizard();
     goToSummary();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm and hold seats' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     expect(create).toHaveBeenCalledWith({
@@ -171,7 +181,7 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
         },
       ],
     });
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/checkout/flight/booking-1'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/bookings/flights/booking-1'));
   });
 
   it('sends a round trip as two segments with the outbound first', async () => {
@@ -188,7 +198,7 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
     goToSummary();
 
     expect(screen.getByText('Test Air ZT101 · Business')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm and hold seats' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
     expect(create.mock.calls[0][0].segments).toEqual([
@@ -203,7 +213,7 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
 
     expect(screen.getByText('Verify your email before booking')).toBeInTheDocument();
     goToSummary();
-    expect(screen.getByRole('button', { name: 'Confirm and hold seats' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeDisabled();
   });
 
   it('shows the backend sold-out message and stays on the summary', async () => {
@@ -216,10 +226,10 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
     renderWizard();
     goToSummary();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm and hold seats' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
 
     expect(await screen.findByText('Not enough seats available on this flight')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Confirm and hold seats' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeInTheDocument();
   });
 
   it('shows the backend verify-email 403 as a verification warning', async () => {
@@ -229,7 +239,7 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
     renderWizard();
     goToSummary();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm and hold seats' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
 
     expect(await screen.findByText('Verify your email before booking.')).toBeInTheDocument();
     expect(screen.getByText('Verify your email before booking')).toBeInTheDocument();
@@ -245,9 +255,9 @@ describe('FlightBookingWizard (FLT-19 / FLT-21 / FLT-22)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue to baggage' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add extra bag' }));
     fireEvent.change(screen.getByLabelText(/Extra bag 1 weight \(kg\)/), { target: { value: '20' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to summary' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to checkout' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm and hold seats' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Checkout' }));
 
     expect(await screen.findByRole('heading', { name: 'Baggage for Amina Example' })).toBeInTheDocument();
     expect(screen.getByText('weightKg must be at most 23 kg for flight segment 1')).toBeInTheDocument();
