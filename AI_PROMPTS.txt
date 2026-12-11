@@ -7082,3 +7082,13 @@ Related Requirement: GEN language phase
 Prompt: Translate every page of the frontend into Arabic with next-intl: fill every empty ar/de value, move every user-visible string of the traveller, account, blog, itinerary, airline moderator, hotel moderator and admin pages into the message files (labels, buttons, placeholders, errors, toasts, confirm dialogs, aria-label, title, alt, metadata, table headers, status names), write natural Modern Standard Arabic following glossary-ar.md, keep the English text word for word, make messages.test.ts fail on an empty ar/de value, and check RTL.
 How the output was used: A codemod moved the inline strings into one namespace per component with i18n_add.py; strings kept in module-level constants (status labels, table headers, zod errors, plural helpers) go through a small phrase lookup (src/i18n/phrases.tsx) that does nothing in English, so the English tests are unchanged. Pages stay static/ISR through setRequestLocale and usePageLocale. Page titles come from generateMetadata. Direction arrows are mirrored in RTL. German is English for the new keys (listed in the commit messages). I read the Arabic and fixed terms against the glossary; new terms were added to the glossary.
 Verification: npx tsc --noEmit, npx eslint . (the 4 old warnings), npx vitest run (all files), npm run build; messages.test.ts checks equal keys, ICU placeholders and no empty ar/de value; guest pages opened in Arabic at 375 px and desktop.
+
+
+================================================
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Do the same for German in frontend/messages/de.json: find every de value that is empty or word for word the same as the English, and write natural short German in the formal Sie form (matching login, register and nav), with the fixed terms Buchung, Reiseplan, Flug, Fluggesellschaft, Zimmer, Erstattung, Favoriten, Bewertung, Beitrag, Anbieter and Prüfprotokoll. Keep placeholders and ICU plurals, change only de.json, and check the pages in German.
+How the output was used: A script listed the 2443 de values that were still English. I translated them in five batches, applied them to de.json by key (indent and line endings unchanged, so only the values changed) and checked placeholders with messages.test.ts. 89 values stay the same on purpose because the German word is the English word (Hotel, Blog, Admin, Name, Status, Text, Check-in, Check-out). The German column was added to glossary-ar.md.
+Verification: npx vitest run (219 files, 1886 tests), npm run build; guest pages opened in German (no English found by a script, nothing wider than 375 px on flights, hotels and register).
