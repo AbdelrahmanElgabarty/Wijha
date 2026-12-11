@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
@@ -16,7 +18,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import { DateRangeForm } from './DateRangeForm';
@@ -30,16 +31,18 @@ const day = (date: string) => formatInZone(`${date}T00:00:00.000Z`, 'UTC', { dat
 
 /** HTL-03..06: one room of my hotel: edit it, set when it can be booked, block dates, take it off sale or delete it. */
 export function RoomDetail({ roomId }: { roomId: string }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('roomDetail');
   const { hotelId, loading } = useModeratorHotelId();
   const { data: room, error, isLoading, mutate } = useApi<RoomDetails>(hotelId ? roomKey(hotelId, roomId) : null);
 
   let content;
   if (!hotelId) {
     content = loading ? <Skeleton lines={6} />
-      : <Alert variant="error">Your moderator account is not linked to a hotel. Ask an admin to assign one.</Alert>;
+      : <Alert variant="error">{t('yourModeratorAccountIsNotLinked')}</Alert>;
   } else if (error?.statusCode === 404) {
-    content = <EmptyState title="Room not found" description="It may have been deleted, or it belongs to another hotel."
-      action={{ label: 'Back to rooms', href: '/hotel/rooms' }} />;
+    content = <EmptyState title={t('roomNotFound')} description={t('itMayHaveBeenDeletedOr')}
+      action={{ label: t('backToRooms'), href: '/hotel/rooms' }} />;
   } else if (error) {
     const friendly = toFriendlyError(error);
     content = <Alert variant="error" hint={friendly.hint} onRetry={() => void mutate()}>{friendly.message}</Alert>;
@@ -51,15 +54,17 @@ export function RoomDetail({ roomId }: { roomId: string }) {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Rooms', href: '/hotel/rooms' }, { label: room ? `Room ${room.name}` : 'Room' }]} />
-      <PageHeader title={room ? `Room ${room.name}` : 'Room'}
-        description={room ? `${room.type} · ${formatMoney(room.pricePerNightCents, room.currency)} per night · ${room.isActive ? 'On sale' : 'Off sale'}` : undefined} />
+      <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('rooms'), href: '/hotel/rooms' }, { label: room ? t('roomName', { name: room.name }) : t('room') }]} />
+      <PageHeader title={room ? t('roomName', { name: room.name }) : t('room')}
+        description={room ? t('typeAmountPerNightValue', { type: room.type, amount: formatMoney(room.pricePerNightCents, room.currency), value: room.isActive ? t('onSale') : t('offSale') }) : undefined} />
       {content}
     </>
   );
 }
 
 function RoomSections({ hotelId, room, reload }: { hotelId: string; room: RoomDetails; reload: () => Promise<void> }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('roomDetail');
   const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
@@ -71,44 +76,44 @@ function RoomSections({ hotelId, room, reload }: { hotelId: string; room: RoomDe
     const { beds, maxOccupancy, pricePerNightCents } = formToRoom(values);
     await updateRoom(hotelId, room.id, { beds, maxOccupancy, pricePerNightCents });
     await reload();
-    toast.success('Room saved. Existing bookings keep the price they were made with.');
+    toast.success(t('roomSavedExistingBookingsKeepThe'));
   }
 
   async function addRange(range: DateRange) {
     await addAvailability(hotelId, room.id, range);
     await reload();
-    toast.success(`Room can be booked from ${day(range.startDate)} to ${day(range.endDate)}.`);
+    toast.success(t('roomCanBeBookedFromStartdate', { startDate: day(range.startDate), endDate: day(range.endDate) }));
   }
 
   async function changeRange(rangeId: string, range: DateRange) {
     await changeAvailability(hotelId, room.id, rangeId, range);
     setEditingRangeId(null);
     await reload();
-    toast.success('Dates changed.');
+    toast.success(t('datesChanged'));
   }
 
   async function block(range: DateRange) {
     await blockDates(hotelId, room.id, range);
     await reload();
-    toast.success(`Blocked from ${day(range.startDate)} until ${day(range.endDate)}.`);
+    toast.success(t('blockedFromStartdateUntilEnddate', { startDate: day(range.startDate), endDate: day(range.endDate) }));
   }
 
   async function switchSale(onSale: boolean) {
     if (!onSale && !(await confirm({
-      title: `Take room ${room.name} off sale?`,
-      message: 'Guests will not find or book it until you put it back on sale. Existing bookings are not affected.',
-      confirmLabel: 'Take off sale',
+      title: t('takeRoomNameOffSale', { name: room.name }),
+      message: t('guestsWillNotFindOrBook'),
+      confirmLabel: t('takeOffSale'),
     }))) return;
     setBusy(true);
     setProblem(null);
     try {
       await setRoomOnSale(hotelId, room.id, onSale);
       await reload();
-      toast.success(onSale ? 'Room is back on sale.' : 'Room taken off sale.');
+      toast.success(onSale ? t('roomIsBackOnSale') : t('roomTakenOffSale'));
     } catch (error) {
       setProblem({
         message: error instanceof ApiError && error.statusCode === 409
-          ? 'This room has a booking or a payment in progress that has not ended yet, so it cannot be taken off sale now.'
+          ? t('thisRoomHasABookingOr')
           : toFriendlyError(error).message,
         offerOffSale: false,
       });
@@ -119,21 +124,21 @@ function RoomSections({ hotelId, room, reload }: { hotelId: string; room: RoomDe
 
   async function remove() {
     if (!(await confirm({
-      title: `Delete room ${room.name}?`,
-      message: 'The room and its dates are removed for good. This cannot be undone.',
-      confirmLabel: 'Delete room',
+      title: t('deleteRoomName', { name: room.name }),
+      message: t('theRoomAndItsDatesAre'),
+      confirmLabel: t('deleteRoom'),
       destructive: true,
     }))) return;
     setBusy(true);
     setProblem(null);
     try {
       await deleteRoom(hotelId, room.id);
-      toast.success(`Room ${room.name} deleted.`);
+      toast.success(t('roomNameDeleted', { name: room.name }));
       router.replace('/hotel/rooms');
     } catch (error) {
       // HTL-06: a room that was ever reserved cannot be deleted; taking it off sale is the alternative.
       setProblem(error instanceof ApiError && error.statusCode === 409
-        ? { message: 'This room has bookings, so it cannot be deleted. You can take it off sale instead.', offerOffSale: room.isActive }
+        ? { message: t('thisRoomHasBookingsSoIt'), offerOffSale: room.isActive }
         : { message: toFriendlyError(error).message, offerOffSale: false });
       setBusy(false);
     }
@@ -142,77 +147,77 @@ function RoomSections({ hotelId, room, reload }: { hotelId: string; room: RoomDe
   return (
     <>
       <section className={styles.section}>
-        <Card title="Room details">
-          <RoomForm key={room.updatedAt} defaultValues={roomToForm(room)} editing submitLabel="Save changes"
+        <Card title={t('roomDetails')}>
+          <RoomForm key={room.updatedAt} defaultValues={roomToForm(room)} editing submitLabel={t('saveChanges')}
             currency={room.currency} onSave={saveDetails} />
         </Card>
       </section>
 
       <section className={styles.section}>
-        <Card title="When it can be booked">
-          <p className={styles.muted}>Guests can book the nights from the start date up to the day before the end date (the end date is the check-out day).</p>
+        <Card title={t('whenItCanBeBooked')}>
+          <p className={styles.muted}>{t('guestsCanBookTheNightsFrom')}</p>
           {room.availability.length === 0 ? (
-            <p>No dates yet: guests cannot book this room until you add some.</p>
+            <p>{t('noDatesYetGuestsCannotBook')}</p>
           ) : (
-            <ul className={styles.ranges} aria-label="Bookable dates">
+            <ul className={styles.ranges} aria-label={t('bookableDates')}>
               {room.availability.map((range) => (
                 <li key={range.id} className={styles.range}>
                   {editingRangeId === range.id ? (
-                    <DateRangeForm submitLabel="Save dates" startLabel="From" endLabel="Check-out day" endHint="The last night is the day before."
-                      conflictMessage="These dates overlap another range, or a booked night would stop being bookable."
+                    <DateRangeForm submitLabel={t('saveDates')} startLabel={t('from')} endLabel={t('checkOutDay')} endHint={t('theLastNightIsTheDay')}
+                      conflictMessage={t('theseDatesOverlapAnotherRangeOr')}
                       defaultValues={{ startDate: range.startDate, endDate: range.endDate }}
                       onSave={(next) => changeRange(range.id, next)} onCancel={() => setEditingRangeId(null)} />
                   ) : (
                     <>
-                      <span>{day(range.startDate)} → {day(range.endDate)} <span className={styles.muted}>(check-out)</span></span>
+                      <span>{t('dateRange', { from: day(range.startDate), to: day(range.endDate) })} <span className={styles.muted}>{t('checkOut')}</span></span>
                       <button type="button" className="btn" onClick={() => setEditingRangeId(range.id)}
-                        aria-label={`Change dates ${day(range.startDate)} to ${day(range.endDate)}`}>Change</button>
+                        aria-label={t('changeDatesStartdateToEnddate', { startDate: day(range.startDate), endDate: day(range.endDate) })}>{t('change')}</button>
                     </>
                   )}
                 </li>
               ))}
             </ul>
           )}
-          <h3>Add dates</h3>
-          <DateRangeForm submitLabel="Add dates" startLabel="From" endLabel="Check-out day" endHint="The last night is the day before."
-            conflictMessage="These dates overlap dates the room already has. Change that range instead." onSave={addRange} />
+          <h3>{t('addDates')}</h3>
+          <DateRangeForm submitLabel={t('addDates')} startLabel={t('from')} endLabel={t('checkOutDay')} endHint={t('theLastNightIsTheDay')}
+            conflictMessage={t('theseDatesOverlapDatesTheRoom')} onSave={addRange} />
         </Card>
       </section>
 
       <section className={styles.section}>
-        <Card title="Blocked dates">
-          <p className={styles.muted}>Blocked nights cannot be booked, even inside the dates above.</p>
-          {room.blockedRanges.length === 0 ? <p>No blocked dates.</p> : (
-            <ul className={styles.ranges} aria-label="Blocked dates">
+        <Card title={t('blockedDates')}>
+          <p className={styles.muted}>{t('blockedNightsCannotBeBookedEven')}</p>
+          {room.blockedRanges.length === 0 ? <p>{t('noBlockedDates')}</p> : (
+            <ul className={styles.ranges} aria-label={t('blockedDates')}>
               {room.blockedRanges.map((range) => (
                 <li key={range.id} className={styles.range}>
-                  {day(range.startDate)} → {day(range.endDate)} <span className={styles.muted}>(bookable again)</span>
+                  {t('dateRange', { from: day(range.startDate), to: day(range.endDate) })} <span className={styles.muted}>{t('bookableAgain')}</span>
                 </li>
               ))}
             </ul>
           )}
-          <h3>Block dates</h3>
-          <DateRangeForm submitLabel="Block dates" startLabel="First blocked night" endLabel="Bookable again on" endHint="This day is not blocked."
-            conflictMessage="There is a booking, a payment in progress or another block on those dates." onSave={block} />
+          <h3>{t('blockDates')}</h3>
+          <DateRangeForm submitLabel={t('blockDates')} startLabel={t('firstBlockedNight')} endLabel={t('bookableAgainOn')} endHint={t('thisDayIsNotBlocked')}
+            conflictMessage={t('thereIsABookingAPayment')} onSave={block} />
         </Card>
       </section>
 
       <section className={styles.section}>
-        <Card title="Sale and deletion">
+        <Card title={t('saleAndDeletion')}>
           {problem ? (
-            <Alert variant="error" title="That did not work">
+            <Alert variant="error" title={t('thatDidNotWork')}>
               {problem.message}
               {problem.offerOffSale ? (
-                <> <button type="button" className="btn" disabled={busy} onClick={() => void switchSale(false)}>Take off sale</button></>
+                <> <button type="button" className="btn" disabled={busy} onClick={() => void switchSale(false)}>{t('takeOffSale')}</button></>
               ) : null}
             </Alert>
           ) : null}
-          <p>This room is <strong>{room.isActive ? 'on sale' : 'off sale'}</strong>.</p>
+          <p>{t('thisRoomIs')} <strong>{room.isActive ? t('onSale2') : t('offSale2')}</strong>.</p>
           <div className={styles.actions}>
             <button type="button" className="btn" disabled={busy} onClick={() => void switchSale(!room.isActive)}>
-              {room.isActive ? 'Take off sale' : 'Put back on sale'}
+              {room.isActive ? t('takeOffSale') : t('putBackOnSale')}
             </button>
-            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void remove()}>Delete room</button>
+            <button type="button" className="btn btn-danger" disabled={busy} onClick={() => void remove()}>{t('deleteRoom')}</button>
           </div>
         </Card>
       </section>

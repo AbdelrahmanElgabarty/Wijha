@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
 import { CityPicker, CountryPicker } from '@/components/pickers';
 import { TextField } from '@/components/TextField';
@@ -34,6 +35,7 @@ function baseOf(values: HotelSearchFormValues): HotelSearchBaseValues {
  * the link or the last submitted search, while typing is never interrupted.
  */
 export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
+  const t = useTranslations('hotelSearchForm');
   const [values, setValues] = useState<HotelSearchBaseValues>(() => baseOf(initial));
   const [errors, setErrors] = useState<Partial<Record<keyof HotelSearchBaseValues, string>>>({});
   const today = todayUtc();
@@ -85,7 +87,7 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
   return (
     <form className={styles.searchForm} onSubmit={submit} noValidate>
       <fieldset className={styles.modeGroup}>
-        <legend className="field-label">Search by</legend>
+        <legend className="field-label">{t('searchBy')}</legend>
         <div className={styles.modeOptions}>
           <label className={styles.modeOption}>
             <input
@@ -95,7 +97,7 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
               checked={values.mode === 'city'}
               onChange={() => changeMode('city')}
             />
-            City
+            {t('city')}
           </label>
           <label className={styles.modeOption}>
             <input
@@ -105,7 +107,7 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
               checked={values.mode === 'country'}
               onChange={() => changeMode('country')}
             />
-            Country
+            {t('country')}
           </label>
         </div>
       </fieldset>
@@ -113,7 +115,7 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
       <div className={styles.destination}>
         {values.mode === 'city' ? (
           <CityPicker
-            label="City"
+            label={t('city')}
             required
             value={values.cityId}
             onChange={set('cityId')}
@@ -121,7 +123,7 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
           />
         ) : (
           <CountryPicker
-            label="Country"
+            label={t('country')}
             required
             value={values.countryCode}
             onChange={set('countryCode')}
@@ -132,7 +134,7 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
 
       <div className={styles.pair}>
         <TextField
-          label="Check-in"
+          label={t('checkIn')}
           type="date"
           required
           min={today}
@@ -141,7 +143,7 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
           error={errors.checkIn}
         />
         <TextField
-          label="Check-out"
+          label={t('checkOut')}
           type="date"
           required
           min={earliestCheckOut}
@@ -153,27 +155,27 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
 
       <div className={styles.pair}>
         <TextField
-          label="Guests"
+          label={t('guests')}
           type="number"
           inputMode="numeric"
           min={1}
           max={100}
           step={1}
           required
-          hint="Everyone staying, including children."
+          hint={t('everyoneStayingIncludingChildren')}
           value={values.guests}
           onChange={(event) => set('guests')(event.target.value)}
           error={errors.guests}
         />
         <TextField
-          label="Rooms"
+          label={t('rooms')}
           type="number"
           inputMode="numeric"
           min={1}
           max={10}
           step={1}
           required
-          hint="Between 1 and 10."
+          hint={t('between1And10')}
           value={values.rooms}
           onChange={(event) => set('rooms')(event.target.value)}
           error={errors.rooms}
@@ -182,9 +184,9 @@ export function HotelSearchForm({ initial, onSearch }: HotelSearchFormProps) {
 
       <div className={styles.searchActions}>
         <button type="submit" className="btn btn-primary">
-          Search hotels
+          {t('searchHotels')}
         </button>
-        <p className={styles.searchNote}>Prices are the cheapest total for the whole stay.</p>
+        <p className={styles.searchNote}>{t('pricesAreTheCheapestTotalFor')}</p>
       </div>
     </form>
   );

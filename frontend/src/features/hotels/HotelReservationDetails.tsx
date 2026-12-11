@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useApi } from '@/api/useApi';
 import {
@@ -14,7 +17,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { StatusBadge } from '@/components/StatusBadge';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import { reviewOfBooking } from '@/api/hotelReviews';
@@ -34,6 +36,9 @@ export function HotelReservationDetails({
   id: string;
   initialBooking?: HotelBookingDetails;
 }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelReservationDetails');
   const key = hotelBookingDetailsKey(id);
   const detail = useApi<HotelBookingDetails>(
     key,
@@ -93,9 +98,9 @@ export function HotelReservationDetails({
   if (!booking && detail.isLoading) {
     return (
       <div className={`page ${styles.page}`} aria-busy="true">
-        <PageHeader title="Hotel reservation" description="Loading your reservation details." />
+        <PageHeader title={t('hotelReservation')} description={t('loadingYourReservationDetails')} />
         <p role="status">
-          <Spinner size="sm" label="Loading reservation details" /> Loading reservation…
+          <Spinner size="sm" label={t('loadingReservationDetails')} /> {t('loadingReservation')}
         </p>
         <section className={`card ${styles.reservationCard}`}>
           <Skeleton lines={6} />
@@ -107,16 +112,16 @@ export function HotelReservationDetails({
   if (!booking) {
     return (
       <div className={`page ${styles.page}`}>
-        <PageHeader title="Hotel reservation" description="Your reservation details could not be loaded." />
+        <PageHeader title={t('hotelReservation')} description={t('yourReservationDetailsCouldNotBe')} />
         <Alert
           variant="error"
-          title="We couldn’t load this reservation"
+          title={t('weCouldntLoadThisReservation')}
           hint={friendly?.hint}
           onRetry={() => void detail.mutate()}
         >
-          {friendly?.message ?? 'The reservation details are unavailable right now.'}
+          {friendly?.message ?? t('theReservationDetailsAreUnavailableRight')}
         </Alert>
-        <Link href="/bookings/hotels">Back to hotel reservations</Link>
+        <Link href="/bookings/hotels">{t('backToHotelReservations')}</Link>
       </div>
     );
   }
@@ -127,14 +132,14 @@ export function HotelReservationDetails({
     <div className={`page ${styles.page}`}>
       <PageHeader
         title={booking.hotel.name}
-        description={`Reservation details · ${booking.bookingReference ?? `ID ${booking.id}`}`}
-        action={<Link className="btn" href="/bookings/hotels">All hotel reservations</Link>}
+        description={t('reservationDetailsBookingreference', { bookingReference: booking.bookingReference ?? t('idId', { id: booking.id }) })}
+        action={<Link className="btn" href="/bookings/hotels">{t('allHotelReservations')}</Link>}
       />
 
       {friendly && polled.phase !== 'unavailable' ? (
         <Alert
           variant="error"
-          title="Reservation status may be out of date"
+          title={t('reservationStatusMayBeOutOf')}
           hint={friendly.hint}
           onRetry={polled.refresh}
         >
@@ -145,46 +150,45 @@ export function HotelReservationDetails({
       {canPay ? (
         <Alert
           variant={polled.phase === 'timeout' ? 'warning' : 'info'}
-          title={polled.phase === 'timeout' ? 'Still waiting for confirmation' : 'Payment is pending'}
-          hint={polled.phase === 'timeout' ? 'Refresh to check the latest reservation status.' : undefined}
+          title={polled.phase === 'timeout' ? t('stillWaitingForConfirmation') : t('paymentIsPending')}
+          hint={polled.phase === 'timeout' ? t('refreshToCheckTheLatestReservation') : undefined}
           onRetry={polled.phase === 'timeout' ? polled.refresh : undefined}
-          retryLabel="Refresh status"
+          retryLabel={t('refreshStatus')}
         >
           <p>
-            <StatusBadge status={currentStatus} /> Complete payment before the room hold expires.
+            <StatusBadge status={currentStatus} /> {t('completePaymentBeforeTheRoomHold')}
           </p>
           {holdExpiresAt ? (
             <p>
               <Countdown expiresAt={holdExpiresAt} onExpire={polled.refresh} />
             </p>
           ) : (
-            <p>The payment hold expiry is unavailable. Refresh the reservation before continuing.</p>
+            <p>{t('thePaymentHoldExpiryIsUnavailable')}</p>
           )}
-          {holdExpiresAt ? <Link className="btn btn-primary" href={checkoutHref}>Pay</Link> : null}
+          {holdExpiresAt ? <Link className="btn btn-primary" href={checkoutHref}>{t('pay')}</Link> : null}
         </Alert>
       ) : null}
 
       {currentStatus === 'CONFIRMED' || currentStatus === 'COMPLETED' ? (
-        <Alert variant="success" title="Your hotel reservation is confirmed">
+        <Alert variant="success" title={t('yourHotelReservationIsConfirmed')}>
           <p>
-            <StatusBadge status={currentStatus} /> Booking reference:{' '}
+            <StatusBadge status={currentStatus} /> {t('bookingReference')}{' '}
             <strong>{bookingReference ?? '—'}</strong>
           </p>
-          <p>Your confirmation is also available in your in-app notifications.</p>
+          <p>{t('yourConfirmationIsAlsoAvailableIn')}</p>
         </Alert>
       ) : null}
 
       {currentStatus === 'EXPIRED' ? (
-        <Alert variant="warning" title="Not paid, no longer held">
+        <Alert variant="warning" title={t('notPaidNoLongerHeld')}>
           <p>
-            <StatusBadge status={currentStatus} /> This reservation was not paid: the time to pay ran out, or you cancelled it at
-            checkout. The rooms were released and nothing was charged.
+            <StatusBadge status={currentStatus} /> {t('thisReservationWasNotPaidThe')}
           </p>
         </Alert>
       ) : null}
 
       {currentStatus === 'CANCELLED' ? (
-        <Alert variant="warning" title="This reservation was cancelled">
+        <Alert variant="warning" title={t('thisReservationWasCancelled')}>
           <p><StatusBadge status={currentStatus} /></p>
         </Alert>
       ) : null}
@@ -198,45 +202,44 @@ export function HotelReservationDetails({
       />
 
       {polled.phase === 'unavailable' ? (
-        <Alert variant="warning" title="Reservation status is unavailable">
-          The reservation is no longer open for payment. Its saved details are shown below.
+        <Alert variant="warning" title={t('reservationStatusIsUnavailable')}>
+          {t('theReservationIsNoLongerOpen')}
         </Alert>
       ) : null}
 
       <div className={styles.details}>
         <section className={`card ${styles.detailsSection}`} aria-labelledby="stay-heading">
-          <h2 id="stay-heading">Stay</h2>
+          <h2 id="stay-heading">{t('stay')}</h2>
           <dl className={styles.summary}>
             <div>
-              <dt>Check-in</dt>
+              <dt>{t('checkIn')}</dt>
               <dd><time dateTime={booking.checkIn}>{formatInZone(booking.checkIn, 'UTC', { dateOnly: true })}</time></dd>
             </div>
             <div>
-              <dt>Check-out</dt>
+              <dt>{t('checkOut')}</dt>
               <dd><time dateTime={booking.checkOut}>{formatInZone(booking.checkOut, 'UTC', { dateOnly: true })}</time></dd>
             </div>
             <div>
-              <dt>Length</dt>
-              <dd>{booking.nights} {plural(booking.nights, 'night')}</dd>
+              <dt>{t('length')}</dt>
+              <dd>{p(`${booking.nights} ${plural(booking.nights, 'night')}`)}</dd>
             </div>
             <div>
-              <dt>Status</dt>
+              <dt>{t('status')}</dt>
               <dd><StatusBadge status={currentStatus} /></dd>
             </div>
           </dl>
           <div>
             <h3>{booking.hotel.name}</h3>
             {booking.hotel.address ? <p>{booking.hotel.address}</p> : null}
-            {booking.hotel.checkInTime ? <p>Hotel check-in time: {booking.hotel.checkInTime}</p> : null}
-            {booking.hotel.checkOutTime ? <p>Hotel check-out time: {booking.hotel.checkOutTime}</p> : null}
+            {booking.hotel.checkInTime ? <p>{t('hotelCheckInTimeCheckintime', { checkInTime: booking.hotel.checkInTime })}</p> : null}
+            {booking.hotel.checkOutTime ? <p>{t('hotelCheckOutTimeCheckouttime', { checkOutTime: booking.hotel.checkOutTime })}</p> : null}
           </div>
         </section>
 
         <section className={`card ${styles.detailsSection}`} aria-labelledby="rooms-heading">
-          <h2 id="rooms-heading">Rooms and guests</h2>
+          <h2 id="rooms-heading">{t('roomsAndGuests')}</h2>
           <p>
-            {booking.guests.adults} {plural(booking.guests.adults, 'adult')} · {booking.guests.children}{' '}
-            {plural(booking.guests.children, 'child', 'children')} total
+            {t('adultsAdultsChildrenChildrenTotal', { adults: booking.guests.adults, children: booking.guests.children })}
           </p>
           <ul className={styles.roomList}>
             {booking.rooms.map((room) => (
@@ -244,11 +247,10 @@ export function HotelReservationDetails({
                 <p className={styles.roomName}>{roomTitle(room)}</p>
                 <p className={styles.roomPrice}>{formatMoney(room.totalCents, booking.currency)}</p>
                 <p className={styles.roomInfo}>
-                  {room.adults} {plural(room.adults, 'adult')} · {room.children}{' '}
-                  {plural(room.children, 'child', 'children')} · Capacity {room.maxOccupancy}
+                  {t('adultsAdultsChildrenChildrenCapacityMaxoccupancy', { adults: room.adults, children: room.children, maxOccupancy: room.maxOccupancy })}
                 </p>
                 <p className={styles.roomInfo}>
-                  {formatMoney(room.pricePerNightCents, booking.currency)} per night
+                  {t('amountPerNight', { amount: formatMoney(room.pricePerNightCents, booking.currency) })}
                 </p>
               </li>
             ))}
@@ -256,21 +258,21 @@ export function HotelReservationDetails({
         </section>
 
         <section className={`card ${styles.detailsSection}`} aria-labelledby="total-heading">
-          <h2 id="total-heading">Payment</h2>
+          <h2 id="total-heading">{t('payment')}</h2>
           <dl className={styles.summary}>
             <div>
-              <dt>Total</dt>
+              <dt>{t('total')}</dt>
               <dd><strong>{formatMoney(booking.totalCents, booking.currency)}</strong></dd>
             </div>
             <div>
-              <dt>Created</dt>
+              <dt>{t('created')}</dt>
               <dd><time dateTime={booking.createdAt}>{formatInZone(booking.createdAt, 'UTC', { showZone: true })}</time></dd>
             </div>
           </dl>
           {booking.refund ? (
             <div className={styles.refund}>
               <StatusBadge status={booking.refund.status} />
-              <span>Refund amount: {formatMoney(booking.refund.amountCents, booking.currency)}</span>
+              <span>{t('refundAmountAmount', { amount: formatMoney(booking.refund.amountCents, booking.currency) })}</span>
             </div>
           ) : null}
         </section>
@@ -280,7 +282,7 @@ export function HotelReservationDetails({
         ) : null}
 
         <div className={styles.detailLinks}>
-          <Link href="/bookings/hotels">Back to hotel reservations</Link>
+          <Link href="/bookings/hotels">{t('backToHotelReservations')}</Link>
         </div>
       </div>
     </div>

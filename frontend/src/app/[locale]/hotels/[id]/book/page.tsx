@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { hotelDetailsKey, type HotelDetails } from '@/api/hotels';
@@ -6,12 +7,10 @@ import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 import { HotelBookingClient } from '@/features/hotels/HotelBookingClient';
 import { stayDateError } from '@/features/hotels/hotelDetails';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = {
-  title: `Choose hotel rooms | ${SITE_NAME}`,
-  description: 'Pick the rooms for your dates, hold them and pay to confirm the stay.',
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'chooseHotelRooms', 'pickTheRoomsForYourDates');
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
