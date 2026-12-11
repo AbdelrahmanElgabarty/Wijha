@@ -76,7 +76,7 @@ export class FlightBookingsController {
       '`{ items, page, limit, total, totalPages }`: `page` defaults to 1 and `limit` to 10 (maximum 50). ' +
       'Each item carries the booking reference (absent on historical bookings confirmed before FLT-23), its `group`, status, cabin, ' +
       'the outbound flight and every one-way or round-trip segment with flight details, passengers and the booking total. ' +
-      "Grouping: a CANCELLED booking is always CANCELLED; every other status is UPCOMING when the outbound segment's UTC " +
+      "Grouping: a CANCELLED or EXPIRED booking, and an unpaid booking whose hold has lapsed, is always CANCELLED; every other status is UPCOMING when the outbound segment's UTC " +
       'departureAt is after now, otherwise PAST. A round trip is grouped by its outbound segment and still returns both segments. ' +
       "Use the optional `group` query parameter to request one group. Another traveler's bookings are never returned, and " +
       'passport/identity-document numbers, payment references, Stripe ids and payment credentials are never included.',

@@ -26,7 +26,7 @@ export class FlightBookingListRowDto {
     enum: FlightBookingGroup,
     example: FlightBookingGroup.UPCOMING,
     description:
-      'CANCELLED when the booking status is CANCELLED; otherwise UPCOMING/PAST from the outbound segment departure',
+      'CANCELLED when the booking status is CANCELLED or EXPIRED, or it waits for payment and the hold has lapsed; otherwise UPCOMING/PAST from the outbound segment departure',
   })
   group: FlightBookingGroup;
 

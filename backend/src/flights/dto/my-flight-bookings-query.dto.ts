@@ -5,7 +5,8 @@ import { PaginationDto } from '../../common';
 /**
  * FLT-25: the three groups of "my flight bookings". This is a flights-module concept, not a shared
  * enum: `common/` is frozen and every other module keeps its own list vocabulary.
- * - `CANCELLED`: the booking status is CANCELLED, whatever the departure date.
+ * - `CANCELLED`: the booking status is CANCELLED or EXPIRED, or it waits for payment and its hold has lapsed,
+ *   whatever the departure date.
  * - `UPCOMING`: any other status whose outbound segment departs after the current UTC time.
  * - `PAST`: any other status whose outbound segment departed at or before the current UTC time.
  */
