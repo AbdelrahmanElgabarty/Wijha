@@ -159,7 +159,11 @@ describe('PATCH /api/auth/change-password (e2e)', () => {
   it('missing fields and unknown fields are 400 (whitelist)', async () => {
     const { cookie } = await loginFresh();
     const missing = await change(cookie, {}).expect(400);
-    expect(fieldsOf(missing)).toEqual(expect.arrayContaining(['currentPassword', 'newPassword']));
+    // Final test A12: currentPassword is optional in the DTO (the forced change after an admin reset skips it), so an
+    // empty body fails on newPassword first; a normal change without it is then refused on currentPassword.
+    expect(fieldsOf(missing)).toEqual(['newPassword']);
+    const noCurrent = await change(cookie, { newPassword: NEW }).expect(400);
+    expect(fieldsOf(noCurrent)).toEqual(['currentPassword']);
     await change(cookie, { currentPassword: OLD, newPassword: NEW, role: 'ADMIN' }).expect(400);
   });
 
