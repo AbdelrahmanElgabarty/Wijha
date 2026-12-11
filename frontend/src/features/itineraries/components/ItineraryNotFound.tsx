@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { ApiError } from '@/lib/api';
@@ -8,13 +9,14 @@ export function isMissing(error: unknown): boolean {
 }
 
 export function ItineraryNotFound() {
+  const t = useTranslations('itineraryNotFound');
   return (
     <>
-      <PageHeader title="Itinerary not found" />
+      <PageHeader title={t('itineraryNotFound')} />
       <EmptyState
-        title="We couldn’t find that itinerary."
-        description="It may have been deleted, or it belongs to someone else."
-        action={{ label: 'Back to my itineraries', href: '/itineraries' }}
+        title={t('weCouldntFindThatItinerary')}
+        description={t('itMayHaveBeenDeletedOr')}
+        action={{ label: t('backToMyItineraries'), href: '/itineraries' }}
       />
     </>
   );

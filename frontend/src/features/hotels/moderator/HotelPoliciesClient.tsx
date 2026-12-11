@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { hotelProfileKey, type HotelPolicies, type HotelProfile } from '@/api/hotels';
 import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
@@ -8,7 +10,6 @@ import { Card } from '@/components/Card';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { useAuth } from '@/components/AuthProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { HotelCancellationTiersForm } from './HotelCancellationTiersForm';
 import { HotelCheckTimesForm } from './HotelCheckTimesForm';
 import styles from './hotelModerator.module.css';
@@ -24,6 +25,8 @@ export function HotelPoliciesClient({
   initialHotelId: string | null;
   initialProfile?: HotelProfile;
 }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelPoliciesClient');
   const { user, loading } = useAuth();
   const hotelId =
     user?.role === 'HOTEL_MODERATOR' ? user.hotelId : loading ? initialHotelId ?? undefined : undefined;
@@ -41,13 +44,13 @@ export function HotelPoliciesClient({
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Policies' }]} />
-      <PageHeader title="Hotel policies" description="Set the standard check-in and check-out times and the cancellation refund tiers." />
+      <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('policies') }]} />
+      <PageHeader title={t('hotelPolicies')} description={t('setTheStandardCheckInAnd')} />
       {!hotelId ? (
-        <Alert variant="error">Your moderator account is not linked to a hotel. Ask an admin to assign one.</Alert>
+        <Alert variant="error">{t('yourModeratorAccountIsNotLinked')}</Alert>
       ) : isLoading && !hotel ? (
         <div role="status" aria-busy="true">
-          Loading your hotel policies…
+          {t('loadingYourHotelPolicies')}
           <Skeleton lines={3} />
         </div>
       ) : friendly ? (
@@ -57,7 +60,7 @@ export function HotelPoliciesClient({
       ) : hotel ? (
         <div className={styles.profileContent}>
           <Card>
-            <h2>Check-in and check-out</h2>
+            <h2>{t('checkInAndCheckOut')}</h2>
             <HotelCheckTimesForm
               key={`${hotel.id}-${hotel.policies.checkInTime}-${hotel.policies.checkOutTime}`}
               hotelId={hotel.id}
@@ -66,7 +69,7 @@ export function HotelPoliciesClient({
             />
           </Card>
           <Card>
-            <h2>Cancellation tiers</h2>
+            <h2>{t('cancellationTiers')}</h2>
             <HotelCancellationTiersForm
               key={`${hotel.id}-${JSON.stringify(hotel.policies.cancellationTiers)}`}
               hotelId={hotel.id}
@@ -76,8 +79,8 @@ export function HotelPoliciesClient({
           </Card>
         </div>
       ) : (
-        <Alert variant="error" hint="Try again, or ask an admin to check the hotel assignment.">
-          Your hotel policies could not be loaded.
+        <Alert variant="error" hint={t('tryAgainOrAskAnAdmin')}>
+          {t('yourHotelPoliciesCouldNotBe')}
         </Alert>
       )}
     </>

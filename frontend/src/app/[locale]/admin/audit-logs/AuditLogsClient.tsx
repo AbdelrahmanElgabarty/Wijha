@@ -83,6 +83,7 @@ export function AuditLogsClient() {
 }
 
 function AuditLogList() {
+  const tx = useTranslations('auditLogsClient');
   const t = useTranslations('auditLogs');
   const list = usePaginated<AuditLogEntry>(adminAuditLogsPath);
   // Known actions and target types are in en.json; one the backend adds later still reads as words.
@@ -101,7 +102,7 @@ function AuditLogList() {
   ];
 
   return <div className={styles.page}>
-    <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: t('title') }]} />
+    <Breadcrumbs items={[{ label: tx('admin'), href: '/admin' }, { label: t('title') }]} />
     <PageHeader title={t('title')} description={t('description')} />
     <Card>
       <DataTable caption={t('caption')} columns={columns} rows={list.items} rowKey={(entry) => entry.id}

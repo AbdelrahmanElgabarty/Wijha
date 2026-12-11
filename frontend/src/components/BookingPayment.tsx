@@ -6,8 +6,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Schema } from '@/api/types';
 import { useApi } from '@/api/useApi';
 import type { BookingType } from '@/api/usePollBooking';
+import { usePhrase } from '@/i18n/phrases';
 import { ApiError, api } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { apiBookingType, describeCardFailure, type PaymentRecord } from '@/lib/checkout';
 import { getStripe } from '@/lib/stripe';
 import { Alert } from './Alert';
@@ -68,6 +69,8 @@ export interface BookingPaymentProps {
  */
 export function BookingPayment(props: BookingPaymentProps) {
   const { type, bookingId, holdExpiresAt, onRefresh, onExpire, onReleased } = props;
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
   const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -88,13 +91,16 @@ export function BookingPayment(props: BookingPaymentProps) {
 
   async function releaseHold() {
     setProblem(null);
-    const what = type === 'flight' ? 'seats' : 'room';
     try {
       const done = await confirm({
-        title: 'Cancel this booking?',
-        message: `Your ${what} will be released now and nothing will be charged. This cannot be undone.`,
-        confirmLabel: 'Cancel booking',
-        cancelLabel: 'Keep booking',
+        title: p('Cancel this booking?'),
+        message: p(
+          type === 'flight'
+            ? 'Your seats will be released now and nothing will be charged. This cannot be undone.'
+            : 'Your room will be released now and nothing will be charged. This cannot be undone.',
+        ),
+        confirmLabel: p('Cancel booking'),
+        cancelLabel: p('Keep booking'),
         destructive: true,
         onConfirm: async () => {
           await api(`/api/bookings/${apiBookingType(type)}/${encodeURIComponent(bookingId)}/release-hold`, { method: 'POST' });
@@ -117,11 +123,11 @@ export function BookingPayment(props: BookingPaymentProps) {
   if (processing) {
     return (
       <div className="booking-payment" aria-live="polite">
-        <Spinner label="Processing payment" />
+        <Spinner label={p('Processing payment')} />
         <p>
-          <strong>Processing your payment…</strong>
+          <strong>{p('Processing your payment…')}</strong>
         </p>
-        <p className="field-hint">This page updates by itself once your payment is confirmed. You will not be charged twice.</p>
+        <p className="field-hint">{p('This page updates by itself once your payment is confirmed. You will not be charged twice.')}</p>
       </div>
     );
   }
@@ -140,14 +146,14 @@ export function BookingPayment(props: BookingPaymentProps) {
         />
         {!open && !holdOver ? (
           <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>
-            Pay now
+            {p('Pay now')}
           </button>
         ) : null}
       </div>
 
       {holdOver ? (
-        <Alert variant="warning" title="Time to pay ran out" hint="This booking can no longer be paid. Nothing was charged.">
-          Checking the booking now.
+        <Alert variant="warning" title={p('Time to pay ran out')} hint={p('This booking can no longer be paid. Nothing was charged.')}>
+          {p('Checking the booking now.')}
         </Alert>
       ) : null}
 
@@ -175,8 +181,8 @@ export function BookingPayment(props: BookingPaymentProps) {
             />
           </Elements>
         ) : (
-          <Alert variant="error" hint="Please try again later. Nothing was charged.">
-            Card payments are unavailable right now.
+          <Alert variant="error" hint={p('Please try again later. Nothing was charged.')}>
+            {p('Card payments are unavailable right now.')}
           </Alert>
         )
       ) : null}
@@ -184,7 +190,7 @@ export function BookingPayment(props: BookingPaymentProps) {
       {!open && !holdOver ? (
         <p>
           <button type="button" className="btn btn-sm btn-quiet-danger" onClick={() => void releaseHold()}>
-            Cancel booking
+            {p('Cancel booking')}
           </button>
         </p>
       ) : null}
@@ -201,6 +207,8 @@ function PaymentForm({
   onProcessing,
   onHoldOver,
 }: BookingPaymentProps & { onClose: () => void; onProcessing: () => void; onHoldOver: () => void }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
   const stripe = useStripe();
   const elements = useElements();
   const policies = useApi<Schema<'BookingPoliciesResponseDto'>>(`/api/bookings/${apiBookingType(type)}/${encodeURIComponent(bookingId)}/policies`);
@@ -242,7 +250,8 @@ function PaymentForm({
             return;
           }
         }
-        setProblem(describeCardFailure(result.error));
+        const failure = describeCardFailure(result.error);
+        setProblem({ message: p(failure.message), hint: p(failure.hint) });
         return;
       }
       onProcessing();
@@ -266,7 +275,7 @@ function PaymentForm({
   }
 
   return (
-    <form className="booking-payment-form card" onSubmit={onSubmit} noValidate aria-label="Pay for this booking">
+    <form className="booking-payment-form card" onSubmit={onSubmit} noValidate aria-label={p('Pay for this booking')}>
       {policies.isLoading ? <Skeleton lines={3} /> : null}
       {policies.error ? (
         <Alert variant="error" hint={toFriendlyError(policies.error).hint} onRetry={() => void policies.mutate()}>
@@ -277,20 +286,19 @@ function PaymentForm({
 
       <div className="field">
         <label className="field-label">
-          <input type="checkbox" checked={accepted} disabled={busy || !policies.data} onChange={(event) => setAccepted(event.target.checked)} /> I have read and accept
-          these policies
+          <input type="checkbox" checked={accepted} disabled={busy || !policies.data} onChange={(event) => setAccepted(event.target.checked)} /> {p('I have read and accept these policies')}
         </label>
       </div>
 
       <div className="field">
         <span className="field-label" id="card-details-label">
-          Card details
+          {p('Card details')}
         </span>
         <div className="field-input" role="group" aria-labelledby="card-details-label">
           <CardElement options={cardOptions} onChange={(event) => setCardComplete(event.complete)} />
         </div>
-        {testMode ? <p className="field-hint">Test mode: use card 4242 4242 4242 4242, any future date and any 3-digit code.</p> : null}
-        <p className="field-hint">Your card details go straight to Stripe. They never reach this site or our servers.</p>
+        {testMode ? <p className="field-hint">{p('Test mode: use card 4242 4242 4242 4242, any future date and any 3-digit code.')}</p> : null}
+        <p className="field-hint">{p('Your card details go straight to Stripe. They never reach this site or our servers.')}</p>
       </div>
 
       {problem ? (
@@ -301,10 +309,10 @@ function PaymentForm({
 
       <div className="form-actions booking-payment-actions">
         <button type="button" className="btn" onClick={onClose} disabled={busy}>
-          Close
+          {p('Close')}
         </button>
         <button type="submit" className="btn btn-primary" disabled={!accepted || !cardComplete || !stripe || !policies.data || busy} aria-busy={busy || undefined}>
-          {busy ? <Spinner size="sm" label="Paying" /> : null} {`Pay ${amountLabel}`}
+          {busy ? <Spinner size="sm" label={p('Paying')} /> : null} {`${p('Pay')} ${amountLabel}`}
         </button>
       </div>
     </form>

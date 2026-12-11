@@ -7081,3 +7081,50 @@ Related Requirement: PAY-01, PAY-02, GEN-11 (10-minute hold), FLT-23, HTL-17
 Prompt: From Gabarty, approved by Ahmed (top priority before the evaluation): fix the payment flow for flight and hotel bookings. Checkout asked for a card and had Pay; the booking page then showed a countdown and a second Pay now that asked for the card again and answered "already being processed" while the countdown kept running. Required: Checkout is a summary with Back and Checkout (which starts the hold and opens the booking page); the booking page shows the countdown with Pay now, and the card form appears only after Pay now (the only card form in the app); success shows Confirmed and hides the countdown without a reload; no payment after the countdown, enforced by the backend; Processing while the payment is processing; a declined card, a closed form or a reload can pay again before the countdown ends.
 How the output was used: Cause: the card was asked for twice, and a second POST /payments for an intent Stripe had already taken (webhook not landed yet), or one marked FAILED after a decline, ended in a 409 or a new intent. POST /payments now hands back the booking's one unfinished PaymentIntent in every case: waiting for a card (same id and client secret), declined (the FAILED intent is reopened, never replaced), processing or succeeded at Stripe (status PROCESSING, no secret). Stripe not answering is a 503, never a second intent. After the hold time the backend refuses the payment and expires the booking at once (the open intent is cancelled at Stripe, seats or rooms released). Late success keeps the existing rule: a payment that succeeds after the booking expired is refunded in full automatically and the booking stays expired. Frontend: the flight wizard's last step and a new hotel step are the summary-only Checkout; a new BookingPayment component on both booking pages has the countdown, Pay now, the card form, Processing and Cancel booking; the old /checkout addresses redirect to the booking page.
 Verification: Backend unit tests for resume, the declined-card reopen, PROCESSING, amount change, Stripe down and refusal after the hold; a new real-MongoDB e2e (payments-resume) for the same intent on every Pay now, decline then success, refusal and immediate expiry after the hold with the intent cancelled at Stripe, and the late success refunded once. Frontend tests: Checkout has no card field, Pay now reveals the form, Processing state, success hides the countdown, the declined card retries on the same payment, refusal after the hold. Full backend unit and e2e suites, eslint and tsc on both sides, the full frontend suite and next build.
+
+================================================
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Translate every page of the frontend into Arabic with next-intl: fill every empty ar/de value, move every user-visible string of the traveller, account, blog, itinerary, airline moderator, hotel moderator and admin pages into the message files (labels, buttons, placeholders, errors, toasts, confirm dialogs, aria-label, title, alt, metadata, table headers, status names), write natural Modern Standard Arabic following glossary-ar.md, keep the English text word for word, make messages.test.ts fail on an empty ar/de value, and check RTL.
+How the output was used: A codemod moved the inline strings into one namespace per component with i18n_add.py; strings kept in module-level constants (status labels, table headers, zod errors, plural helpers) go through a small phrase lookup (src/i18n/phrases.tsx) that does nothing in English, so the English tests are unchanged. Pages stay static/ISR through setRequestLocale and usePageLocale. Page titles come from generateMetadata. Direction arrows are mirrored in RTL. German is English for the new keys (listed in the commit messages). I read the Arabic and fixed terms against the glossary; new terms were added to the glossary.
+Verification: npx tsc --noEmit, npx eslint . (the 4 old warnings), npx vitest run (all files), npm run build; messages.test.ts checks equal keys, ICU placeholders and no empty ar/de value; guest pages opened in Arabic at 375 px and desktop.
+
+
+================================================
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Do the same for German in frontend/messages/de.json: find every de value that is empty or word for word the same as the English, and write natural short German in the formal Sie form (matching login, register and nav), with the fixed terms Buchung, Reiseplan, Flug, Fluggesellschaft, Zimmer, Erstattung, Favoriten, Bewertung, Beitrag, Anbieter and Prüfprotokoll. Keep placeholders and ICU plurals, change only de.json, and check the pages in German.
+How the output was used: A script listed the 2443 de values that were still English. I translated them in five batches, applied them to de.json by key (indent and line endings unchanged, so only the values changed) and checked placeholders with messages.test.ts. 89 values stay the same on purpose because the German word is the English word (Hotel, Blog, Admin, Name, Status, Text, Check-in, Check-out). The German column was added to glossary-ar.md.
+Verification: npx vitest run (219 files, 1886 tests), npm run build; guest pages opened in German (no English found by a script, nothing wider than 375 px on flights, hotels and register).
+
+
+================================================
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Land the Arabic and German branch on the latest develop (a02d7cd): merge it, keep develop's side of the payment-flow conflicts, and translate the new payment text (Pay now, the card form, the 10-minute hold messages) into Arabic and German.
+How the output was used: Merged local/i18n-ar-all-pages into a branch from develop. In the 7 conflicting files the payment-flow side of every conflict block was kept and Checkout.tsx stays deleted. The English text in BookingPayment, the booking wizard, the room checkout and the booking pages now goes through the phrase system (usePhrase) with 33 new phrases in en, ar and de; card errors use useFriendlyError. Nothing was pushed.
+Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1868 tests), npm run build.
+
+
+================================================
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Run the project locally against the test backend and test the Arabic and German pages as a guest, as traveller U1, airline moderator M1 and hotel moderator M3; fix the leftover English and formatting problems the walk-through finds.
+How the output was used: The pages were opened in the browser in both languages and read for English text. Fixed: booking-list heading, passenger types (adult, child, infant), the Arabic comma shown in German lists (new test in phrases.test.tsx), "1.7 days" in the hotel cancellation text (now a plural message with the locale's decimal sign), "Printable version (light)", "departure" and "Save tiers" on the airline policy page, and the hotel reservation status filter. Phrases added to en, ar and de.
+Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1869 tests). Not tested: real payments, admin pages.
+
+Prompt: Test the booking holds, itineraries and blog in Arabic and German against the local backend, and fix what shows up.
+How the output was used: Walked a flight hold, a hotel hold (both released afterwards), the itinerary and e-ticket PDFs (checked by fetch, not saved) and a blog post (published, then deleted). Fixed: dates on server-rendered pages came out in English on the server and Arabic in the browser (a hydration error), so the layout now records the page language before the page renders; the Back button on both checkout steps; room guest counts, "Total for stay:" and a guest hint on the hotel checkout; "No comments yet" on a blog post. Phrases added to en, ar and de.
+Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1869 tests). Not tested: real payment confirmation, the Stripe card box (cannot be typed into from here), the airline pages after the change, the admin area.
+
+Prompt: Add the contributors to the site footer with their names, each linking to their GitHub profile, ordered by contributions.
+How the output was used: Footer.tsx now lists eight names (most commits first, counted from git log and merged per person) in a Contributors section; names are not translated, the heading is (en, ar, de). Profiles with a username seen in the git history are linked; two have no known username and are plain text.
+Verification: npx tsc --noEmit (0 errors), npx vitest run (219 files, 1869 tests). Not checked in the browser.

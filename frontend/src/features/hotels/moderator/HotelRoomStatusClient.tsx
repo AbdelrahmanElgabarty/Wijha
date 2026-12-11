@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { hotelRoomStatusEndpoint, type HotelRoomStatusDay, type HotelRoomStatusItem } from '@/api/hotels';
 import { usePaginated } from '@/api/usePaginated';
@@ -13,7 +16,6 @@ import { Spinner } from '@/components/Spinner';
 import { StatusBadge } from '@/components/StatusBadge';
 import { TextField } from '@/components/TextField';
 import { useAuth } from '@/components/AuthProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatCalendarDate } from '@/features/itineraries/format';
 import styles from './hotelModerator.module.css';
 
@@ -61,6 +63,8 @@ function validateRange({ from, to }: DateRange): DateErrors {
 }
 
 function StatusDay({ day }: { day: HotelRoomStatusDay }) {
+  const p = usePhrase();
+  const t = useTranslations('hotelRoomStatusClient');
   return (
     <li className={styles.statusDay}>
       <div className={styles.statusDayHeader}>
@@ -71,31 +75,32 @@ function StatusDay({ day }: { day: HotelRoomStatusDay }) {
         <div className={styles.statusDayDetails}>
           <StatusBadge status={day.reservation.status} />
           {day.reservation.reference ? (
-            <p>Reservation reference: <code>{day.reservation.reference}</code></p>
+            <p>{t('reservationReference')} <code>{day.reservation.reference}</code></p>
           ) : (
-            <p>Payment hold; the reservation reference is assigned after payment.</p>
+            <p>{t('paymentHoldTheReservationReferenceIs')}</p>
           )}
           <p>
-            Stay: {formatCalendarDate(day.reservation.checkIn)} – {formatCalendarDate(day.reservation.checkOut)}
+            {t('stayDateDate2', { date: formatCalendarDate(day.reservation.checkIn), date2: formatCalendarDate(day.reservation.checkOut) })}
           </p>
         </div>
       ) : null}
       {day.status === 'BLOCKED' && day.blockedReason ? (
-        <p className={styles.statusDayDetails}>{BLOCKED_REASON_LABELS[day.blockedReason]}</p>
+        <p className={styles.statusDayDetails}>{p(BLOCKED_REASON_LABELS[day.blockedReason])}</p>
       ) : null}
     </li>
   );
 }
 
 function RoomStatusCard({ room }: { room: HotelRoomStatusItem }) {
+  const t = useTranslations('hotelRoomStatusClient');
   return (
     <article className={styles.statusRoom}>
       <div className={styles.statusRoomHeader}>
-        <h2>Room {room.name}</h2>
+        <h2>{t('roomName', { name: room.name })}</h2>
         <p>{room.type}</p>
         {!room.isActive ? <StatusBadge status="ROOM_DEACTIVATED" /> : null}
       </div>
-      <ul className={styles.statusDayGrid} aria-label={`Room ${room.name} date statuses`}>
+      <ul className={styles.statusDayGrid} aria-label={t('roomNameDateStatuses', { name: room.name })}>
         {room.days.map((day) => <StatusDay key={day.date} day={day} />)}
       </ul>
     </article>
@@ -103,6 +108,8 @@ function RoomStatusCard({ room }: { room: HotelRoomStatusItem }) {
 }
 
 export function HotelRoomStatusClient() {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelRoomStatusClient');
   const { user, loading: authLoading } = useAuth();
   const hotelId = user?.role === 'HOTEL_MODERATOR' ? user.hotelId ?? null : null;
   const [initialRange] = useState(defaultRange);
@@ -131,19 +138,19 @@ export function HotelRoomStatusClient() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Availability' }]} />
-      <PageHeader title="Room availability" description="See each room’s status for every night in a date range." />
+      <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('availability') }]} />
+      <PageHeader title={t('roomAvailability')} description={t('seeEachRoomsStatusForEvery')} />
       {authLoading && !hotelId ? (
         <div role="status" aria-busy="true">
-          <Spinner size="sm" label="Loading hotel moderator account" /> Loading your hotel…
+          <Spinner size="sm" label={t('loadingHotelModeratorAccount')} /> {t('loadingYourHotel')}
         </div>
       ) : !hotelId ? (
-        <Alert variant="error">Your moderator account is not linked to a hotel. Ask an admin to assign one.</Alert>
+        <Alert variant="error">{t('yourModeratorAccountIsNotLinked')}</Alert>
       ) : (
         <>
           <form className={styles.statusDateForm} onSubmit={applyDateRange} noValidate>
             <TextField
-              label="From"
+              label={t('from')}
               type="date"
               required
               value={draftRange.from}
@@ -151,23 +158,23 @@ export function HotelRoomStatusClient() {
               onChange={(event) => updateDate('from', event.target.value)}
             />
             <TextField
-              label="To"
+              label={t('to')}
               type="date"
               required
-              hint={`Choose an inclusive range of up to ${MAX_RANGE_DAYS} days.`}
+              hint={t('chooseAnInclusiveRangeOfUp', { MAX_RANGE_DAYS })}
               value={draftRange.to}
               error={dateErrors.to ?? friendly?.fieldErrors.to}
               onChange={(event) => updateDate('to', event.target.value)}
             />
             <button type="submit" className={`btn btn-primary ${styles.statusDateSubmit}`}>
-              Show room status
+              {t('showRoomStatus')}
             </button>
           </form>
 
           {friendly ? (
             <Alert
               variant="error"
-              title="Room statuses could not be loaded"
+              title={t('roomStatusesCouldNotBeLoaded')}
               hint={friendly.hint}
               onRetry={friendly.retryable ? () => void list.revalidate() : undefined}
             >
@@ -177,22 +184,22 @@ export function HotelRoomStatusClient() {
 
           {list.isLoading && !list.data ? (
             <div role="status" aria-busy="true" className={styles.statusLoading}>
-              <p><Spinner size="sm" label="Loading room statuses" /> Loading room statuses…</p>
+              <p><Spinner size="sm" label={t('loadingRoomStatuses2')} /> {t('loadingRoomStatuses')}</p>
               <Skeleton lines={4} />
             </div>
           ) : null}
 
           {list.data?.total === 0 ? (
             <EmptyState
-              title="No rooms to show"
-              description="There are no rooms registered for this hotel yet."
+              title={t('noRoomsToShow')}
+              description={t('thereAreNoRoomsRegisteredFor')}
             />
           ) : null}
 
           {list.data && list.data.total > 0 ? (
             <>
               <p className={styles.statusRange}>
-                Showing nights from {formatCalendarDate(appliedRange.from)} through {formatCalendarDate(appliedRange.to)}.
+                {t('showingNightsFromDateThroughDate2', { date: formatCalendarDate(appliedRange.from), date2: formatCalendarDate(appliedRange.to) })}
               </p>
               <div className={styles.statusRoomList}>
                 {list.items.map((room) => <RoomStatusCard key={room.roomId} room={room} />)}

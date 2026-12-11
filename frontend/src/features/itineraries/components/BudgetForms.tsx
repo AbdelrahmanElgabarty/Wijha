@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Alert } from '@/components/Alert';
 import { Card } from '@/components/Card';
@@ -63,6 +64,7 @@ interface EntryFormShellProps {
 }
 
 function EntryFormShell({ title, submitLabel, banner, saving, onSubmit, onCancel, children }: EntryFormShellProps) {
+  const t = useTranslations('budgetForms');
   return (
     <div className="entry-form">
       <Card title={title} headingLevel={3}>
@@ -73,7 +75,7 @@ function EntryFormShell({ title, submitLabel, banner, saving, onSubmit, onCancel
               {banner.message}
             </Alert>
           ) : null}
-          <FormActions primaryLabel={submitLabel} submitting={saving} submittingLabel="Saving…" onCancel={onCancel} />
+          <FormActions primaryLabel={submitLabel} submitting={saving} submittingLabel={t('saving')} onCancel={onCancel} />
         </form>
       </Card>
     </div>
@@ -81,15 +83,17 @@ function EntryFormShell({ title, submitLabel, banner, saving, onSubmit, onCancel
 }
 
 function AmountField({ value, onChange, error, autoFocus }: { value: string; onChange: (value: string) => void; error?: string; autoFocus?: boolean }) {
+  const t = useTranslations('budgetForms');
   return (
-    <TextField label="Amount" required inputMode="decimal" autoComplete="off" autoFocus={autoFocus} value={value} onChange={(event) => onChange(event.target.value)} error={error} />
+    <TextField label={t('amount')} required inputMode="decimal" autoComplete="off" autoFocus={autoFocus} value={value} onChange={(event) => onChange(event.target.value)} error={error} />
   );
 }
 
 function DaySelect({ days, value, onChange, error, autoFocus }: { days: DayOption[]; value: string; onChange: (value: string) => void; error?: string; autoFocus?: boolean }) {
+  const t = useTranslations('budgetForms');
   return (
-    <SelectField label="Day" required autoFocus={autoFocus} value={value} onChange={(event) => onChange(event.target.value)} error={error}>
-      <option value="">Choose a day</option>
+    <SelectField label={t('day')} required autoFocus={autoFocus} value={value} onChange={(event) => onChange(event.target.value)} error={error}>
+      <option value="">{t('chooseADay')}</option>
       {days.map((day) => (
         <option key={day.id} value={day.id}>
           {day.label}
@@ -118,6 +122,7 @@ interface BudgetEntryFormProps {
 
 /** ITN-14: add or edit one daily budget entry. The day is chosen only when adding. */
 export function BudgetEntryForm({ entry, days, defaultCurrency, onSave, onCancel }: BudgetEntryFormProps) {
+  const t = useTranslations('budgetForms');
   const [pickedDay, setDayId] = useState(entry?.dayId ?? '');
   const dayId = existingDay(days, pickedDay);
   const [category, setCategory] = useState<string>(entry?.category ?? '');
@@ -129,25 +134,25 @@ export function BudgetEntryForm({ entry, days, defaultCurrency, onSave, onCancel
   function onSubmit(event: FormEvent) {
     const parsed = parseAmount(amount);
     const invalid: Errors = {};
-    if (!dayId) invalid.dayId = 'Choose a day.';
-    if (!category) invalid.category = 'Choose a category.';
+    if (!dayId) invalid.dayId = t('chooseADay2');
+    if (!category) invalid.category = t('chooseACategory');
     if (parsed.error !== undefined) invalid.amountCents = parsed.error;
-    if (!currency) invalid.currency = 'Choose a currency.';
+    if (!currency) invalid.currency = t('chooseACurrency');
     void submit(event, invalid, () => onSave({ dayId, category: category as BudgetCategory, amountCents: parsed.cents as number, currency }));
   }
 
   return (
     <EntryFormShell
-      title={entry ? 'Edit budget entry' : 'Add a budget entry'}
-      submitLabel={entry ? 'Save entry' : 'Add entry'}
+      title={entry ? t('editBudgetEntry') : t('addABudgetEntry')}
+      submitLabel={entry ? t('saveEntry') : t('addEntry')}
       banner={banner}
       saving={saving}
       onSubmit={onSubmit}
       onCancel={onCancel}
     >
       {entry ? null : <DaySelect days={days} value={dayId} onChange={setDayId} error={errors.dayId} autoFocus />}
-      <SelectField label="Category" required autoFocus={Boolean(entry)} value={category} onChange={(event) => setCategory(event.target.value)} error={errors.category}>
-        <option value="">Choose a category</option>
+      <SelectField label={t('category')} required autoFocus={Boolean(entry)} value={category} onChange={(event) => setCategory(event.target.value)} error={errors.category}>
+        <option value="">{t('chooseACategory2')}</option>
         {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
@@ -173,6 +178,7 @@ interface TransportCostFormProps {
 
 /** ITN-16: add or edit one intercity transport cost. */
 export function TransportCostForm({ entry, days, countryCodes = [], defaultCurrency, onSave, onCancel }: TransportCostFormProps) {
+  const tx = useTranslations('budgetForms');
   const [mode, setMode] = useState<string>(entry?.mode ?? '');
   const [pickedDay, setPickedDay] = useState(entry?.dayId ?? '');
   const dayId = existingDay(days, pickedDay);
@@ -199,27 +205,27 @@ export function TransportCostForm({ entry, days, countryCodes = [], defaultCurre
   function onSubmit(event: FormEvent) {
     const parsed = parseAmount(amount);
     const invalid: Errors = {};
-    if (!mode) invalid.mode = 'Choose a mode.';
-    if (!dayId) invalid.dayId = 'Choose a day.';
-    if (!fromCityId) invalid.fromCityId = 'Choose the departure city.';
-    if (!toCityId) invalid.toCityId = 'Choose the arrival city.';
+    if (!mode) invalid.mode = tx('chooseAMode');
+    if (!dayId) invalid.dayId = tx('chooseADay2');
+    if (!fromCityId) invalid.fromCityId = tx('chooseTheDepartureCity');
+    if (!toCityId) invalid.toCityId = tx('chooseTheArrivalCity');
     if (parsed.error !== undefined) invalid.amountCents = parsed.error;
-    if (!currency) invalid.currency = 'Choose a currency.';
+    if (!currency) invalid.currency = tx('chooseACurrency');
     void submit(event, invalid, () => onSave({ mode: mode as TransportMode, dayId, fromCityId, toCityId, amountCents: parsed.cents as number, currency }));
   }
 
-  const title = entry ? 'Edit transport cost' : 'Add a transport cost';
+  const title = entry ? tx('editTransportCost') : tx('addATransportCost');
   return (
     <EntryFormShell
       title={title}
-      submitLabel={entry ? 'Save transport cost' : 'Add transport cost'}
+      submitLabel={entry ? tx('saveTransportCost') : tx('addTransportCost')}
       banner={banner}
       saving={saving}
       onSubmit={onSubmit}
       onCancel={onCancel}
     >
-      <SelectField label="Mode" required autoFocus value={mode} onChange={(event) => setMode(event.target.value)} error={errors.mode}>
-        <option value="">Choose a mode</option>
+      <SelectField label={tx('mode')} required autoFocus value={mode} onChange={(event) => setMode(event.target.value)} error={errors.mode}>
+        <option value="">{tx('chooseAMode2')}</option>
         {Object.entries(MODE_LABELS).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
@@ -227,9 +233,9 @@ export function TransportCostForm({ entry, days, countryCodes = [], defaultCurre
         ))}
       </SelectField>
       <DaySelect days={days} value={dayId} onChange={setDayId} error={errors.dayId} />
-      <CityPicker label="From city" required trip={trip} value={fromCityId}
+      <CityPicker label={tx('fromCity')} required trip={trip} value={fromCityId}
         onChange={(id) => { setTouched((t) => ({ ...t, from: true })); setFrom(id); }} error={errors.fromCityId} />
-      <CityPicker label="To city" required trip={trip} value={toCityId}
+      <CityPicker label={tx('toCity')} required trip={trip} value={toCityId}
         onChange={(id) => { setTouched((t) => ({ ...t, to: true })); setTo(id); }} error={errors.toCityId} />
       <AmountField value={amount} onChange={setAmount} error={errors.amountCents} />
       <CurrencyPicker required value={currency} onChange={setCurrency} error={errors.currency} />

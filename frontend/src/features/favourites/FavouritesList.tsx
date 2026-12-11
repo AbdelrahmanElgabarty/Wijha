@@ -1,5 +1,7 @@
 'use client';
 
+import { Phrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePaginated } from '@/api/usePaginated';
 import { DataTable, type TableColumn } from '@/components/DataTable';
@@ -31,11 +33,11 @@ const columns: TableColumn<Favourite>[] = [
     header: 'Name',
     cell: (favourite) =>
       favourite.available ? (
-        <Link href={`${KINDS[favourite.type].path}/${favourite.itemId}`}>{nameOf(favourite)}</Link>
+        <Link href={`${KINDS[favourite.type].path}/${favourite.itemId}`}><Phrase>{nameOf(favourite)}</Phrase></Link>
       ) : (
         <div className="favourite-unavailable">
-          <p>{nameOf(favourite)}</p>
-          <p className="field-hint">No longer available. You can remove it from your list.</p>
+          <p><Phrase>{nameOf(favourite)}</Phrase></p>
+          <p className="field-hint"><Phrase>No longer available. You can remove it from your list.</Phrase></p>
         </div>
       ),
   },
@@ -54,6 +56,7 @@ const columns: TableColumn<Favourite>[] = [
 
 /** BON-02: my saved hotels and public itineraries, newest first (the server's order), ten per page. */
 export function FavouritesList() {
+  const t = useTranslations('favouritesList');
   const list = usePaginated<Favourite>(FAVOURITES_PATH);
 
   if (!list.error && list.data?.total === 0) {
@@ -61,8 +64,8 @@ export function FavouritesList() {
       <EmptyState
         {...emptyMessages.favourites}
         // The shared wording mentions flights; only hotels and public itineraries can be saved.
-        description="Hotels and public itineraries you save show up here."
-        action={{ label: 'Explore public itineraries', href: '/explore' }}
+        description={t('hotelsAndPublicItinerariesYouSave')}
+        action={{ label: t('explorePublicItineraries'), href: '/explore' }}
       />
     );
   }
@@ -70,7 +73,7 @@ export function FavouritesList() {
   return (
     <>
       <DataTable
-        caption="Favourites"
+        caption={t('favourites')}
         columns={columns}
         rows={list.items}
         rowKey={(favourite) => favourite.id}

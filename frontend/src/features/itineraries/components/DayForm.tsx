@@ -1,10 +1,12 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Alert } from '@/components/Alert';
 import { CityPicker } from '@/components/pickers';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import type { DayBody } from '../api';
 
 export const NOTES_MAX_LENGTH = 2000;
@@ -29,6 +31,8 @@ const EMPTY = { cityId: '', notes: '' };
 
 /** ITN-05: a day's city (from the shared city list) and notes. Used to add a day and to edit one. */
 export function DayForm({ label, initial = EMPTY, submitLabel, onSave, onCancel, onDraftChange, focusNotes, countryCodes }: DayFormProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('dayForm');
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const notesId = useId();
   const notesErrorId = useId();
@@ -57,7 +61,7 @@ export function DayForm({ label, initial = EMPTY, submitLabel, onSave, onCancel,
     if (saving) return;
     setBanner(null);
     if (!cityId) {
-      setErrors({ cityId: 'Choose a city.' });
+      setErrors({ cityId: t('chooseACity') });
       return;
     }
     setErrors({});
@@ -90,10 +94,10 @@ export function DayForm({ label, initial = EMPTY, submitLabel, onSave, onCancel,
           {banner.message}
         </Alert>
       ) : null}
-      <CityPicker label="City" required countryCodes={countryCodes} value={cityId} onChange={changeCity} error={errors.cityId} />
+      <CityPicker label={t('city')} required countryCodes={countryCodes} value={cityId} onChange={changeCity} error={errors.cityId} />
       <div className="field">
         <label className="field-label" htmlFor={notesId}>
-          Notes
+          {t('notes')}
         </label>
         <textarea
           ref={notesRef}
@@ -114,11 +118,11 @@ export function DayForm({ label, initial = EMPTY, submitLabel, onSave, onCancel,
       </div>
       <div className="row-actions">
         <button type="submit" className={onCancel ? 'btn' : 'btn btn-primary'} disabled={saving} aria-busy={saving || undefined}>
-          {saving ? 'Saving…' : submitLabel}
+          {saving ? t('saving') : submitLabel}
         </button>
         {onCancel ? (
           <button type="button" className="btn" disabled={saving} onClick={onCancel}>
-            Cancel
+            {t('cancel')}
           </button>
         ) : null}
       </div>

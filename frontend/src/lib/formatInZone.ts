@@ -1,3 +1,5 @@
+import { activeFormatLocale } from '@/i18n/activeLocale';
+
 const FALLBACK = '—';
 
 export interface FormatInZoneOptions {
@@ -8,7 +10,7 @@ export interface FormatInZoneOptions {
   locale?: string;
 }
 
-function build(timeZone: string, { dateOnly, showZone, locale = 'en-GB' }: FormatInZoneOptions) {
+function build(timeZone: string, { dateOnly, showZone, locale = activeFormatLocale('en-GB') }: FormatInZoneOptions) {
   return new Intl.DateTimeFormat(locale, {
     timeZone,
     day: '2-digit',

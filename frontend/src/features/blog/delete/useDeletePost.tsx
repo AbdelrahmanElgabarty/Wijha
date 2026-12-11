@@ -1,11 +1,13 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import { deletePost } from '@/api/blog';
 import { Alert } from '@/components/Alert';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { refreshPostPages } from './refreshPostPages';
 
 export interface DeletablePost {
@@ -20,6 +22,8 @@ export interface DeletablePost {
  * which tries the same post again without asking a second time.
  */
 export function useDeletePost(onDeleted: (post: DeletablePost) => void | Promise<void>) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('useDeletePost');
   const confirm = useConfirm();
   const toast = useToast();
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -37,23 +41,23 @@ export function useDeletePost(onDeleted: (post: DeletablePost) => void | Promise
     }
     // The post is gone either way; a failed cache refresh only means the old page lingers up to 60 seconds.
     await refreshPostPages(post.id, post.authorId).catch(() => undefined);
-    toast.success('Post deleted.');
+    toast.success(t('postDeleted'));
     setDeleting(null);
     await onDeleted(post);
   }
 
   async function remove(post: DeletablePost) {
     const ok = await confirm({
-      title: 'Delete this post?',
-      message: `"${post.title}" is deleted for good, with its comments, likes and images. This cannot be undone.`,
-      confirmLabel: 'Delete post',
+      title: t('deleteThisPost'),
+      message: t('titleIsDeletedForGoodWith', { title: post.title }),
+      confirmLabel: t('deletePost'),
       destructive: true,
     });
     if (ok) await run(post);
   }
 
   const alert: ReactNode = failed ? (
-    <Alert variant="error" title={`Could not delete "${failed.post.title}"`} hint={failed.error.hint}
+    <Alert variant="error" title={t('couldNotDeleteTitle', { title: failed.post.title })} hint={failed.error.hint}
       onRetry={() => void run(failed.post)}>
       {failed.error.message}
     </Alert>

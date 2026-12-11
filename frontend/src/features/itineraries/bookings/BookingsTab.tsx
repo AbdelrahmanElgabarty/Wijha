@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import type { FlightBookingListItem } from '@/api/flightBookings';
@@ -17,7 +20,7 @@ import { SelectField } from '@/components/SelectField';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import {
   itineraryBookingsPath,
@@ -54,6 +57,8 @@ interface LinkFormProps {
 }
 
 function LinkForm({ id, days, choices, onLinked }: LinkFormProps) {
+  const p = usePhrase();
+  const t = useTranslations('bookingsTab');
   const toast = useToast();
   const [choice, setChoice] = useState('');
   const [dayId, setDayId] = useState('');
@@ -67,8 +72,8 @@ function LinkForm({ id, days, choices, onLinked }: LinkFormProps) {
     setBanner(null);
     const picked = parseChoiceValue(choice);
     const invalid: Record<string, string> = {};
-    if (!picked) invalid.booking = 'Choose a booking.';
-    if (!dayId) invalid.day = 'Choose a day.';
+    if (!picked) invalid.booking = t('chooseABooking');
+    if (!dayId) invalid.day = t('chooseADay');
     setErrors(invalid);
     if (!picked || !dayId) return;
     setSaving(true);
@@ -77,7 +82,7 @@ function LinkForm({ id, days, choices, onLinked }: LinkFormProps) {
       await onLinked();
       setChoice('');
       setDayId('');
-      toast.success('Booking linked.');
+      toast.success(t('bookingLinked'));
     } catch (failure) {
       const split = splitSaveError(failure, ['bookingId', 'dayId']);
       setErrors({ ...(split.fieldErrors.bookingId ? { booking: split.fieldErrors.bookingId } : {}), ...(split.fieldErrors.dayId ? { day: split.fieldErrors.dayId } : {}) });
@@ -96,23 +101,23 @@ function LinkForm({ id, days, choices, onLinked }: LinkFormProps) {
   );
 
   return (
-    <form className={styles.form} aria-label="Link a booking" noValidate onSubmit={(event) => void submit(event)}>
-      <SelectField label="Booking" required value={choice} error={errors.booking} onChange={(event) => {
+    <form className={styles.form} aria-label={t('linkABooking')} noValidate onSubmit={(event) => void submit(event)}>
+      <SelectField label={t('booking')} required value={choice} error={errors.booking} onChange={(event) => {
           setChoice(event.target.value);
           setErrors((now) => without(now, 'booking'));
         }}>
-        <option value="">Choose a booking</option>
+        <option value="">{t('chooseABooking2')}</option>
         {flights.map(option)}
         {hotels.map(option)}
       </SelectField>
-      <SelectField label="Day" required value={dayId} error={errors.day} onChange={(event) => {
+      <SelectField label={t('day')} required value={dayId} error={errors.day} onChange={(event) => {
           setDayId(event.target.value);
           setErrors((now) => without(now, 'day'));
         }}>
-        <option value="">Choose a day</option>
+        <option value="">{t('chooseADay2')}</option>
         {days.map((day) => (
           <option key={day.id} value={day.id}>
-            {dayLabel(day)}
+            {p(dayLabel(day))}
           </option>
         ))}
       </SelectField>
@@ -121,7 +126,7 @@ function LinkForm({ id, days, choices, onLinked }: LinkFormProps) {
           {banner.message}
         </Alert>
       ) : null}
-      <FormActions primaryLabel="Link booking" submitting={saving} submittingLabel="Linking…" />
+      <FormActions primaryLabel={t('linkBooking')} submitting={saving} submittingLabel={t('linking')} />
     </form>
   );
 }
@@ -135,25 +140,27 @@ interface LinkedProps {
 }
 
 function LinkedBookings({ links, days, flights, hotels, onUnlink }: LinkedProps) {
+  const p = usePhrase();
+  const t = useTranslations('bookingsTab');
   if (links.length === 0) {
-    return <EmptyState headingLevel={3} title="No bookings linked yet" description="Link a confirmed flight or hotel to a day and its price joins the budget." />;
+    return <EmptyState headingLevel={3} title={t('noBookingsLinkedYet')} description={t('linkAConfirmedFlightOrHotel')} />;
   }
   return (
-    <ul className={styles.links} aria-label="Linked bookings">
+    <ul className={styles.links} aria-label={t('linkedBookings')}>
       {links.map((link) => {
-        const title = linkTitle(link, flights, hotels);
+        const title = p(linkTitle(link, flights, hotels));
         const day = days.find((candidate) => candidate.id === link.dayId);
         return (
           <li key={link.id} className="card">
             <h3 className="card-title">{title}</h3>
-            <p className={styles.meta}>{day ? dayLabel(day) : 'A day that was removed'}</p>
+            <p className={styles.meta}>{day ? p(dayLabel(day)) : t('aDayThatWasRemoved')}</p>
             <p className={styles.amount}>
-              {formatMoney(link.amountCents, link.currency)} · {SUMMARY_LABELS[link.category]}
+              {formatMoney(link.amountCents, link.currency)} · {p(SUMMARY_LABELS[link.category])}
             </p>
-            {link.counted ? null : <p className="field-hint">Cancelled: not counted in the budget.</p>}
+            {link.counted ? null : <p className="field-hint">{t('cancelledNotCountedInTheBudget')}</p>}
             <div className="row-actions">
-              <button type="button" className="btn btn-sm btn-quiet-danger" aria-label={`Unlink ${title}`} onClick={() => onUnlink(link, title)}>
-                Unlink
+              <button type="button" className="btn btn-sm btn-quiet-danger" aria-label={t('unlinkTitle', { title })} onClick={() => onUnlink(link, title)}>
+                {t('unlink')}
               </button>
             </div>
           </li>
@@ -164,6 +171,8 @@ function LinkedBookings({ links, days, flights, hotels, onUnlink }: LinkedProps)
 }
 
 function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('bookingsTab');
   const confirm = useConfirm();
   const toast = useToast();
   const linksList = useAll<ItineraryBookingLink>(itineraryBookingsPath(id));
@@ -172,7 +181,7 @@ function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   if (trip.days.length === 0) {
-    return <EmptyState title="Add a day first" description="A booking is linked to one of the days of your trip." action={{ label: 'Plan your days', href: `/itineraries/${id}` }} />;
+    return <EmptyState title={t('addADayFirst')} description={t('aBookingIsLinkedToOne')} action={{ label: t('planYourDays'), href: `/itineraries/${id}` }} />;
   }
 
   const firstError = linksList.error ?? flightsList.error ?? hotelsList.error;
@@ -204,14 +213,14 @@ function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
     let failed = false;
     try {
       removed = await confirm({
-        title: 'Unlink this booking?',
-        message: `${title} stays booked. Its price leaves the budget of this trip.`,
-        confirmLabel: 'Unlink booking',
-        cancelLabel: 'Keep link',
+        title: t('unlinkThisBooking'),
+        message: t('titleStaysBookedItsPriceLeaves', { title }),
+        confirmLabel: t('unlinkBooking'),
+        cancelLabel: t('keepLink'),
         destructive: true,
         onConfirm: () => unlinkBooking(id, link.id),
       });
-      if (removed) toast.success('Booking unlinked.');
+      if (removed) toast.success(t('bookingUnlinked'));
     } catch (failure) {
       failed = true;
       const { message, hint } = toFriendlyError(failure);
@@ -225,12 +234,12 @@ function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
 
   return (
     <div className={styles.layout}>
-      <Card title="Link a booking" headingLevel={2}>
+      <Card title={t('linkABooking')} headingLevel={2}>
         {choices.length === 0 ? (
           <>
-            <EmptyState headingLevel={3} title="No confirmed bookings to link" description="Only confirmed flights and hotels can be linked, and each one once." />
+            <EmptyState headingLevel={3} title={t('noConfirmedBookingsToLink')} description={t('onlyConfirmedFlightsAndHotelsCan')} />
             <p className={styles.find}>
-              <Link href="/flights">Find a flight</Link> · <Link href="/hotels">Find a hotel</Link>
+              <Link href="/flights">{t('findAFlight')}</Link> · <Link href="/hotels">{t('findAHotel')}</Link>
             </p>
           </>
         ) : (
@@ -239,7 +248,7 @@ function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
       </Card>
       <section aria-labelledby="linked-heading">
         <h2 id="linked-heading" ref={headingRef} tabIndex={-1}>
-          Linked bookings
+          {t('linkedBookings')}
         </h2>
         <LinkedBookings links={links} days={trip.days} flights={flights} hotels={hotels} onUnlink={(link, title) => void unlink(link, title)} />
       </section>
@@ -249,11 +258,13 @@ function BookingsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
 
 /** ITN-27: link my confirmed flight and hotel bookings to the days of an itinerary; their price feeds the budget. */
 export function BookingsTab({ id }: { id: string }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('bookingsTab');
   const { data, error, isLoading, mutate } = useApi<Itinerary>(itineraryPath(id));
 
   if (error && isMissing(error)) return <ItineraryNotFound />;
   if (!data) {
-    if (isLoading) return <Spinner label="Loading itinerary" />;
+    if (isLoading) return <Spinner label={t('loadingItinerary')} />;
     const friendly = toFriendlyError(error);
     return (
       <Alert variant="error" hint={friendly.hint} onRetry={() => void mutate()}>
@@ -264,8 +275,8 @@ export function BookingsTab({ id }: { id: string }) {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Itineraries', href: '/itineraries' }, { label: data.title, href: `/itineraries/${id}` }, { label: 'Bookings' }]} />
-      <PageHeader title={`Bookings for ${data.title}`} description="Link the flights and hotels you booked to the days of your trip." />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('itineraries'), href: '/itineraries' }, { label: data.title, href: `/itineraries/${id}` }, { label: t('bookings') }]} />
+      <PageHeader title={t('bookingsForTitle', { title: data.title })} description={t('linkTheFlightsAndHotelsYou')} />
       <ItineraryTabs id={id} current="bookings" />
       <BookingsForTrip id={id} trip={data} />
     </>

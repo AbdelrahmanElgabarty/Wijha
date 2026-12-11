@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import type { HotelSearchFilters } from '@/api/hotels';
 import { Alert } from '@/components/Alert';
@@ -39,6 +40,7 @@ const FILTER_KEYS = ['minPrice', 'maxPrice', 'minRating'] as const;
  * - No request is made until the URL describes a complete, valid search.
  */
 export function HotelSearch() {
+  const t = useTranslations('hotelSearchClient');
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -73,7 +75,7 @@ export function HotelSearch() {
 
   return (
     <div className={styles.search}>
-      <Card title={filters ? 'Search again' : 'Where and when'}>
+      <Card title={filters ? t('searchAgain') : t('whereAndWhen')}>
         <HotelSearchForm key={baseKey} initial={parsed.values} onSearch={search} />
       </Card>
 
@@ -83,14 +85,14 @@ export function HotelSearch() {
           <HotelResults filters={filters} />
         </>
       ) : parsed.hadSearch ? (
-        <Alert variant="warning" title="This hotel search link is incomplete">
-          Check the destination and dates below, then search again.
+        <Alert variant="warning" title={t('thisHotelSearchLinkIsIncomplete')}>
+          {t('checkTheDestinationAndDatesBelow')}
         </Alert>
       ) : (
         <EmptyState
           icon="🏨"
-          title="Start with a destination"
-          description="Choose a city or country and your stay dates to see hotels with rooms free."
+          title={t('startWithADestination')}
+          description={t('chooseACityOrCountryAnd')}
         />
       )}
     </div>

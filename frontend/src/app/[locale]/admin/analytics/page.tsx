@@ -1,9 +1,11 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { RequireRole } from '@/components/RequireRole';
 import { AnalyticsClient } from './AnalyticsClient';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Analytics | Admin | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'analyticsAdmin');
+}
 
 /** BON-01: /admin/analytics, admins only (the admin layout checks too). */
 export default function AnalyticsPage() {

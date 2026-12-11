@@ -1,3 +1,5 @@
+import { toLocale } from '@/i18n/locales';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
@@ -6,7 +8,7 @@ import { AuthorLists, type AuthorPage } from '@/features/blog/author/AuthorLists
 import { publicGet } from '@/features/blog/publicFetch';
 import { loadPlaceNames } from '@/features/itineraries/explore/publicData';
 import { formatInZone } from '@/lib/formatInZone';
-import { SITE_NAME } from '@/lib/brand';
+import { siteNameFor } from '@/lib/brand';
 
 /**
  * BLG-12: a public author page, statically generated on its first visit and then served from the cache
@@ -21,7 +23,7 @@ export function generateStaticParams(): Array<{ id: string }> {
   return [];
 }
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ id: string; locale?: string }>;
 
 
 /** The same request serves generateMetadata and the page: Next.js runs it once per render. */
@@ -33,17 +35,21 @@ async function loadAuthor(params: Params): Promise<AuthorPage> {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const locale = toLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: 'pageMeta' });
   const author = await loadAuthor(params);
-  const description = `Travel posts and public itineraries by ${author.name}.`;
+  const description = t('travelPostsAndPublicItinerariesBy', { name: author.name });
   return {
-    title: `${author.name} | Authors | ${SITE_NAME}`,
+    title: `${author.name} | ${t('authors')} | ${siteNameFor(locale)}`,
     description,
     alternates: { canonical: `/authors/${author.id}` },
-    openGraph: { type: 'profile', title: author.name, description, siteName: SITE_NAME },
+    openGraph: { type: 'profile', title: author.name, description, siteName: siteNameFor(locale) },
   };
 }
 
 export default async function AuthorProfilePage({ params }: { params: Params }) {
+  setRequestLocale(toLocale((await params).locale));
+  const t = await getTranslations('authorsPageDetail');
   const author = await loadAuthor(params);
   const codes = [...new Set(author.itineraries.items.flatMap((trip) => trip.countryCodes))];
   // The names go into the cached HTML. No codes are passed, so no city list is read.
@@ -52,8 +58,8 @@ export default async function AuthorProfilePage({ params }: { params: Params }) 
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Blog', href: '/blog' }, { label: author.name }]} />
-      <PageHeader title={author.name} description={`Joined ${formatInZone(author.joinedAt, 'UTC', { dateOnly: true })}`} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('blog'), href: '/blog' }, { label: author.name }]} />
+      <PageHeader title={author.name} description={t('joinedDate', { date: formatInZone(author.joinedAt, 'UTC', { dateOnly: true }) })} />
       <AuthorLists initial={author} countryNames={countryNames} />
     </>
   );

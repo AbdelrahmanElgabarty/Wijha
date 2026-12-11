@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { FormActions } from '@/components/FormActions';
 import { AirportPicker } from '@/components/pickers';
@@ -27,6 +29,8 @@ export interface SearchFormProps {
  * page, which writes them to the URL.
  */
 export function SearchForm({ initial, onSearch }: SearchFormProps) {
+  const p = usePhrase();
+  const t = useTranslations('searchForm');
   const [values, setValues] = useState<SearchFormValues>(initial);
   const [errors, setErrors] = useState<SearchFormErrors>({});
 
@@ -51,27 +55,27 @@ export function SearchForm({ initial, onSearch }: SearchFormProps) {
   }
 
   return (
-    <form className="flight-search-form" onSubmit={submit} noValidate aria-label="Flight search">
+    <form className="flight-search-form" onSubmit={submit} noValidate aria-label={t('flightSearch')}>
       <TripTypeField value={values.tripType} onChange={(tripType) => update('tripType', tripType)} />
       <div className="flight-search-grid">
         <AirportPicker
-          label="From"
-          placeholder="Departure airport"
+          label={t('from')}
+          placeholder={t('departureAirport')}
           required
           value={values.departureAirport}
           onChange={(value) => update('departureAirport', value)}
           error={errors.departureAirport}
         />
         <AirportPicker
-          label="To"
-          placeholder="Arrival airport"
+          label={t('to')}
+          placeholder={t('arrivalAirport')}
           required
           value={values.arrivalAirport}
           onChange={(value) => update('arrivalAirport', value)}
           error={errors.arrivalAirport}
         />
         <TextField
-          label="Departure date"
+          label={t('departureDate')}
           type="date"
           required
           value={values.departureDate}
@@ -80,7 +84,7 @@ export function SearchForm({ initial, onSearch }: SearchFormProps) {
         />
         {values.tripType === 'ROUND_TRIP' ? (
           <TextField
-            label="Return date"
+            label={t('returnDate')}
             type="date"
             required
             value={values.returnDate}
@@ -89,34 +93,34 @@ export function SearchForm({ initial, onSearch }: SearchFormProps) {
           />
         ) : null}
         <TextField
-          label="Passengers"
+          label={t('passengers')}
           type="number"
           min={1}
           max={MAX_PASSENGERS}
           step={1}
           inputMode="numeric"
           required
-          hint="Passengers who need a seat. Infants do not take a seat."
+          hint={t('passengersWhoNeedASeatInfants')}
           value={values.passengers}
           onChange={(event) => update('passengers', event.target.value)}
           error={errors.passengers}
         />
         <SelectField
-          label="Cabin"
-          hint="Optional. Leave on any cabin to compare them all."
+          label={t('cabin')}
+          hint={t('optionalLeaveOnAnyCabinTo')}
           value={values.cabinClass}
           onChange={(event) => update('cabinClass', event.target.value)}
           error={errors.cabinClass}
         >
-          <option value="">Any cabin</option>
+          <option value="">{t('anyCabin')}</option>
           {CABIN_CLASSES.map((cabin) => (
             <option key={cabin} value={cabin}>
-              {CABIN_LABELS[cabin]}
+              {p(CABIN_LABELS[cabin])}
             </option>
           ))}
         </SelectField>
       </div>
-      <FormActions primaryLabel="Search flights" />
+      <FormActions primaryLabel={t('searchFlights')} />
     </form>
   );
 }

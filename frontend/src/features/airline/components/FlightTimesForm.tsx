@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/Alert';
 import { FormActions } from '@/components/FormActions';
@@ -30,6 +31,7 @@ export function startingValues(flight: FlightDetails): FlightFormValues {
 
 /** FLT-05: change a scheduled flight's route or times. Only what changed is sent. */
 export function FlightTimesForm({ flight, onSaved }: { flight: FlightDetails; onSaved: () => void }) {
+  const t = useTranslations('flightTimesForm');
   const toast = useToast();
   const start = startingValues(flight);
   const [values, setValues] = useState(start);
@@ -49,13 +51,13 @@ export function FlightTimesForm({ flight, onSaved }: { flight: FlightDetails; on
     const body: UpdateFlightBody = {};
     for (const field of FIELDS) if (values[field] !== start[field]) body[field] = values[field];
     if (Object.keys(body).length === 0) {
-      setFormError({ message: 'Nothing has changed yet.', hint: 'Change the route or a time, then save.', fieldErrors: {}, retryable: false });
+      setFormError({ message: t('nothingHasChangedYet'), hint: t('changeTheRouteOrATime'), fieldErrors: {}, retryable: false });
       return;
     }
     setSubmitting(true);
     try {
       await updateFlight(flight.id, body);
-      toast.success('Flight updated.');
+      toast.success(t('flightUpdated'));
       onSaved();
     } catch (error) {
       const split = splitErrors(error, FIELDS);
@@ -72,29 +74,29 @@ export function FlightTimesForm({ flight, onSaved }: { flight: FlightDetails; on
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit} noValidate aria-label="Edit flight">
+    <form className="auth-form" onSubmit={onSubmit} noValidate aria-label={t('editFlight')}>
       {formError ? (
         <Alert variant="error" hint={formError.hint} onRetry={formError.retryable ? () => void submit() : undefined}>
           {formError.message}
         </Alert>
       ) : null}
-      <AirportPicker label="Departure airport" required value={values.departureAirport} onChange={set('departureAirport')} error={errors.departureAirport} />
-      <AirportPicker label="Arrival airport" required value={values.arrivalAirport} onChange={set('arrivalAirport')} error={errors.arrivalAirport} />
+      <AirportPicker label={t('departureAirport')} required value={values.departureAirport} onChange={set('departureAirport')} error={errors.departureAirport} />
+      <AirportPicker label={t('arrivalAirport')} required value={values.arrivalAirport} onChange={set('arrivalAirport')} error={errors.arrivalAirport} />
       <TextField
-        label="Departure time"
+        label={t('departureTime')}
         type="datetime-local"
         {...limits}
-        hint={`Local time at ${values.departureAirport}${departureZone ? `, time zone ${zoneLabel(departureZone)}` : ''}.`}
+        hint={t('localTimeAtDepartureairportValue', { departureAirport: values.departureAirport, value: departureZone ? t('timeZoneDeparturezone', { departureZone: zoneLabel(departureZone) }) : '' })}
         required
         value={values.departureLocalTime}
         onChange={(event) => set('departureLocalTime')(event.target.value)}
         error={errors.departureLocalTime}
       />
       <TextField
-        label="Arrival time"
+        label={t('arrivalTime')}
         type="datetime-local"
         {...limits}
-        hint={`Local time at ${values.arrivalAirport}${arrivalZone ? `, time zone ${zoneLabel(arrivalZone)}` : ''}.`}
+        hint={t('localTimeAtArrivalairportValue', { arrivalAirport: values.arrivalAirport, value: arrivalZone ? t('timeZoneArrivalzone', { arrivalZone: zoneLabel(arrivalZone) }) : '' })}
         required
         value={values.arrivalLocalTime}
         onChange={(event) => set('arrivalLocalTime')(event.target.value)}
@@ -107,7 +109,7 @@ export function FlightTimesForm({ flight, onSaved }: { flight: FlightDetails; on
         arrivalZone={arrivalZone}
         arrivalAirport={values.arrivalAirport}
       />
-      <FormActions primaryLabel="Save changes" submitting={submitting} submittingLabel="Saving…" />
+      <FormActions primaryLabel={t('saveChanges')} submitting={submitting} submittingLabel={t('saving')} />
     </form>
   );
 }

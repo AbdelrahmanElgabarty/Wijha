@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 export interface CountdownProps {
@@ -28,6 +30,8 @@ function format(totalSeconds: number): string {
  * server and browser never disagree on the first paint. It is not announced every second (aria-live off).
  */
 export function Countdown({ expiresAt, onExpire, label = 'Time left to pay:', now = Date.now }: CountdownProps) {
+  const t = useTranslations('countdown');
+  const p = usePhrase();
   const target = expiresAt ? new Date(expiresAt).getTime() : Number.NaN;
   const [remaining, setRemaining] = useState<number | null>(null);
   const expireRef = useRef(onExpire);
@@ -57,10 +61,10 @@ export function Countdown({ expiresAt, onExpire, label = 'Time left to pay:', no
   }, [target, now]);
 
   if (Number.isNaN(target)) return <span className="countdown">—</span>;
-  const text = remaining === null ? '--:--' : remaining === 0 ? 'Expired' : format(remaining);
+  const text = remaining === null ? '--:--' : remaining === 0 ? t('expired') : format(remaining);
   return (
     <span className={`countdown${remaining === 0 ? ' countdown-expired' : ''}`} role="timer" aria-live="off">
-      {remaining === 0 ? null : <span className="countdown-label">{label} </span>}
+      {remaining === 0 ? null : <span className="countdown-label">{p(label)} </span>}
       <span className="countdown-time">{text}</span>
     </span>
   );

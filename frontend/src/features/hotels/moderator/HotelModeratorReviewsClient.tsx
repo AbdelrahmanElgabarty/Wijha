@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
 import { hotelReviewsKey, replyToHotelReview, type HotelReview, type HotelReviewsResponse } from '@/api/hotels';
 import { useApi } from '@/api/useApi';
@@ -11,13 +13,14 @@ import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
 import { formatInZone } from '@/lib/formatInZone';
-import { toFriendlyError } from '@/lib/apiError';
 import styles from './hotelModerator.module.css';
 
 const REVIEW_PAGE_SIZE = 10;
 const REPLY_MAX_LENGTH = 1000;
 
 export function HotelModeratorReviewsClient() {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelModeratorReviewsClient');
   const { user, loading } = useAuth();
   const hotelId = user?.role === 'HOTEL_MODERATOR' ? user.hotelId ?? null : null;
   const [page, setPage] = useState(1);
@@ -27,15 +30,15 @@ export function HotelModeratorReviewsClient() {
   const friendly = list.error ? toFriendlyError(list.error) : null;
 
   if (loading && !hotelId) {
-    return <p role="status" aria-busy="true">Loading your hotel reviews…</p>;
+    return <p role="status" aria-busy="true">{t('loadingYourHotelReviews')}</p>;
   }
 
   if (!hotelId) {
     return (
       <>
-        <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Reviews' }]} />
-        <PageHeader title="Reviews" description="Read and reply to guest reviews for your hotel." />
-        <Alert variant="error">Your moderator account is not linked to a hotel. Ask an admin to assign one.</Alert>
+        <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('reviews') }]} />
+        <PageHeader title={t('reviews')} description={t('readAndReplyToGuestReviews')} />
+        <Alert variant="error">{t('yourModeratorAccountIsNotLinked')}</Alert>
       </>
     );
   }
@@ -59,14 +62,14 @@ export function HotelModeratorReviewsClient() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Reviews' }]} />
-      <PageHeader title="Reviews" description="Read and reply once to guest reviews for your hotel." />
+      <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('reviews') }]} />
+      <PageHeader title={t('reviews')} description={t('readAndReplyOnceToGuest')} />
 
-      <section className={styles.card} aria-label="Guest reviews">
+      <section className={styles.card} aria-label={t('guestReviews')}>
         {list.error && !list.data && friendly ? (
           <Alert
             variant="error"
-            title="We couldn’t load the reviews"
+            title={t('weCouldntLoadTheReviews')}
             hint={friendly.hint}
             onRetry={friendly.retryable ? () => void list.mutate() : undefined}
           >
@@ -76,7 +79,7 @@ export function HotelModeratorReviewsClient() {
 
         {!list.data && list.isLoading ? (
           <div role="status" aria-busy="true">
-            Loading guest reviews…
+            {t('loadingGuestReviews')}
             <Skeleton lines={3} />
             <Skeleton lines={3} />
           </div>
@@ -85,7 +88,7 @@ export function HotelModeratorReviewsClient() {
         {list.data && list.error && friendly ? (
           <Alert
             variant="error"
-            title="These reviews may be out of date"
+            title={t('theseReviewsMayBeOutOf')}
             hint={friendly.hint}
             onRetry={friendly.retryable ? () => void list.mutate() : undefined}
           >
@@ -95,8 +98,8 @@ export function HotelModeratorReviewsClient() {
 
         {list.data && list.data.reviewCount === 0 ? (
           <EmptyState
-            title="No reviews yet"
-            description="Guest reviews will appear here after a stay is completed."
+            title={t('noReviewsYet')}
+            description={t('guestReviewsWillAppearHereAfter')}
           />
         ) : null}
 
@@ -124,6 +127,8 @@ function HotelModeratorReviewItem({
   review: HotelReview;
   onReply: (reviewId: string, reply: string) => Promise<HotelReview>;
 }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelModeratorReviewsClient');
   const replyId = useId();
   const [reply, setReply] = useState('');
   const [saving, setSaving] = useState(false);
@@ -155,23 +160,23 @@ function HotelModeratorReviewItem({
             {formatInZone(currentReview.createdAt, 'UTC', { dateOnly: true })}
           </time>
         </header>
-        <p className={styles.reviewRating} aria-label={`${currentReview.rating} out of 5 stars`}>
-          {currentReview.rating} out of 5 stars
+        <p className={styles.reviewRating} aria-label={t('ratingOutOf5Stars', { rating: currentReview.rating })}>
+          {t('ratingOutOf5Stars', { rating: currentReview.rating })}
         </p>
-        <p className={styles.reviewComment}>{currentReview.comment || 'No written review.'}</p>
+        <p className={styles.reviewComment}>{currentReview.comment || t('noWrittenReview')}</p>
 
         {currentReview.reply ? (
           <div className={styles.reviewReply}>
-            <strong>Hotel reply</strong>
+            <strong>{t('hotelReply')}</strong>
             <p>{currentReview.reply}</p>
           </div>
         ) : (
           <form className={styles.replyForm} onSubmit={submit}>
-            <label className="field-label" htmlFor={replyId}>Your reply</label>
+            <label className="field-label" htmlFor={replyId}>{t('yourReply')}</label>
             <textarea
               id={replyId}
               className="field-input"
-              aria-label={`Reply to ${currentReview.authorName}'s review`}
+              aria-label={t('replyToAuthornameSReview', { authorName: currentReview.authorName })}
               aria-invalid={replyError ? true : undefined}
               aria-describedby={replyError ? `${replyId}-error` : undefined}
               maxLength={REPLY_MAX_LENGTH}
@@ -189,14 +194,14 @@ function HotelModeratorReviewItem({
             {error && !error.fieldErrors.reply ? (
               <Alert
                 variant="error"
-                title="Could not save reply"
-                hint={error.status === 409 ? 'Each review accepts one reply only.' : error.hint}
+                title={t('couldNotSaveReply')}
+                hint={error.status === 409 ? t('eachReviewAcceptsOneReplyOnly') : error.hint}
               >
                 {error.message}
               </Alert>
             ) : null}
             <button className="btn btn-primary" type="submit" disabled={!reply.trim() || saving}>
-              {saving ? 'Sending…' : `Send reply to ${currentReview.authorName}`}
+              {saving ? t('sending') : t('sendReplyToAuthorname', { authorName: currentReview.authorName })}
             </button>
           </form>
         )}

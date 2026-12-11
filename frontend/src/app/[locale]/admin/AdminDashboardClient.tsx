@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { SWRConfig } from 'swr';
@@ -12,13 +13,14 @@ import { isActiveAdmin, isAuthorizationError, overviewPaths, type AccountsPage, 
 import styles from './admin.module.css';
 
 function DashboardError({ retry, pending }: { retry?: () => void; pending?: boolean }) {
+  const t = useTranslations('adminDashboardClient');
   return (
     <div className={styles.dashboard}>
-      <PageHeader title="Admin dashboard" />
+      <PageHeader title={t('adminDashboard')} />
       <Alert variant="error" onRetry={pending ? undefined : retry}>
-        {retry ? 'The dashboard session could not be verified.' : 'Dashboard totals are unavailable for this session.'}
+        {retry ? t('theDashboardSessionCouldNotBe') : t('dashboardTotalsAreUnavailableForThis')}
       </Alert>
-      {pending && <p className="field-hint" role="status">Refreshing dashboard…</p>}
+      {pending && <p className="field-hint" role="status">{t('refreshingDashboard')}</p>}
     </div>
   );
 }

@@ -1,29 +1,35 @@
+import { usePageLocale } from '@/i18n/pageLocale';
+import { pageMetadata } from '@/i18n/metadata';
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHeader } from '@/components/PageHeader';
 import { RequireRole } from '@/components/RequireRole';
 import styles from '@/features/hotels/hotel-reservations.module.css';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `My bookings | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'myBookings');
+}
 
-export default function BookingsPage() {
+export default function BookingsPage({ params }: { params?: Promise<{ locale?: string }> }) {
+  usePageLocale(params);
+  const t = useTranslations('bookingsPage');
   return (
     <RequireRole roles={['USER']}>
       <div className={`page ${styles.page}`}>
-        <PageHeader title="My bookings" description="Manage your flight bookings and hotel reservations." />
+        <PageHeader title={t('myBookings')} description={t('manageYourFlightBookingsAndHotel')} />
         <section className={`card ${styles.reservationCard}`}>
-          <h2>Flight bookings</h2>
-          <p>Review your flights, download e-tickets and cancel bookings.</p>
+          <h2>{t('flightBookings')}</h2>
+          <p>{t('reviewYourFlightsDownloadETickets')}</p>
           <Link className="btn btn-primary" href="/bookings/flights">
-            View flight bookings
+            {t('viewFlightBookings')}
           </Link>
         </section>
         <section className={`card ${styles.reservationCard}`}>
-          <h2>Hotel reservations</h2>
-          <p>Review upcoming stays, past trips and cancelled reservations.</p>
+          <h2>{t('hotelReservations')}</h2>
+          <p>{t('reviewUpcomingStaysPastTripsAnd')}</p>
           <Link className="btn btn-primary" href="/bookings/hotels">
-            View hotel reservations
+            {t('viewHotelReservations')}
           </Link>
         </section>
       </div>

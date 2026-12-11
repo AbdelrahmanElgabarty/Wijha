@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { withQuery } from '@/api/types';
 import { usePaginated } from '@/api/usePaginated';
@@ -9,7 +12,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import { freeRangesText } from './hotelDetails';
 import styles from './hotels.module.css';
@@ -46,9 +48,11 @@ export function hotelPageHref(id: string, stay: { checkIn?: string; checkOut?: s
 
 /** Q4: a hotel with no room free for the whole stay, only for some nights. No price: nothing can be booked for these dates. */
 function PartlyFreeHotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: HotelCardProps['stay'] }) {
+  const p = usePhrase();
+  const t = useTranslations('hotelResults');
   const titleId = `hotel-${hotel.id}`;
   const href = hotelPageHref(hotel.id, stay);
-  const ranges = freeRangesText(hotel.freeRanges);
+  const ranges = p(freeRangesText(hotel.freeRanges));
   return (
     <article className={`card ${styles.hotelCard}`} aria-labelledby={titleId}>
       <div className={styles.hotelHeading}>
@@ -60,17 +64,17 @@ function PartlyFreeHotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: Ho
             {hotel.cityName}, {hotel.countryName}
           </p>
         </div>
-        <p className={styles.stars} aria-label={`${hotel.starRating} out of 5 stars`}>
+        <p className={styles.stars} aria-label={t('starratingOutOf5Stars', { starRating: hotel.starRating })}>
           <span aria-hidden="true">{stars(hotel.starRating)}</span>
         </p>
       </div>
       <p className={styles.freeRoomsShort}>
-        <span className="status-badge status-badge-warning">Partly free: {ranges}</span>
+        <span className="status-badge status-badge-warning">{t('partlyFreeRanges', { ranges })}</span>
       </p>
-      <p className={styles.priceNote}>No room is free for all your dates. Open the hotel to see which rooms are free when, or search those dates.</p>
+      <p className={styles.priceNote}>{t('noRoomIsFreeForAll')}</p>
       <p className={`row-actions ${styles.hotelLinkRow}`}>
-        <Link className="btn btn-secondary" href={href} aria-label={`See the free dates at ${hotel.name}`}>
-          See free dates
+        <Link className="btn btn-secondary" href={href} aria-label={t('seeTheFreeDatesAtName', { name: hotel.name })}>
+          {t('seeFreeDates')}
         </Link>
         <FavouriteButton type="HOTEL" itemId={hotel.id} itemName={hotel.name} />
       </p>
@@ -79,6 +83,7 @@ function PartlyFreeHotelCard({ hotel, stay }: { hotel: HotelSearchItem; stay: Ho
 }
 
 function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
+  const t = useTranslations('hotelResults');
   if (hotel.partlyFree || hotel.cheapestTotalCents === null) return <PartlyFreeHotelCard hotel={hotel} stay={stay} />;
   const total = hotel.cheapestTotalCents;
   const perNight = hotel.nights > 0 ? Math.round(total / hotel.nights) : total;
@@ -97,29 +102,29 @@ function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
             {hotel.cityName}, {hotel.countryName}
           </p>
         </div>
-        <p className={styles.stars} aria-label={`${hotel.starRating} out of 5 stars`}>
+        <p className={styles.stars} aria-label={t('starratingOutOf5Stars', { starRating: hotel.starRating })}>
           <span aria-hidden="true">{stars(hotel.starRating)}</span>
         </p>
       </div>
 
       {short ? (
         <p className={styles.freeRoomsShort}>
-          Only {hotel.freeRooms} {plural(hotel.freeRooms, 'room')} free for these dates (you asked for {rooms}).
+          {t('onlyFreeroomsFreeroomsFreeForThese', { freeRooms: hotel.freeRooms, rooms })}
         </p>
       ) : (
         <p className={styles.freeRooms}>
-          {hotel.freeRooms} {plural(hotel.freeRooms, 'room')} free for these dates
+          {t('freeroomsFreeroomsFreeForTheseDates', { freeRooms: hotel.freeRooms })}
         </p>
       )}
 
       <dl className={styles.prices}>
         <div>
-          <dt>{short ? 'Per night, one room' : 'Per night'}</dt>
+          <dt>{short ? t('perNightOneRoom') : t('perNight')}</dt>
           <dd className={styles.priceNight}>{formatMoney(perNight, hotel.currency)}</dd>
         </div>
         <div>
           <dt>
-            Total for {hotel.nights} {plural(hotel.nights, 'night')}
+            {t('totalForNightsNights', { nights: hotel.nights })}
           </dt>
           <dd>{formatMoney(total, hotel.currency)}</dd>
         </div>
@@ -127,13 +132,13 @@ function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
 
       <p className={styles.priceNote}>
         {short
-          ? 'Price of the cheapest free room. Book fewer rooms here, or try other dates.'
-          : `Cheapest option for ${guests} ${plural(guests, 'guest')} in the rooms you asked for.`}
+          ? t('priceOfTheCheapestFreeRoom')
+          : t('cheapestOptionForGuestsGuestsIn', { guests })}
       </p>
 
       <p className={`row-actions ${styles.hotelLinkRow}`}>
-        <Link className="btn btn-secondary" href={href} aria-label={`View ${hotel.name} and its rooms`}>
-          View hotel and rooms
+        <Link className="btn btn-secondary" href={href} aria-label={t('viewNameAndItsRooms', { name: hotel.name })}>
+          {t('viewHotelAndRooms')}
         </Link>
         <FavouriteButton type="HOTEL" itemId={hotel.id} itemName={hotel.name} />
       </p>
@@ -147,6 +152,9 @@ function HotelCard({ hotel, guests, rooms, stay }: HotelCardProps) {
  * backend as integer cents and are shown with `formatMoney`.
  */
 export function HotelResults({ filters }: HotelResultsProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelResults');
   // HTL-11: the main list holds only hotels that fit the whole search.
   const list = usePaginated<HotelSearchItem>('/api/hotels/search', filters);
   const { data, items, error, isLoading, isValidating, page, setPage, revalidate } = list;
@@ -161,7 +169,7 @@ export function HotelResults({ filters }: HotelResultsProps) {
     return (
       <Alert
         variant="error"
-        title="We couldn’t load the hotels"
+        title={t('weCouldntLoadTheHotels')}
         hint={friendly.hint}
         onRetry={friendly.retryable ? () => void revalidate() : undefined}
       >
@@ -173,9 +181,9 @@ export function HotelResults({ filters }: HotelResultsProps) {
   // With no full match, wait for the partly available list before choosing between it and the empty state.
   if ((!data && isLoading) || (data && data.total === 0 && !partlySettled)) {
     return (
-      <section className={styles.results} aria-busy="true" aria-label="Hotel results">
+      <section className={styles.results} aria-busy="true" aria-label={t('hotelResults')}>
         <p className={styles.resultCount}>
-          <Spinner size="sm" label="Searching hotels" /> Searching hotels…
+          <Spinner size="sm" label={t('searchingHotels2')} /> {t('searchingHotels')}
         </p>
         <div className={styles.resultsGrid}>
           {Array.from({ length: 3 }, (_, index) => (
@@ -192,8 +200,8 @@ export function HotelResults({ filters }: HotelResultsProps) {
     return (
       <EmptyState
         icon="🏨"
-        title="No hotels match this search"
-        description="Try other dates, fewer rooms, a wider price range or a different destination."
+        title={t('noHotelsMatchThisSearch')}
+        description={t('tryOtherDatesFewerRoomsA')}
       />
     );
   }
@@ -204,11 +212,11 @@ export function HotelResults({ filters }: HotelResultsProps) {
   const rooms = filters.rooms ?? 1;
 
   return (
-    <section className={styles.results} aria-busy={isValidating} aria-label="Hotel results">
+    <section className={styles.results} aria-busy={isValidating} aria-label={t('hotelResults')}>
       {friendly ? (
         <Alert
           variant="error"
-          title="These results may be out of date"
+          title={t('theseResultsMayBeOutOf')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => void revalidate() : undefined}
         >
@@ -218,19 +226,17 @@ export function HotelResults({ filters }: HotelResultsProps) {
 
       {data.total === 0 ? (
         <p className={styles.resultCount} role="status">
-          <strong>No hotel</strong> has everything you asked for on these dates. Some are partly available, below.
+          <strong>{t('noHotel')}</strong> {t('hasEverythingYouAskedForOn')}
         </p>
       ) : (
       <p className={styles.resultCount} role="status">
         <strong>
-          {data.total} {plural(data.total, 'hotel')}
-        </strong>{' '}
-        found for {filters.guests} {plural(filters.guests, 'guest')} in {rooms} {plural(rooms, 'room')}
-        {nights > 0 ? ` · ${nights} ${plural(nights, 'night')}` : ''}
+          {p(`${data.total} ${plural(data.total, 'hotel')}`)}
+        </strong>{t('foundForGuestsGuestsInRooms', { guests: filters.guests, rooms, nights: Math.max(nights, 0) })}
         {isValidating && !isLoading ? (
           <>
             {' '}
-            <Spinner size="sm" label="Updating results" />
+            <Spinner size="sm" label={t('updatingResults')} />
           </>
         ) : null}
       </p>
@@ -261,11 +267,10 @@ export function HotelResults({ filters }: HotelResultsProps) {
       {partly.length > 0 ? (
         <section className={styles.partlyAvailable} aria-labelledby="partly-available-title">
           <h2 id="partly-available-title" className={styles.partlyAvailableTitle}>
-            Partly available for your dates
+            {t('partlyAvailableForYourDates')}
           </h2>
           <p className={styles.priceNote}>
-            These hotels don&apos;t fit your whole search: fewer rooms are free than you asked for, or rooms are free for only
-            part of your stay. They are not counted in the results above.
+            {t('theseHotelsDontFitYourWhole')}
           </p>
           <div className={styles.resultsGrid}>
             {partly.map((hotel) => (

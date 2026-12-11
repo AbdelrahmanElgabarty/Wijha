@@ -1,5 +1,6 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -8,7 +9,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { useToast } from '@/components/ToastProvider';
 import { api } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { refreshDeactivatedPages } from './refreshDeactivatedPages';
 
 /**
@@ -19,6 +20,7 @@ import { refreshDeactivatedPages } from './refreshDeactivatedPages';
  * here first would make RequireAuth send them to /login?returnTo=/account instead.
  */
 export function DeactivateAccount() {
+  const toFriendlyError = useFriendlyError();
   const t = useTranslations('deactivateAccount');
   const { user, resetSession } = useAuth();
   const confirm = useConfirm();
