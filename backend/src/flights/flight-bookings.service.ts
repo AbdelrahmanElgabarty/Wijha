@@ -525,7 +525,26 @@ export class FlightBookingsService {
             $switch: {
               branches: [
                 {
-                  case: { $eq: ['$status', BookingStatus.CANCELLED] },
+                  // Cancelled and expired bookings, and an unpaid hold that has lapsed (the lifecycle sweep may
+                  // not have marked it EXPIRED yet), can no longer be used: they are never "upcoming".
+                  case: {
+                    $or: [
+                      {
+                        $in: [
+                          '$status',
+                          [BookingStatus.CANCELLED, BookingStatus.EXPIRED],
+                        ],
+                      },
+                      {
+                        $and: [
+                          { $eq: ['$status', BookingStatus.PENDING_PAYMENT] },
+                          {
+                            $not: [{ $gt: [{ $ifNull: ['$holdExpiresAt', null] }, now] }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
                   then: FlightBookingGroup.CANCELLED,
                 },
                 {
