@@ -3,6 +3,12 @@
 > next build
 
 ▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 2.6s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 8.9s
+  Running TypeScript ...
+  Finished TypeScript in 19.1s ...
 - Environments: .env.local
 ✓ Running next.config.ts took 73ms
 
@@ -15,6 +21,7 @@
   Generating static pages using 19 workers (33/134) 
   Generating static pages using 19 workers (66/134) 
   Generating static pages using 19 workers (100/134) 
+✓ Generating static pages using 19 workers (134/134) in 1218ms
 ✓ Generating static pages using 19 workers (134/134) in 943ms
   Finalizing page optimization ...
 
@@ -25,6 +32,10 @@ Route (app)
 │ ├ ● /ar
 │ └ ● /de
 ├ ƒ /[locale]/[...rest]
+├   /[locale]/account
+│ ├ ● /en/account
+│ ├ ● /ar/account
+│ └ ● /de/account
 ├ ƒ /[locale]/account
 ├ ƒ /[locale]/admin
 ├ ƒ /[locale]/admin/accounts
@@ -45,12 +56,26 @@ Route (app)
 ├ ƒ /[locale]/blog
 ├ ● /[locale]/blog/[slug]
 ├ ƒ /[locale]/blog/[slug]/edit
+├   /[locale]/blog/mine
+│ ├ ● /en/blog/mine
+│ ├ ● /ar/blog/mine
+│ └ ● /de/blog/mine
 ├ ƒ /[locale]/blog/mine
 ├   /[locale]/blog/new
 │ ├ ● /en/blog/new
 │ ├ ● /ar/blog/new
 │ └ ● /de/blog/new
 ├ ƒ /[locale]/blog/tag/[tag]
+├   /[locale]/bookings
+│ ├ ● /en/bookings
+│ ├ ● /ar/bookings
+│ └ ● /de/bookings
+├ ƒ /[locale]/bookings/flights
+├ ƒ /[locale]/bookings/flights/[id]
+├   /[locale]/bookings/hotels
+│ ├ ● /en/bookings/hotels
+│ ├ ● /ar/bookings/hotels
+│ └ ● /de/bookings/hotels
 ├ ƒ /[locale]/bookings
 ├ ƒ /[locale]/bookings/flights
 ├ ƒ /[locale]/bookings/flights/[id]
@@ -72,6 +97,14 @@ Route (app)
 │ ├ ● /ar/explore
 │ └ ● /de/explore
 ├ ● /[locale]/explore/[id]
+├   /[locale]/favourites
+│ ├ ● /en/favourites
+│ ├ ● /ar/favourites
+│ └ ● /de/favourites
+├   /[locale]/flights
+│ ├ ● /en/flights
+│ ├ ● /ar/flights
+│ └ ● /de/flights
 ├ ƒ /[locale]/favourites
 ├ ƒ /[locale]/flights
 ├ ƒ /[locale]/flights/[id]
@@ -88,6 +121,16 @@ Route (app)
 ├ ƒ /[locale]/hotel/rooms
 ├ ƒ /[locale]/hotel/rooms/[roomId]
 ├ ƒ /[locale]/hotel/status
+├   /[locale]/hotels
+│ ├ ● /en/hotels
+│ ├ ● /ar/hotels
+│ └ ● /de/hotels
+├ ƒ /[locale]/hotels/[id]
+├ ƒ /[locale]/hotels/[id]/book
+├   /[locale]/itineraries
+│ ├ ● /en/itineraries
+│ ├ ● /ar/itineraries
+│ └ ● /de/itineraries
 ├ ƒ /[locale]/hotels
 ├ ƒ /[locale]/hotels/[id]
 ├ ƒ /[locale]/hotels/[id]/book
@@ -98,11 +141,19 @@ Route (app)
 ├ ƒ /[locale]/itineraries/[id]/edit
 ├ ƒ /[locale]/itineraries/[id]/flights
 ├ ƒ /[locale]/itineraries/[id]/hotels
+├   /[locale]/itineraries/new
+│ ├ ● /en/itineraries/new
+│ ├ ● /ar/itineraries/new
+│ └ ● /de/itineraries/new
 ├ ƒ /[locale]/itineraries/new
 ├   /[locale]/login
 │ ├ ● /en/login
 │ ├ ● /ar/login
 │ └ ● /de/login
+├   /[locale]/notifications
+│ ├ ● /en/notifications
+│ ├ ● /ar/notifications
+│ └ ● /de/notifications
 ├ ƒ /[locale]/notifications
 ├   /[locale]/register
 │ ├ ● /en/register
