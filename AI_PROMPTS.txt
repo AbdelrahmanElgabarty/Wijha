@@ -6983,3 +6983,12 @@ Related Requirement: ITN-16, ITN-18, GEN-06
 Prompt: Final test note G5: itinerary transport costs: cities out of bounds / city bug, and a currency mismatch between the web page and the PDF (the PDF is right). Fix both, and make the From/To pickers show the itinerary's own cities first ("In this trip": the days' cities in day order, then other cities in the itinerary's countries), with every other city still searchable below; preselect From = the chosen day's city and To = the next day's city.
 How the output was used: Mismatch cause: the backend counts 100 minor units for every currency and its PDFs print two decimals, but the page let Intl pick each currency's own decimals, so ¥123.45 showed as ¥123 (and KWD with 3 decimals). formatMoney now always shows two decimals. The city pickers in the transport form list "In this trip", "In this trip's countries" and "Other cities" groups (ReferencePicker gained an optional group heading), and on a new entry choosing a day fills From with that day's city and To with the next different city until the person picks them.
 Verification: formatMoney and RefundStatus tests updated to two decimals, tripFirst unit test, itinerary and picker suites, tsc.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: FLT-26
+Prompt: Final test note C13: remove the decimal in the days in the cancel refund message.
+How the output was used: The cancel preview message shows whole days, rounded down because a tier needs at least that many days ("Departure is in 12 days" for 12.5), and "less than a day" under one day.
+Verification: FlightBookingCancellation test checks the whole-day text.

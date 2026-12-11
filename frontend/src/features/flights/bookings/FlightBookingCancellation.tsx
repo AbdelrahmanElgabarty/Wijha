@@ -17,9 +17,14 @@ import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import styles from './flight-bookings.module.css';
 
+/**
+ * Final test C13: whole days only ("9 days", not "9.6 days"). Rounded down, because a tier needs at least that
+ * many days; under one day reads "less than a day".
+ */
 function daysBeforeDeparture(days: number): string {
-  const formatted = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(days);
-  return `${formatted} ${days === 1 ? 'day' : 'days'}`;
+  const whole = Math.floor(days);
+  if (whole < 1) return 'less than a day';
+  return `${whole} ${whole === 1 ? 'day' : 'days'}`;
 }
 
 function cancellationReason(preview: FlightBookingCancellationResponse): string {

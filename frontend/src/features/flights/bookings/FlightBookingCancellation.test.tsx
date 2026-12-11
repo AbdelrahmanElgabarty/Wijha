@@ -55,6 +55,8 @@ describe('FlightBookingCancellation (FLT-26)', () => {
     const { user, onCancelled } = mount();
 
     expect(await screen.findByText(/The airline’s tier for departures at least 7 days away applies 50% refund/)).toBeInTheDocument();
+    // Final test C13: daysBefore is 12.5; the message shows whole days.
+    expect(screen.getByText(/Departure is in 12 days\./)).toBeInTheDocument();
     expect(screen.getAllByText('$240.00')).toHaveLength(2);
     expect(requestBody(0)).toEqual({ confirm: false });
 
