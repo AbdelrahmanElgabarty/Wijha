@@ -1,11 +1,13 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import type { AuthUser } from '@/components/AuthProvider';
 import { serverApi, type ServerResult } from '@/lib/serverApi';
 import { AdminDashboardClient } from './AdminDashboardClient';
 import { isActiveAdmin, isAuthorizationError, overviewPaths, type AccountsPage, type ProvidersPage, type Total } from './dashboardData';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Admin dashboard | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'adminDashboard');
+}
 
 function total(result: PromiseSettledResult<ServerResult<AccountsPage | ProvidersPage>>): Total {
   return result.status === 'fulfilled' && result.value.ok ? result.value.data.total : 'unavailable';

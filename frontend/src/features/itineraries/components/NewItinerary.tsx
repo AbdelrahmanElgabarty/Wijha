@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
@@ -16,23 +17,24 @@ function localToday(): string {
 }
 
 export function NewItinerary() {
+  const t = useTranslations('newItinerary');
   const router = useRouter();
   const toast = useToast();
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Itineraries', href: '/itineraries' }, { label: 'New itinerary' }]} />
-      <PageHeader title="New itinerary" description="Name your trip and say where and when it starts. It stays private until you share it." />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('itineraries'), href: '/itineraries' }, { label: t('newItinerary') }]} />
+      <PageHeader title={t('newItinerary')} description={t('nameYourTripAndSayWhere')} />
       <ItineraryForm
         defaultValues={EMPTY_ITINERARY}
-        submitLabel="Create itinerary"
-        submittingLabel="Creating itinerary…"
+        submitLabel={t('createItinerary')}
+        submittingLabel={t('creatingItinerary')}
         cancelHref="/itineraries"
-        startDateHint="Each day you add is dated from this one."
+        startDateHint={t('eachDayYouAddIsDated')}
         minStartDate={localToday()}
         leavesOnSave
         onSave={async (values) => {
           const created = await createItinerary(values);
-          toast.success('Itinerary created. Only you can see it.');
+          toast.success(t('itineraryCreatedOnlyYouCanSee'));
           router.push(`/itineraries/${created.id}`);
         }}
       />

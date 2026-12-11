@@ -1,5 +1,6 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import useSWR from 'swr';
@@ -14,7 +15,7 @@ import { useConfirm } from '@/components/ConfirmProvider';
 import { Spinner } from '@/components/Spinner';
 import { StatusBadge } from '@/components/StatusBadge';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import styles from './flight-bookings.module.css';
 
@@ -57,6 +58,8 @@ export function FlightBookingCancellation({
   /** Set when the loaded booking is cancelled and its refund was never issued. */
   refundDueCents?: number;
 }) {
+  const toFriendlyError = useFriendlyError();
+  const tx = useTranslations('flightBookingCancellation');
   const due = (refundDueCents ?? 0) > 0 ? (refundDueCents as number) : null;
   const t = useTranslations('flightCancel');
   const confirm = useConfirm();
@@ -131,17 +134,14 @@ export function FlightBookingCancellation({
     if (!previewData || isSubmitting) return;
     const previewedAmount = previewData.refundAmountCents;
     await confirm({
-      title: 'Cancel this flight booking?',
+      title: tx('cancelThisFlightBooking'),
       message: (
         <p>
-          {cancellationReason(previewData, t)} You will receive{' '}
-          {formatMoney(previewedAmount, previewData.currency)} and{' '}
-          {formatMoney(previewData.totalCents - previewedAmount, previewData.currency)} will not be refunded.
-          {roundTrip ? 'Cancelling a round trip cancels both flights. ' : ''}This cannot be undone.
+          {tx('previewdataYouWillReceiveAmountAnd', { previewData: cancellationReason(previewData, t), amount: formatMoney(previewedAmount, previewData.currency), amount2: formatMoney(previewData.totalCents - previewedAmount, previewData.currency), value: roundTrip ? `${tx('cancellingARoundTripCancelsBoth')} ` : '' })}
         </p>
       ),
-      confirmLabel: 'Cancel flight booking',
-      cancelLabel: 'Keep booking',
+      confirmLabel: tx('cancelFlightBooking'),
+      cancelLabel: tx('keepBooking'),
       destructive: true,
       onConfirm: () => submitCancellation(previewedAmount),
     });
@@ -156,15 +156,15 @@ export function FlightBookingCancellation({
 
   if (result) {
     return (
-      <Alert variant="success" title="Flight booking cancelled">
-        <p><StatusBadge status={result.status} /> All booked flight seats have been released.</p>
+      <Alert variant="success" title={tx('flightBookingCancelled')}>
+        <p><StatusBadge status={result.status} /> {tx('allBookedFlightSeatsHaveBeen')}</p>
         {result.refund ? (
           <p>
-            Refund: {formatMoney(result.refund.amountCents, result.refund.currency)} ·{' '}
+            {tx('refundAmount', { amount: formatMoney(result.refund.amountCents, result.refund.currency) })}{' '}
             <StatusBadge status={result.refund.status} />
           </p>
         ) : (
-          <p>No refund applies under the airline’s cancellation tiers.</p>
+          <p>{tx('noRefundAppliesUnderTheAirlines')}</p>
         )}
       </Alert>
     );
@@ -172,22 +172,22 @@ export function FlightBookingCancellation({
 
   return (
     <section className={`card ${styles.bookingCard}`} aria-labelledby="cancellation-heading">
-      <h2 id="cancellation-heading">Cancel flight booking</h2>
+      <h2 id="cancellation-heading">{tx('cancelFlightBooking')}</h2>
       {preview.isLoading || isSubmitting ? (
         <p role="status">
-          <Spinner size="sm" label={canRetryRefund ? 'Retrying flight refund' : 'Loading flight refund preview'} />{' '}
-          {canRetryRefund ? 'Retrying refund…' : preview.isLoading ? 'Loading refund preview…' : 'Cancelling flight booking…'}
+          <Spinner size="sm" label={canRetryRefund ? tx('retryingFlightRefund') : tx('loadingFlightRefundPreview')} />{' '}
+          {canRetryRefund ? tx('retryingRefund') : preview.isLoading ? tx('loadingRefundPreview') : tx('cancellingFlightBooking')}
         </p>
       ) : null}
       {amountChanged && !previewInvalidated && previewData ? (
-        <Alert variant="info" title="Refund amount updated">
-          The refund changed while you were reviewing. Check the updated amount below and confirm again if you still want to cancel.
+        <Alert variant="info" title={tx('refundAmountUpdated')}>
+          {tx('theRefundChangedWhileYouWere')}
         </Alert>
       ) : null}
       {previewError ? (
         <Alert
           variant="error"
-          title={canRetryRefund ? 'Refund needs another attempt' : 'We couldn’t load the refund preview'}
+          title={canRetryRefund ? tx('refundNeedsAnotherAttempt') : tx('weCouldntLoadTheRefundPreview')}
           hint={previewError.hint}
           onRetry={previewError.retryable && !isSubmitting
             ? canRetryRefund
@@ -196,7 +196,7 @@ export function FlightBookingCancellation({
                 ? () => void refreshPreview()
                 : () => void preview.mutate()
             : undefined}
-          retryLabel={canRetryRefund ? 'Retry refund' : 'Try again'}
+          retryLabel={canRetryRefund ? tx('retryRefund') : tx('tryAgain')}
         >
           {previewError.message}
         </Alert>
@@ -213,10 +213,10 @@ export function FlightBookingCancellation({
       {canRetryRefund && actionError ? (
         <Alert
           variant="error"
-          title="Refund needs another attempt"
+          title={tx('refundNeedsAnotherAttempt')}
           hint={actionError.hint}
           onRetry={!isSubmitting ? () => void retryRefund() : undefined}
-          retryLabel="Retry refund"
+          retryLabel={tx('retryRefund')}
         >
           {actionError.message}
         </Alert>
@@ -226,15 +226,15 @@ export function FlightBookingCancellation({
           <p>{cancellationReason(previewData, t)}</p>
           <dl className={styles.amounts}>
             <div>
-              <dt>Booking total</dt>
+              <dt>{tx('bookingTotal')}</dt>
               <dd>{formatMoney(previewData.totalCents, previewData.currency)}</dd>
             </div>
             <div>
-              <dt>Estimated refund</dt>
+              <dt>{tx('estimatedRefund')}</dt>
               <dd><strong>{formatMoney(previewData.refundAmountCents, previewData.currency)}</strong></dd>
             </div>
             <div>
-              <dt>Non-refundable amount</dt>
+              <dt>{tx('nonRefundableAmount')}</dt>
               <dd>{formatMoney(previewData.totalCents - previewData.refundAmountCents, previewData.currency)}</dd>
             </div>
           </dl>
@@ -244,7 +244,7 @@ export function FlightBookingCancellation({
             onClick={() => void requestCancellation()}
             disabled={isSubmitting}
           >
-            Cancel flight booking
+            {tx('cancelFlightBooking')}
           </button>
         </>
       ) : null}

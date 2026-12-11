@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/Alert';
 import { FormActions } from '@/components/FormActions';
@@ -26,6 +28,8 @@ interface Props {
 
 /** FLT-04: add a cabin to a flight, or change one. The price is typed in whole currency units and sent as cents. */
 export function CabinForm({ flightId, cabin, takenClasses, currency, onDone, onCancel }: Props) {
+  const p = usePhrase();
+  const t = useTranslations('cabinForm');
   const toast = useToast();
   const [values, setValues] = useState<CabinFormValues>(
     cabin
@@ -52,7 +56,7 @@ export function CabinForm({ flightId, cabin, takenClasses, currency, onDone, onC
     try {
       if (cabin) await updateCabin(flightId, cabin.id, body);
       else await addCabin(flightId, { ...body, cabinClass: values.cabinClass as Cabin['cabinClass'] });
-      toast.success(cabin ? 'Cabin updated.' : 'Cabin added.');
+      toast.success(cabin ? t('cabinUpdated') : t('cabinAdded'));
       onDone();
     } catch (error) {
       const split = splitErrors(error, FIELDS);
@@ -71,38 +75,38 @@ export function CabinForm({ flightId, cabin, takenClasses, currency, onDone, onC
   }
 
   return (
-    <form className="auth-form" onSubmit={onSubmit} noValidate aria-label={cabin ? 'Edit cabin' : 'Add cabin'}>
+    <form className="auth-form" onSubmit={onSubmit} noValidate aria-label={cabin ? t('editCabin') : t('addCabin')}>
       {formError ? (
         <Alert variant="error" hint={formError.hint} onRetry={formError.retryable ? () => void submit() : undefined}>
           {formError.message}
         </Alert>
       ) : null}
       {cabin ? (
-        <p>Cabin class: {CABIN_LABELS[cabin.cabinClass]}</p>
+        <p>{t('cabinClassCabinLabels', { CABIN_LABELS: p(CABIN_LABELS[cabin.cabinClass]) })}</p>
       ) : (
-        <SelectField label="Cabin class" required value={values.cabinClass} onChange={(event) => set('cabinClass')(event.target.value)} error={errors.cabinClass}>
-          <option value="">Choose a class</option>
+        <SelectField label={t('cabinClass')} required value={values.cabinClass} onChange={(event) => set('cabinClass')(event.target.value)} error={errors.cabinClass}>
+          <option value="">{t('chooseAClass')}</option>
           {CABIN_CLASSES.map((name) => (
             <option key={name} value={name} disabled={takenClasses.includes(name)}>
-              {CABIN_LABELS[name]}
-              {takenClasses.includes(name) ? ' (already added)' : ''}
+              {p(CABIN_LABELS[name])}
+              {takenClasses.includes(name) ? ` ${t('alreadyAdded')}` : ''}
             </option>
           ))}
         </SelectField>
       )}
       <TextField
-        label="Seats"
+        label={t('seats')}
         inputMode="numeric"
-        hint={cabin ? `${cabin.bookedSeats + cabin.heldSeats} seats are booked or held, so the total cannot go below that.` : undefined}
+        hint={cabin ? t('bookedseatsSeatsAreBookedOrHeld', { bookedSeats: cabin.bookedSeats + cabin.heldSeats }) : undefined}
         required
         value={values.totalSeats}
         onChange={(event) => set('totalSeats')(event.target.value)}
         error={errors.totalSeats}
       />
-      <TextField label={`Price per passenger (${currency})`} inputMode="decimal" hint="For example 450 or 450.50." required value={values.price} onChange={(event) => set('price')(event.target.value)} error={errors.price} />
-      <TextField label="Free bags" inputMode="numeric" required value={values.freeBags} onChange={(event) => set('freeBags')(event.target.value)} error={errors.freeBags} />
-      <TextField label="Maximum weight per bag (kg)" inputMode="numeric" required value={values.maxBagWeightKg} onChange={(event) => set('maxBagWeightKg')(event.target.value)} error={errors.maxBagWeightKg} />
-      <FormActions primaryLabel={cabin ? 'Save cabin' : 'Add cabin'} submitting={submitting} submittingLabel="Saving…" onCancel={onCancel} />
+      <TextField label={t('pricePerPassengerCurrency', { currency })} inputMode="decimal" hint={t('forExample450Or45050')} required value={values.price} onChange={(event) => set('price')(event.target.value)} error={errors.price} />
+      <TextField label={t('freeBags')} inputMode="numeric" required value={values.freeBags} onChange={(event) => set('freeBags')(event.target.value)} error={errors.freeBags} />
+      <TextField label={t('maximumWeightPerBagKg')} inputMode="numeric" required value={values.maxBagWeightKg} onChange={(event) => set('maxBagWeightKg')(event.target.value)} error={errors.maxBagWeightKg} />
+      <FormActions primaryLabel={cabin ? t('saveCabin') : t('addCabin')} submitting={submitting} submittingLabel={t('saving')} onCancel={onCancel} />
     </form>
   );
 }

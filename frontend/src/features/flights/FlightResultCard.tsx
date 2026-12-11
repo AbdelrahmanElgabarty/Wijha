@@ -1,3 +1,5 @@
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { FlightCabinClass, FlightCabinOption, FlightSearchItem } from '@/api/flights';
 import { formatInZone } from '@/lib/formatInZone';
@@ -23,46 +25,48 @@ export interface FlightResultCardProps {
  * FLT-17: each card links to the flight's own page with the baggage and cancellation details.
  */
 export function FlightResultCard({ flight, passengers, selectedCabin, onSelectCabin, detailsHref }: FlightResultCardProps) {
+  const p = usePhrase();
+  const t = useTranslations('flightResultCard');
   return (
-    <article className="flight-card" aria-label={`${flight.airline.name} flight ${flight.flightNumber}`}>
+    <article className="flight-card" aria-label={t('nameFlightFlightnumber', { name: flight.airline.name, flightNumber: flight.flightNumber })}>
       <header className="flight-card-header">
         <div>
           <p className="flight-airline">{flight.airline.name}</p>
           <p className="flight-number">{flight.flightNumber}</p>
         </div>
-        <p className="flight-route" aria-label={`${flight.departureAirport} to ${flight.arrivalAirport}`}>
+        <p className="flight-route" aria-label={t('departureairportToArrivalairport', { departureAirport: flight.departureAirport, arrivalAirport: flight.arrivalAirport })}>
           <span>{flight.departureAirport}</span>
-          <span aria-hidden="true">&#8594;</span>
+          <span className="direction-arrow" aria-hidden="true">&#8594;</span>
           <span>{flight.arrivalAirport}</span>
         </p>
       </header>
 
       <dl className="flight-times">
         <div>
-          <dt>Departs</dt>
+          <dt>{t('departs')}</dt>
           <dd>
             <time dateTime={flight.departureAt}>{formatInZone(flight.departureAt, flight.departureTimeZone, { showZone: true })}</time>
             <span className="flight-airport">{flight.departureAirport}</span>
           </dd>
         </div>
         <div>
-          <dt>Arrives</dt>
+          <dt>{t('arrives')}</dt>
           <dd>
             <time dateTime={flight.arrivalAt}>{formatInZone(flight.arrivalAt, flight.arrivalTimeZone, { showZone: true })}</time>
-            <DayMark mark={arrivalDayMark(flight.departureAt, flight.departureTimeZone, flight.arrivalAt, flight.arrivalTimeZone)} />
+            <DayMark mark={p(arrivalDayMark(flight.departureAt, flight.departureTimeZone, flight.arrivalAt, flight.arrivalTimeZone))} />
             <span className="flight-airport">{flight.arrivalAirport}</span>
           </dd>
         </div>
         <div>
-          <dt>Duration</dt>
-          <dd>{formatDuration(flight.departureAt, flight.arrivalAt)}</dd>
+          <dt>{t('duration')}</dt>
+          <dd>{p(formatDuration(flight.departureAt, flight.arrivalAt))}</dd>
         </div>
       </dl>
 
       <div className="flight-cabins">
-        <p className="flight-cabins-legend">Cabin and fare</p>
+        <p className="flight-cabins-legend">{t('cabinAndFare')}</p>
         {flight.cabins.length === 0 ? (
-          <p className="field-hint">No cabin has enough seats for this search.</p>
+          <p className="field-hint">{t('noCabinHasEnoughSeatsFor')}</p>
         ) : (
           <ul className="flight-cabin-list">
             {flight.cabins.map((cabin) => (
@@ -85,9 +89,9 @@ export function FlightResultCard({ flight, passengers, selectedCabin, onSelectCa
           <Link
             className="flight-details-link"
             href={detailsHref}
-            aria-label={`View details of ${flight.airline.name} flight ${flight.flightNumber}`}
+            aria-label={t('viewDetailsOfNameFlightFlightnumber', { name: flight.airline.name, flightNumber: flight.flightNumber })}
           >
-            View flight details
+            {t('viewFlightDetails')}
           </Link>
         </p>
       ) : null}
@@ -110,25 +114,27 @@ function CabinRow({
   selected: boolean;
   onSelect?: (cabin: FlightCabinOption) => void;
 }) {
+  const p = usePhrase();
+  const t = useTranslations('flightResultCard');
   return (
     <li className={`flight-cabin${selected ? ' flight-cabin-selected' : ''}`}>
-      <span className="flight-cabin-name">{CABIN_LABELS[cabin.cabinClass]}</span>
+      <span className="flight-cabin-name">{p(CABIN_LABELS[cabin.cabinClass])}</span>
       <span className="flight-cabin-price">
-        {formatMoney(cabin.priceCents, currency)} <span className="field-hint">per adult</span>
+        {formatMoney(cabin.priceCents, currency)} <span className="field-hint">{t('perAdult')}</span>
       </span>
-      <span className="flight-cabin-seats">{cabin.availableSeats} seats left</span>
+      <span className="flight-cabin-seats">{t('availableseatsSeatsLeft', { availableSeats: cabin.availableSeats })}</span>
       <span className="flight-cabin-total">
-        {formatMoney(cabin.priceCents * passengers, currency)} for {passengers} {passengers === 1 ? 'passenger' : 'passengers'} at the adult fare
+        {t('amountForPassengersPassengersAtThe', { amount: formatMoney(cabin.priceCents * passengers, currency), passengers })}
       </span>
       {onSelect ? (
         <button
           type="button"
           className="btn btn-sm flight-cabin-select"
           aria-pressed={selected}
-          aria-label={`${CABIN_LABELS[cabin.cabinClass]} fare on ${flightNumber}`}
+          aria-label={t('cabinLabelsFareOnFlightnumber', { CABIN_LABELS: p(CABIN_LABELS[cabin.cabinClass]), flightNumber })}
           onClick={() => onSelect(cabin)}
         >
-          {selected ? 'Selected' : 'Select'}
+          {selected ? t('selected') : t('select')}
         </button>
       ) : null}
     </li>
@@ -137,9 +143,10 @@ function CabinRow({
 
 /** Final test: "+1 day" next to an arrival on a later local date. */
 export function DayMark({ mark }: { mark: string }) {
+  const t = useTranslations('flightResultCard');
   if (!mark) return null;
   return (
-    <span className="flight-day-mark" title={`Arrives ${mark} in local time`}>
+    <span className="flight-day-mark" title={t('arrivesMarkInLocalTime', { mark })}>
       {mark}
     </span>
   );

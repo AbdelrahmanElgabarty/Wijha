@@ -1,11 +1,11 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
-import { toFriendlyError } from '@/lib/apiError';
 import { SITE_NAME } from '@/lib/brand';
 import { accountLinksFor, FORCED_PASSWORD_PATH, NEUTRAL_NAV_LINKS, navLinksFor, type NavLink } from '@/lib/roles';
 import { useAuth } from './AuthProvider';
@@ -33,6 +33,7 @@ function isCurrent(pathname: string, href: string): boolean {
  * when the route changes; the logo, bell and account menu stay in the bar.
  */
 export function Header() {
+  const toFriendlyError = useFriendlyError();
   const t = useTranslations('nav');
   const pathname = usePathname();
   const router = useRouter();

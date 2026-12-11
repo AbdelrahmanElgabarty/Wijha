@@ -1,3 +1,5 @@
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 export type ItinerarySection = 'days' | 'hotels' | 'flights' | 'bookings' | 'budget';
@@ -16,11 +18,13 @@ const SECTIONS: ReadonlyArray<{ id: ItinerarySection; label: string; suffix: str
  * tabs (scrolling sideways on a narrow phone) so they read as this trip's navigation, not as action buttons.
  */
 export function ItineraryTabs({ id, current }: { id: string; current: ItinerarySection }) {
+  const p = usePhrase();
+  const t = useTranslations('itineraryTabs');
   return (
-    <nav className="itinerary-tabs" aria-label="Itinerary sections">
+    <nav className="itinerary-tabs" aria-label={t('itinerarySections')}>
       {SECTIONS.map((section) => (
         <Link key={section.id} className="itinerary-tab" href={`/itineraries/${id}${section.suffix}`} aria-current={section.id === current ? 'page' : undefined}>
-          {section.label}
+          {p(section.label)}
         </Link>
       ))}
     </nav>

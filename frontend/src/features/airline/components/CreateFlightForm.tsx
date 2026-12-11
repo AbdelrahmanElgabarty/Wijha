@@ -1,5 +1,6 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -11,7 +12,7 @@ import { AirportPicker } from '@/components/pickers';
 import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { createFlight } from '../api';
 import { useOwnAirline } from '../useOwnAirline';
 import { flightTimeInputLimits, validateFlight, zoneLabel, type FlightFormErrors, type FlightFormValues } from '../flightForm';
@@ -34,6 +35,8 @@ const iata = (value: string | undefined) => (value && /^[A-Z]{3}$/.test(value) ?
  * Final test C2: `from`/`to` pre-fill the airports, for "Create the return flight" on a flight's page.
  */
 export function CreateFlightForm({ from, to }: { from?: string; to?: string } = {}) {
+  const toFriendlyError = useFriendlyError();
+  const tx = useTranslations('createFlightForm');
   const t = useTranslations('airlineFlights');
   const router = useRouter();
   const toast = useToast();
@@ -58,7 +61,7 @@ export function CreateFlightForm({ from, to }: { from?: string; to?: string } = 
     setSubmitting(true);
     try {
       const flight = await createFlight({ ...values, flightNumber: values.flightNumber.trim() });
-      toast.success(`Flight ${values.flightNumber.trim().toUpperCase()} created. Add its cabins next.`);
+      toast.success(tx('flightFlightnumberCreatedAddItsCabins', { flightNumber: values.flightNumber.trim().toUpperCase() }));
       router.push(`/airline/flights/${flight.id}`);
     } catch (error) {
       const friendly = toFriendlyError(error);
@@ -82,7 +85,7 @@ export function CreateFlightForm({ from, to }: { from?: string; to?: string } = 
   }
 
   const breadcrumbs = (
-    <Breadcrumbs items={[{ label: 'Home', href: '/airline' }, { label: 'Flights', href: '/airline/flights' }, { label: 'New flight' }]} />
+    <Breadcrumbs items={[{ label: tx('home'), href: '/airline' }, { label: tx('flights'), href: '/airline/flights' }, { label: tx('newFlight') }]} />
   );
   if (deactivated) {
     // B2: the server refuses a new flight for a deactivated airline, so the form is not offered (the banner above
@@ -90,7 +93,7 @@ export function CreateFlightForm({ from, to }: { from?: string; to?: string } = 
     return (
       <>
         {breadcrumbs}
-        <PageHeader title="Create a flight" description="You can’t create flights while your airline is deactivated." />
+        <PageHeader title={tx('createAFlight')} description={tx('youCantCreateFlightsWhileYour')} />
       </>
     );
   }
@@ -98,7 +101,7 @@ export function CreateFlightForm({ from, to }: { from?: string; to?: string } = 
   return (
     <>
       {breadcrumbs}
-      <PageHeader title="Create a flight" description="Enter the route and each time in the local time of its airport." />
+      <PageHeader title={tx('createAFlight')} description={tx('enterTheRouteAndEachTime')} />
       {isReturn ? <Alert variant="info">{t('returnPrefilled')}</Alert> : null}
       <p className="field-hint">{t('roundTripHint')}</p>
       <form className="auth-form" onSubmit={onSubmit} noValidate>
@@ -108,18 +111,18 @@ export function CreateFlightForm({ from, to }: { from?: string; to?: string } = 
           </Alert>
         ) : null}
         <TextField
-          label="Flight number"
+          label={tx('flightNumber')}
           name="flightNumber"
-          hint="Your airline's code followed by 1-4 digits, for example MS777."
+          hint={tx('yourAirlinesCodeFollowedBy1')}
           required
           value={values.flightNumber}
           onChange={(event) => set('flightNumber')(event.target.value)}
           error={errors.flightNumber}
         />
-        <AirportPicker label="Departure airport" required value={values.departureAirport} onChange={set('departureAirport')} error={errors.departureAirport} />
-        <AirportPicker label="Arrival airport" required value={values.arrivalAirport} onChange={set('arrivalAirport')} error={errors.arrivalAirport} />
+        <AirportPicker label={tx('departureAirport')} required value={values.departureAirport} onChange={set('departureAirport')} error={errors.departureAirport} />
+        <AirportPicker label={tx('arrivalAirport')} required value={values.arrivalAirport} onChange={set('arrivalAirport')} error={errors.arrivalAirport} />
         <TextField
-          label="Departure time"
+          label={tx('departureTime')}
           name="departureLocalTime"
           type="datetime-local"
           {...limits}
@@ -130,7 +133,7 @@ export function CreateFlightForm({ from, to }: { from?: string; to?: string } = 
           error={errors.departureLocalTime}
         />
         <TextField
-          label="Arrival time"
+          label={tx('arrivalTime')}
           name="arrivalLocalTime"
           type="datetime-local"
           {...limits}
@@ -147,7 +150,7 @@ export function CreateFlightForm({ from, to }: { from?: string; to?: string } = 
           arrivalZone={arrivalZone}
           arrivalAirport={values.arrivalAirport}
         />
-        <FormActions primaryLabel="Create flight" submitting={submitting} submittingLabel="Creating flight…" cancelHref="/airline" />
+        <FormActions primaryLabel={tx('createFlight')} submitting={submitting} submittingLabel={tx('creatingFlight')} cancelHref="/airline" />
       </form>
     </>
   );

@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -16,7 +19,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatMoney } from '@/lib/formatMoney';
-import { toFriendlyError } from '@/lib/apiError';
 import { CABIN_LABELS } from '../searchParams';
 import { FlightBookingItinerary } from './FlightBookingItinerary';
 import styles from './flight-bookings.module.css';
@@ -50,6 +52,9 @@ export interface FlightBookingsListProps {
 }
 
 export function FlightBookingsList({ group, page, initialData }: FlightBookingsListProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightBookingsList');
   const router = useRouter();
   const key = flightBookingsListKey({ group, page, limit: 10 });
   const request = useApi<FlightBookingsPage>(
@@ -58,7 +63,7 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
   );
   const data = request.data;
   const friendly = request.error ? toFriendlyError(request.error) : null;
-  const heading = GROUPS.find((item) => item.value === group)?.label ?? 'Upcoming';
+  const heading = GROUPS.find((item) => item.value === group)?.label ?? t('upcoming');
 
   useEffect(() => {
     if (!data) return;
@@ -69,12 +74,12 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
   return (
     <>
       <PageHeader
-        title="My flight bookings"
-        description="Review your upcoming, past and cancelled flight bookings."
-        action={<Link className="btn" href="/flights">Search flights</Link>}
+        title={t('myFlightBookings')}
+        description={t('reviewYourUpcomingPastAndCancelled')}
+        action={<Link className="btn" href="/flights">{t('searchFlights')}</Link>}
       />
 
-      <nav className={styles.tabs} aria-label="Flight booking groups">
+      <nav className={styles.tabs} aria-label={t('flightBookingGroups')}>
         {GROUPS.map((item) => (
           <Link
             aria-current={item.value === group ? 'page' : undefined}
@@ -82,13 +87,13 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
             href={flightBookingsHref(item.value)}
             key={item.value}
           >
-            {item.label}
+            {p(item.label)}
           </Link>
         ))}
       </nav>
 
       {!data && request.isLoading ? (
-        <div aria-busy="true" aria-label="Flight bookings">
+        <div aria-busy="true" aria-label={t('flightBookings')}>
           <Skeleton lines={5} />
           <Skeleton lines={4} />
         </div>
@@ -97,7 +102,7 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
       {!data && friendly ? (
         <Alert
           variant="error"
-          title="We couldn’t load your flight bookings"
+          title={t('weCouldntLoadYourFlightBookings')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => void request.mutate() : undefined}
         >
@@ -107,21 +112,21 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
 
       {data && data.items.length === 0 ? (
         <EmptyState
-          title={`No ${heading.toLowerCase()} flight bookings`}
+          title={t('noHeadingFlightBookings', { heading: heading.toLowerCase() })}
           description={
             group === 'UPCOMING'
-              ? 'When you book a flight, it will appear here.'
+              ? t('whenYouBookAFlightIt')
               : group === 'PAST'
-                ? 'Completed and departed bookings will appear here.'
-                : 'Bookings you cancel will appear here.'
+                ? t('completedAndDepartedBookingsWillAppear')
+                : t('bookingsYouCancelWillAppearHere')
           }
-          action={group === 'UPCOMING' ? { label: 'Search flights', href: '/flights' } : undefined}
+          action={group === 'UPCOMING' ? { label: t('searchFlights'), href: '/flights' } : undefined}
         />
       ) : null}
 
       {data && data.items.length > 0 ? (
         <>
-          <ul className={styles.list} aria-label={`${heading} flight bookings`}>
+          <ul className={styles.list} aria-label={t('headingFlightBookings', { heading })}>
             {data.items.map((item) => (
               <li key={item.id}>
                 <BookingCard item={item} />
@@ -129,10 +134,10 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
             ))}
           </ul>
           {data.totalPages > 1 ? (
-            <nav className={styles.pagination} aria-label="Flight booking pages">
-              {page > 1 ? <Link className="btn" href={flightBookingsHref(group, page - 1)} aria-label="Previous page">Previous</Link> : <span />}
-              <span>Page {data.page} of {data.totalPages}</span>
-              {page < data.totalPages ? <Link className="btn" href={flightBookingsHref(group, page + 1)} aria-label="Next page">Next</Link> : <span />}
+            <nav className={styles.pagination} aria-label={t('flightBookingPages')}>
+              {page > 1 ? <Link className="btn" href={flightBookingsHref(group, page - 1)} aria-label={t('previousPage')}>{t('previous')}</Link> : <span />}
+              <span>{t('pagePageOfTotalpages', { page: data.page, totalPages: data.totalPages })}</span>
+              {page < data.totalPages ? <Link className="btn" href={flightBookingsHref(group, page + 1)} aria-label={t('nextPage')}>{t('next')}</Link> : <span />}
             </nav>
           ) : null}
         </>
@@ -142,8 +147,10 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
 }
 
 function BookingCard({ item }: { item: FlightBookingListItem }) {
-  const route = `${item.flight.departureAirport} to ${item.flight.arrivalAirport}`;
-  const passengers = passengerSummary(item);
+  const p = usePhrase();
+  const t = useTranslations('flightBookingsList');
+  const route = t('departureairportToArrivalairport', { departureAirport: item.flight.departureAirport, arrivalAirport: item.flight.arrivalAirport });
+  const passengers = p(passengerSummary(item));
 
   return (
     <article className={`card ${styles.bookingCard}`}>
@@ -152,7 +159,7 @@ function BookingCard({ item }: { item: FlightBookingListItem }) {
           <h2>{route}</h2>
           <p className={styles.route}>
             {item.flight.flightNumber}
-            {item.segments.length > 1 ? ` · ${item.segments.length} flight segments` : ''}
+            {item.segments.length > 1 ? t('segmentcountFlightSegments', { segmentCount: item.segments.length }) : ''}
           </p>
         </div>
         <StatusBadge status={item.status} />
@@ -162,19 +169,19 @@ function BookingCard({ item }: { item: FlightBookingListItem }) {
 
       <dl className={styles.summary}>
         <div>
-          <dt>Booking reference</dt>
-          <dd>{item.bookingReference ?? (item.status === 'PENDING_PAYMENT' ? 'Available after payment' : 'Not available')}</dd>
+          <dt>{t('bookingReference')}</dt>
+          <dd>{item.bookingReference ?? (item.status === 'PENDING_PAYMENT' ? t('availableAfterPayment') : t('notAvailable'))}</dd>
         </div>
         <div>
-          <dt>Passengers</dt>
+          <dt>{t('passengers')}</dt>
           <dd>{passengers}</dd>
         </div>
         <div>
-          <dt>Cabin</dt>
-          <dd>{CABIN_LABELS[item.cabinClass]}</dd>
+          <dt>{t('cabin')}</dt>
+          <dd>{p(CABIN_LABELS[item.cabinClass])}</dd>
         </div>
         <div>
-          <dt>Total</dt>
+          <dt>{t('total')}</dt>
           <dd>{formatMoney(item.totalCents, item.currency)}</dd>
         </div>
       </dl>
@@ -183,9 +190,9 @@ function BookingCard({ item }: { item: FlightBookingListItem }) {
         <Link
           className="btn btn-primary"
           href={`/bookings/flights/${encodeURIComponent(item.id)}`}
-          aria-label={`View booking details for ${item.flight.flightNumber}`}
+          aria-label={t('viewBookingDetailsForFlightnumber', { flightNumber: item.flight.flightNumber })}
         >
-          View details
+          {t('viewDetails')}
         </Link>
       </div>
     </article>

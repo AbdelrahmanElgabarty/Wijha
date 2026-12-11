@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { flightDetailsKey, type FlightCabinClass, type FlightDetails } from '@/api/flights';
@@ -7,13 +8,10 @@ import { serverApi } from '@/lib/serverApi';
 import { FlightBookingWizard } from '@/features/flights/FlightBookingWizard';
 import { passengersFrom } from '@/features/flights/flightDetails';
 import { isCabinClass, isFlightId } from '@/features/flights/searchParams';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = {
-  title: `Book a flight | ${SITE_NAME}`,
-  description: 'Enter the passengers, hold the seats and pay to confirm the booking.',
-  robots: { index: false },
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return { ...(await pageMetadata(params, 'bookAFlight', 'enterThePassengersHoldTheSeats')), robots: { index: false } };
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

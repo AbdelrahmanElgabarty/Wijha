@@ -1,16 +1,22 @@
+import { usePageLocale } from '@/i18n/pageLocale';
+import { pageMetadata } from '@/i18n/metadata';
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import { PageHeader } from '@/components/PageHeader';
 import { RequireAuth } from '@/components/RequireAuth';
 import { FavouritesList } from '@/features/favourites/FavouritesList';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Favourites | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'favourites');
+}
 
 /** BON-02: /favourites, for any signed-in user (the backend sets no role on these routes). */
-export default function FavouritesPage() {
+export default function FavouritesPage({ params }: { params?: Promise<{ locale?: string }> }) {
+  usePageLocale(params);
+  const t = useTranslations('favouritesPage');
   return (
     <RequireAuth>
-      <PageHeader title="Favourites" description="Hotels and public itineraries you saved. The newest is first." />
+      <PageHeader title={t('favourites')} description={t('hotelsAndPublicItinerariesYouSaved')} />
       <FavouritesList />
     </RequireAuth>
   );

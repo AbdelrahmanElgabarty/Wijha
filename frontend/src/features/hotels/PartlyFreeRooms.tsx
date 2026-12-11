@@ -1,12 +1,14 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { partlyFreeHotelRoomsKey, type PartlyFreeHotelRooms } from '@/api/hotels';
 import { withQuery } from '@/api/types';
 import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
 import { formatMoney } from '@/lib/formatMoney';
-import { toFriendlyError } from '@/lib/apiError';
 import { freeRangeLabel, guestLimitText, roomTitle } from './hotelDetails';
 import styles from './hotel-details.module.css';
 
@@ -27,6 +29,9 @@ export function PartlyFreeRooms({
   checkOut: string;
   mode: 'preview' | 'booking';
 }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('partlyFreeRooms');
   const result = useApi<PartlyFreeHotelRooms>(partlyFreeHotelRoomsKey(hotelId, { checkIn, checkOut }));
   const page = `/hotels/${encodeURIComponent(hotelId)}${mode === 'booking' ? '/book' : ''}`;
 
@@ -35,7 +40,7 @@ export function PartlyFreeRooms({
     return (
       <Alert
         variant="warning"
-        title="We couldn’t check rooms that are free for part of your stay"
+        title={t('weCouldntCheckRoomsThatAre')}
         hint={friendly.hint}
         onRetry={friendly.retryable ? () => void result.mutate() : undefined}
       >
@@ -48,30 +53,28 @@ export function PartlyFreeRooms({
 
   return (
     <section className={styles.partlyFree} aria-labelledby="partly-free-title">
-      <h3 id="partly-free-title">Partly free for your dates</h3>
+      <h3 id="partly-free-title">{t('partlyFreeForYourDates')}</h3>
       <p className={styles.muted}>
-        These rooms are free on some of your nights only, so they can’t be booked for these dates. Pick one of their free
-        dates to book them.
+        {t('theseRoomsAreFreeOnSome')}
       </p>
       <div className={styles.roomGrid}>
         {rooms.map((room) => (
-          <article className={`card ${styles.roomCard}`} key={room.roomId} aria-label={`${roomTitle(room)}, partly free`}>
+          <article className={`card ${styles.roomCard}`} key={room.roomId} aria-label={t('roomPartlyFree', { room: roomTitle(room) })}>
             <div className={styles.roomHeading}>
               <div>
                 <h3>{roomTitle(room)}</h3>
                 <p className={styles.muted}>
-                  {room.beds} {room.beds === 1 ? 'bed' : 'beds'} · {guestLimitText(room.maxOccupancy)} ·{' '}
-                  {formatMoney(room.pricePerNightCents, room.currency)} per night
+                  {t('bedsBedsMaxoccupancyAmountPerNight', { beds: room.beds, maxOccupancy: p(guestLimitText(room.maxOccupancy)), amount: formatMoney(room.pricePerNightCents, room.currency) })}
                 </p>
               </div>
-              <span className="status-badge status-badge-warning">Not bookable for these dates</span>
+              <span className="status-badge status-badge-warning">{t('notBookableForTheseDates')}</span>
             </div>
             <ul className={styles.freeRanges}>
               {room.freeRanges.map((range) => (
                 <li key={range.startDate}>
-                  <strong>{freeRangeLabel(range)}</strong>{' '}
+                  <strong>{p(freeRangeLabel(range))}</strong>{' '}
                   <Link href={withQuery(page, { checkIn: range.startDate, checkOut: range.endDate })}>
-                    Search these dates
+                    {t('searchTheseDates')}
                   </Link>
                 </li>
               ))}

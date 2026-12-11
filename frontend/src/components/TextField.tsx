@@ -1,3 +1,4 @@
+import { usePhrase } from '@/i18n/phrases';
 import { useId } from 'react';
 import type { InputHTMLAttributes } from 'react';
 
@@ -15,6 +16,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * with it (aria-describedby), and an error also sets aria-invalid so the field is styled and read out as invalid.
  */
 export function TextField({ label, hint, error, required, className, ...input }: TextFieldProps) {
+  const p = usePhrase();
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -31,7 +33,7 @@ export function TextField({ label, hint, error, required, className, ...input }:
       </label>
       {hint ? (
         <p id={hintId} className="field-hint">
-          {hint}
+          {p(hint)}
         </p>
       ) : null}
       <input
@@ -44,7 +46,7 @@ export function TextField({ label, hint, error, required, className, ...input }:
       />
       {error ? (
         <p id={errorId} className="field-error">
-          {error}
+          {p(error)}
         </p>
       ) : null}
     </div>

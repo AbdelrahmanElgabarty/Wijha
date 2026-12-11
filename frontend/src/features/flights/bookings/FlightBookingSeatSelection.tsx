@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
   flightBookingSeatMapKey,
@@ -11,7 +13,6 @@ import {
 import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
 import { Skeleton } from '@/components/Skeleton';
-import { toFriendlyError } from '@/lib/apiError';
 import styles from './flight-bookings.module.css';
 import { cabinRows, LEFT_LETTERS, RIGHT_LETTERS, seatPosition } from './seatMapLayout';
 
@@ -44,6 +45,8 @@ function FlightSeatMap({
   seatSelections,
   onSelectionUpdated,
 }: FlightSeatMapProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightBookingSeatSelection');
   const [selectedPassengerIndex, setSelectedPassengerIndex] = useState(() => (
     passengers.findIndex((passenger) => passenger.passengerType !== 'INFANT')
   ));
@@ -82,7 +85,7 @@ function FlightSeatMap({
         });
         void seatMap.mutate({ ...seatMap.data, seats: updatedSeats }, { revalidate: false });
       }
-      setSuccessMessage(`${seat} selected for ${selectedPassenger.fullName}.`);
+      setSuccessMessage(t('seatSelectedForFullname', { seat, fullName: selectedPassenger.fullName }));
     } catch (error) {
       setSelectionError(toFriendlyError(error));
     } finally {
@@ -92,14 +95,14 @@ function FlightSeatMap({
 
   function seatLabel(seat: Seat): string {
     const position = seatPosition(seat.seat);
-    const name = `Seat ${seat.seat}${position ? `, ${position}` : ''}`;
-    if (seat.status === 'TAKEN') return `${name}, taken`;
+    const name = t('seatSeatValue', { seat: seat.seat, value: position ? `, ${position}` : '' });
+    if (seat.status === 'TAKEN') return t('nameTaken', { name });
     if (seat.status === 'YOURS') {
       return seat.seat === assignedSeat
-        ? `${name}, selected for ${selectedPassenger?.fullName ?? 'a passenger'}`
-        : `${name}, assigned to another passenger on this booking`;
+        ? t('nameSelectedForFullname', { name, fullName: selectedPassenger?.fullName ?? t('aPassenger') })
+        : t('nameAssignedToAnotherPassengerOn', { name });
     }
-    return `${name}, free${selectedPassenger ? `. Choose for ${selectedPassenger.fullName}` : ''}`;
+    return t('nameFreeValue', { name, value: selectedPassenger ? t('chooseForFullname', { fullName: selectedPassenger.fullName }) : '' });
   }
 
   function seatButton(seat: Seat | null, letter: string) {
@@ -129,13 +132,13 @@ function FlightSeatMap({
     <section className={styles.seatFlight} aria-labelledby={`seat-flight-${segmentIndex}`}>
       <div className={styles.seatFlightHeader}>
         <h3 id={`seat-flight-${segmentIndex}`}>
-          {segmentIndex === 0 ? 'Outbound' : segmentIndex === 1 ? 'Return' : `Flight ${segmentIndex + 1}`}
+          {segmentIndex === 0 ? t('outbound') : segmentIndex === 1 ? t('return') : t('flightSegmentindex', { segmentIndex: segmentIndex + 1 })}
         </h3>
         <span>{segment.flight.flightNumber}</span>
       </div>
 
       <label className="field">
-        <span>Choose a passenger</span>
+        <span>{t('chooseAPassenger')}</span>
         <select
           value={selectedPassengerIndex < 0 ? '' : selectedPassengerIndex}
           onChange={(event) => {
@@ -158,7 +161,7 @@ function FlightSeatMap({
       </label>
 
       {seatMap.isLoading ? (
-        <div aria-busy="true" aria-label="Seat map">
+        <div aria-busy="true" aria-label={t('seatMap')}>
           <Skeleton lines={4} />
         </div>
       ) : null}
@@ -166,10 +169,10 @@ function FlightSeatMap({
       {seatMap.error ? (
         <Alert
           variant="error"
-          title="We couldn’t load the seat map"
+          title={t('weCouldntLoadTheSeatMap')}
           hint={toFriendlyError(seatMap.error).hint}
           onRetry={() => void seatMap.mutate()}
-          retryLabel="Refresh seat map"
+          retryLabel={t('refreshSeatMap')}
         >
           {toFriendlyError(seatMap.error).message}
         </Alert>
@@ -178,13 +181,13 @@ function FlightSeatMap({
       {selectionError ? (
         <Alert
           variant="error"
-          title="We couldn’t select that seat"
+          title={t('weCouldntSelectThatSeat')}
           hint={selectionError.hint}
           onRetry={() => {
             setSelectionError(null);
             void seatMap.mutate();
           }}
-          retryLabel="Refresh seat map"
+          retryLabel={t('refreshSeatMap')}
         >
           {selectionError.message}
         </Alert>
@@ -195,16 +198,16 @@ function FlightSeatMap({
       {seatMap.data ? (
         <>
           {seatMap.data.seats.length === 0 ? (
-            <p className={styles.muted}>No seats are available in this cabin.</p>
+            <p className={styles.muted}>{t('noSeatsAreAvailableInThis')}</p>
           ) : (
             <>
-              <ul className={styles.seatLegend} aria-label="Seat availability">
-                <li><span className={`${styles.seatLegendSwatch} ${styles.seatFree}`} />Free</li>
-                <li><span className={`${styles.seatLegendSwatch} ${styles.seatTaken}`} />Taken</li>
-                <li><span className={`${styles.seatLegendSwatch} ${styles.seatYours}`} />On your booking</li>
+              <ul className={styles.seatLegend} aria-label={t('seatAvailability')}>
+                <li><span className={`${styles.seatLegendSwatch} ${styles.seatFree}`} />{t('free')}</li>
+                <li><span className={`${styles.seatLegendSwatch} ${styles.seatTaken}`} />{t('taken')}</li>
+                <li><span className={`${styles.seatLegendSwatch} ${styles.seatYours}`} />{t('onYourBooking')}</li>
               </ul>
-              <div className={styles.cabin} role="group" aria-label={`${segment.flight.flightNumber} seat map`}>
-                <p className={styles.cabinFront}>Front of the plane</p>
+              <div className={styles.cabin} role="group" aria-label={t('flightnumberSeatMap', { flightNumber: segment.flight.flightNumber })}>
+                <p className={styles.cabinFront}>{t('frontOfThePlane')}</p>
                 <div className={styles.cabinHeader} aria-hidden="true">
                   <span />
                   {LEFT_LETTERS.map((letter) => <span key={letter}>{letter}</span>)}
@@ -213,7 +216,7 @@ function FlightSeatMap({
                   <span />
                 </div>
                 {cabinRows(seatMap.data.seats).map((row) => (
-                  <div key={row.row} className={styles.cabinRow} role="group" aria-label={`Row ${row.row}`}>
+                  <div key={row.row} className={styles.cabinRow} role="group" aria-label={t('rowRow', { row: row.row })}>
                     <span className={styles.cabinRowNumber} aria-hidden="true">{row.row}</span>
                     {row.left.map((seat, index) => seatButton(seat, LEFT_LETTERS[index]))}
                     <span className={styles.cabinAisle} aria-hidden="true" />
@@ -221,7 +224,7 @@ function FlightSeatMap({
                     <span className={styles.cabinRowNumber} aria-hidden="true">{row.row}</span>
                   </div>
                 ))}
-                <p className={styles.cabinHint}>A and F are window seats, C and D are on the aisle.</p>
+                <p className={styles.cabinHint}>{t('aAndFAreWindowSeats')}</p>
               </div>
             </>
           )}
@@ -238,17 +241,18 @@ export function FlightBookingSeatSelection({
   seatSelections,
   onSelectionUpdated,
 }: SeatSelectionProps) {
+  const t = useTranslations('flightBookingSeatSelection');
   const selectablePassengers = passengers.filter((passenger) => passenger.passengerType !== 'INFANT');
 
   return (
     <section className={`card ${styles.bookingCard}`} aria-labelledby="seat-selection-title">
-      <h2 id="seat-selection-title">Choose your seats</h2>
+      <h2 id="seat-selection-title">{t('chooseYourSeats')}</h2>
       {passengers.length === 0 ? (
-        <p className={styles.muted}>Seat selection is unavailable because passenger details are missing.</p>
+        <p className={styles.muted}>{t('seatSelectionIsUnavailableBecausePassenger')}</p>
       ) : selectablePassengers.length === 0 ? (
-        <p className={styles.muted}>Infants do not occupy seats, so no seat selection is needed.</p>
+        <p className={styles.muted}>{t('infantsDoNotOccupySeatsSo')}</p>
       ) : segments.length === 0 ? (
-        <p className={styles.muted}>Flight details are unavailable, so seats cannot be selected.</p>
+        <p className={styles.muted}>{t('flightDetailsAreUnavailableSoSeats')}</p>
       ) : (
         <div className={styles.seatFlights}>
           {segments.map((segment, segmentIndex) => (

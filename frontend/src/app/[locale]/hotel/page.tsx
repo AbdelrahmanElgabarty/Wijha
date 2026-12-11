@@ -1,9 +1,11 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { HotelHomeClient } from '@/features/hotels/moderator/HotelHomeClient';
 import { loadModeratorHotelProfile } from '@/features/hotels/moderator/hotelModeratorServer';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Hotel | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'hotel');
+}
 
 export default async function HotelPage() {
   const { hotelId, profile } = await loadModeratorHotelProfile();

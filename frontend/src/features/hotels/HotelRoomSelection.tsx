@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -14,7 +17,6 @@ import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { bookingStatusPath } from '@/lib/checkout';
 import { formatMoney } from '@/lib/formatMoney';
-import { toFriendlyError } from '@/lib/apiError';
 import { isEmailNotVerified, VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
 import { guestLimitText, roomTitle } from './hotelDetails';
 import { PartlyFreeRooms } from './PartlyFreeRooms';
@@ -62,6 +64,9 @@ export function HotelRoomSelection({
   /** Booking 400s name the field that failed; the page shows the date ones under the date inputs. */
   onFieldErrors?: (errors: Record<string, string>) => void;
 }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelRoomSelection');
   const router = useRouter();
   const list = usePaginated<AvailableHotelRoom>(
     availableHotelRoomsKey(hotelId),
@@ -165,7 +170,7 @@ export function HotelRoomSelection({
     return (
       <Alert
         variant="error"
-        title="We couldn’t load the available rooms"
+        title={t('weCouldntLoadTheAvailableRooms')}
         hint={friendly.hint}
         onRetry={friendly.retryable ? () => void list.revalidate() : undefined}
       >
@@ -176,7 +181,7 @@ export function HotelRoomSelection({
 
   if (!list.data && list.isLoading) {
     return (
-      <div className={styles.roomGrid} aria-busy="true" aria-label="Available rooms">
+      <div className={styles.roomGrid} aria-busy="true" aria-label={t('availableRooms')}>
         <Skeleton lines={4} />
         <Skeleton lines={4} />
       </div>
@@ -188,9 +193,9 @@ export function HotelRoomSelection({
   if (mode === 'booking' && reviewing && selectedRooms.length > 0) {
     return (
       <section className={`card ${styles.bookingPanel}`} aria-labelledby="hotel-checkout-title">
-        <h2 id="hotel-checkout-title">Checkout</h2>
+        <h2 id="hotel-checkout-title">{p('Checkout')}</h2>
         <p>
-          Stay: <time dateTime={checkIn}>{checkIn}</time> – <time dateTime={checkOut}>{checkOut}</time>
+          {p('Stay:')} <time dateTime={checkIn}>{checkIn}</time> – <time dateTime={checkOut}>{checkOut}</time>
         </p>
         <ul>
           {selectedRooms.map(([roomId, room]) => (
@@ -206,11 +211,12 @@ export function HotelRoomSelection({
           </p>
         ) : null}
         <p className={styles.formHint}>
-          Checkout holds these rooms for 10 minutes and opens your reservation, where you pay before the countdown ends.
-          Nothing is charged until you pay there.
+          {p(
+            'Checkout holds these rooms for 10 minutes and opens your reservation, where you pay before the countdown ends. Nothing is charged until you pay there.',
+          )}
         </p>
         {bookingError ? (
-          <Alert variant="error" title="We couldn’t start your booking" hint={bookingError.hint}>
+          <Alert variant="error" title={p('We couldn’t start your booking')} hint={bookingError.hint}>
             {bookingError.message}
           </Alert>
         ) : null}
@@ -225,7 +231,7 @@ export function HotelRoomSelection({
             aria-busy={isBooking || undefined}
             onClick={() => void bookSelectedRooms()}
           >
-            {isBooking ? <Spinner size="sm" label="Holding your rooms…" /> : null} Checkout
+            {isBooking ? <Spinner size="sm" label={p('Holding your rooms…')} /> : null} {p('Checkout')}
           </button>
         </div>
       </section>
@@ -238,8 +244,8 @@ export function HotelRoomSelection({
     return (
       <div className={styles.roomSelection}>
         <EmptyState
-          title="No rooms are free for these dates"
-          description="Try different dates or check back later."
+          title={t('noRoomsAreFreeForThese')}
+          description={t('tryDifferentDatesOrCheckBack')}
         />
         {partlyFree}
       </div>
@@ -248,11 +254,11 @@ export function HotelRoomSelection({
 
   return (
     <div className={styles.roomSelection}>
-      {unverified ? <VerifyEmailWarning email={user?.email} reason="Rooms can only be held for a verified traveller." /> : null}
+      {unverified ? <VerifyEmailWarning email={user?.email} reason={t('roomsCanOnlyBeHeldFor')} /> : null}
       {list.error ? (
         <Alert
           variant="error"
-          title="These rooms may be out of date"
+          title={t('theseRoomsMayBeOutOf')}
           hint={toFriendlyError(list.error).hint}
           onRetry={toFriendlyError(list.error).retryable ? () => void list.revalidate() : undefined}
         >
@@ -274,7 +280,7 @@ export function HotelRoomSelection({
                 <div>
                   <h3>{roomTitle(room)}</h3>
                   <p className={styles.muted}>
-                    {room.beds} {room.beds === 1 ? 'bed' : 'beds'} · {guestLimitText(room.maxOccupancy)}
+                    {p(`${room.beds} ${room.beds === 1 ? 'bed' : 'beds'}`)} · {p(guestLimitText(room.maxOccupancy))}
                   </p>
                 </div>
                 {mode === 'booking' ? (
@@ -283,12 +289,12 @@ export function HotelRoomSelection({
                       type="checkbox"
                       checked={Boolean(occupants)}
                       onChange={(event) => toggleRoom(room, event.currentTarget.checked)}
-                      aria-label={`Select room ${room.name}`}
+                      aria-label={t('selectRoomName', { name: room.name })}
                       aria-invalid={roomIdError ? true : undefined}
                       aria-describedby={roomIdError ? `room-${room.roomId}-error` : undefined}
                       disabled={isBooking}
                     />
-                    <span>Select</span>
+                    <span>{t('select')}</span>
                   </label>
                 ) : null}
                 {roomIdError ? (
@@ -298,11 +304,11 @@ export function HotelRoomSelection({
 
               <dl className={styles.roomPrices}>
                 <div>
-                  <dt>Per night</dt>
+                  <dt>{t('perNight')}</dt>
                   <dd>{formatMoney(room.pricePerNightCents, room.currency)}</dd>
                 </div>
                 <div>
-                  <dt>Total for {room.nights} {room.nights === 1 ? 'night' : 'nights'}</dt>
+                  <dt>{t('totalForNightsNights', { nights: room.nights })}</dt>
                   <dd>{formatMoney(room.totalCents, room.currency)}</dd>
                 </div>
               </dl>
@@ -310,7 +316,7 @@ export function HotelRoomSelection({
               {mode === 'booking' && occupants ? (
                 <div className={styles.occupants}>
                   <label>
-                    Adults in room {room.name}
+                    {t('adultsInRoomName', { name: room.name })}
                     <select
                       value={occupants.adults}
                       onChange={(event) => setOccupants(room, 'adults', Number(event.currentTarget.value))}
@@ -327,7 +333,7 @@ export function HotelRoomSelection({
                     ) : null}
                   </label>
                   <label>
-                    Children (ages 0-17) in room {room.name}
+                    {t('childrenAges017InRoom', { name: room.name })}
                     <select
                       value={occupants.children}
                       onChange={(event) => setOccupants(room, 'children', Number(event.currentTarget.value))}
@@ -356,31 +362,30 @@ export function HotelRoomSelection({
 
       {mode === 'preview' ? (
         <section className={`card ${styles.bookingPanel}`}>
-          <p>Choose rooms and assign guests for your stay.</p>
+          <p>{t('chooseRoomsAndAssignGuestsFor')}</p>
           <Link
             className="btn btn-primary"
             href={withQuery(`/hotels/${encodeURIComponent(hotelId)}/book`, { checkIn, checkOut })}
           >
-            Choose rooms and guests
+            {t('chooseRoomsAndGuests')}
           </Link>
         </section>
       ) : null}
 
       {mode === 'booking' && selectedRooms.length > 0 ? (
         <section className={`card ${styles.bookingPanel}`} aria-labelledby="selected-rooms-title">
-          <h3 id="selected-rooms-title">Your room selection</h3>
+          <h3 id="selected-rooms-title">{t('yourRoomSelection')}</h3>
           <p>
-            {selectedRooms.length} {selectedRooms.length === 1 ? 'room' : 'rooms'} · {selectedAdults}{' '}
-            {selectedAdults === 1 ? 'adult' : 'adults'} · {selectedChildren}{' '}
-            {selectedChildren === 1 ? 'child' : 'children'}
+            {p(`${selectedRooms.length} ${selectedRooms.length === 1 ? 'room' : 'rooms'}`)} · {p(`${selectedAdults} ${selectedAdults === 1 ? 'adult' : 'adults'}`)} ·{' '}
+            {p(`${selectedChildren} ${selectedChildren === 1 ? 'child' : 'children'}`)}
           </p>
           {selectedCurrency ? (
-            <p>Total for stay: <strong>{formatMoney(selectedTotalCents, selectedCurrency)}</strong></p>
+            <p>{t('totalForStay')} <strong>{formatMoney(selectedTotalCents, selectedCurrency)}</strong></p>
           ) : null}
           {!canBook ? <p className={styles.formHint}>Assign at least one guest to each room and include an adult.</p> : null}
-          <p className={styles.formHint}>Next you see a summary. Checkout there starts a 10-minute hold on all selected rooms.</p>
+          <p className={styles.formHint}>{p('Next you see a summary. Checkout there starts a 10-minute hold on all selected rooms.')}</p>
           {bookingError && nonDateFieldErrors.length > 0 ? (
-            <Alert variant="error" title="We couldn’t start your booking" hint={bookingError.hint}>
+            <Alert variant="error" title={t('weCouldntStartYourBooking')} hint={bookingError.hint}>
               <p>{bookingError.message}</p>
               <ul>
                 {nonDateFieldErrors.map(([field, message]) => <li key={field}>{message}</li>)}
@@ -390,7 +395,7 @@ export function HotelRoomSelection({
           {bookingError && Object.keys(bookingError.fieldErrors).length === 0 ? (
             <Alert
               variant="error"
-              title="We couldn’t start your booking"
+              title={t('weCouldntStartYourBooking')}
               hint={bookingError.hint}
               onRetry={bookingError.retryable ? () => void bookSelectedRooms() : undefined}
             >
@@ -406,7 +411,7 @@ export function HotelRoomSelection({
               setReviewing(true);
             }}
           >
-            Continue to checkout
+            {p('Continue to checkout')}
           </button>
         </section>
       ) : null}

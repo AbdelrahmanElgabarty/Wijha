@@ -1,9 +1,11 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { RequireRole } from '@/components/RequireRole';
 import { AccountsClient } from './AccountsClient';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Accounts | Admin | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'accountsAdmin');
+}
 
 export default function AccountsPage() {
   return (

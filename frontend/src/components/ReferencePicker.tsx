@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useId, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 
@@ -60,6 +62,8 @@ export function ReferencePicker({
   placeholder,
   name,
 }: ReferencePickerProps) {
+  const p = usePhrase();
+  const t = useTranslations('referencePicker');
   const id = useId();
   const listId = `${id}-list`;
   const hintId = `${id}-hint`;
@@ -133,7 +137,7 @@ export function ReferencePicker({
   return (
     <div className="field picker">
       <label className="field-label" htmlFor={id}>
-        {label}
+        {p(label)}
         {required ? (
           <span className="field-required" aria-hidden="true">
             *
@@ -161,7 +165,7 @@ export function ReferencePicker({
           aria-busy={isLoading ? true : undefined}
           required={required}
           disabled={disabled}
-          placeholder={placeholder ?? 'Type to search'}
+          placeholder={placeholder ?? t('typeToSearch')}
           value={query ?? selected?.label ?? ''}
           onFocus={() => setOpen(true)}
           onBlur={() => (emptied ? clear() : close())}
@@ -173,7 +177,7 @@ export function ReferencePicker({
           onKeyDown={onKeyDown}
         />
         {!required && !disabled && value ? (
-          <button type="button" className="picker-clear" aria-label={`Clear ${label}`} onClick={clear}>
+          <button type="button" className="picker-clear" aria-label={t('clearLabel', { label: p(label) })} onClick={clear}>
             ×
           </button>
         ) : null}
@@ -181,7 +185,7 @@ export function ReferencePicker({
         {open && !isLoading && !loadError ? (
           <div className="picker-popup">
             {shown.length ? (
-              <ul id={listId} role="listbox" aria-label={label} className="picker-list">
+              <ul id={listId} role="listbox" aria-label={p(label)} className="picker-list">
                 {shown.map((option, index) => [
                   option.group && option.group !== shown[index - 1]?.group ? (
                     <li key={`group-${option.group}`} role="presentation" className="picker-group">
@@ -207,7 +211,7 @@ export function ReferencePicker({
               </ul>
             ) : (
               <p className="picker-empty" role="status">
-                {typed ? `No matches for “${typed}”.` : 'Nothing to choose from yet.'}
+                {typed ? t('noMatchesForTyped', { typed }) : t('nothingToChooseFromYet')}
               </p>
             )}
           </div>
@@ -215,7 +219,7 @@ export function ReferencePicker({
       </div>
       {isLoading ? (
         <p id={statusId} className="field-hint" role="status">
-          Loading…
+          {t('loading')}
         </p>
       ) : loadError ? (
         <p id={statusId} className="field-error" role="alert">

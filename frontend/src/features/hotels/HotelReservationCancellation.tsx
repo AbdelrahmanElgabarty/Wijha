@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
   cancelHotelBooking,
@@ -58,6 +61,9 @@ export function HotelReservationCancellation({
   /** Set when the loaded reservation is cancelled and its refund was never issued. */
   refundDueCents?: number;
 }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelReservationCancellation');
   const confirm = useConfirm();
   const [result, setResult] = useState<HotelCancellationResult | null>(null);
   const [actionError, setActionError] = useState<FriendlyError | null>(
@@ -105,17 +111,14 @@ export function HotelReservationCancellation({
     const percent = refundPercent(preview.data);
     try {
       await confirm({
-        title: 'Cancel this reservation?',
+        title: t('cancelThisReservation'),
         message: (
           <p>
-            The applicable tier refunds {percent}% of the full total. You’ll receive{' '}
-            {formatMoney(preview.data.refundCents, preview.data.currency)} and{' '}
-            {formatMoney(preview.data.nonRefundableCents, preview.data.currency)} will not be refunded.
-            This cannot be undone.
+            {t('theApplicableTierRefundsPercentOf', { percent, amount: formatMoney(preview.data.refundCents, preview.data.currency), amount2: formatMoney(preview.data.nonRefundableCents, preview.data.currency) })}
           </p>
         ),
-        confirmLabel: 'Cancel reservation',
-        cancelLabel: 'Keep reservation',
+        confirmLabel: t('cancelReservation'),
+        cancelLabel: t('keepReservation'),
         destructive: true,
         onConfirm: () => submitCancellation(preview.data?.refundCents),
       });
@@ -136,15 +139,15 @@ export function HotelReservationCancellation({
 
   if (result) {
     return (
-      <Alert variant="success" title="Reservation cancelled">
-        <p><StatusBadge status={result.booking.status} /> The rooms have been released.</p>
+      <Alert variant="success" title={t('reservationCancelled')}>
+        <p><StatusBadge status={result.booking.status} /> {t('theRoomsHaveBeenReleased')}</p>
         {result.refund ? (
           <p>
-            Refund: {formatMoney(result.refund.amountCents, result.refund.currency)} ·{' '}
+            {t('refundAmount', { amount: formatMoney(result.refund.amountCents, result.refund.currency) })}{' '}
             <StatusBadge status={result.refund.status} />
           </p>
         ) : (
-          <p>No refund applies under the hotel’s cancellation tiers.</p>
+          <p>{t('noRefundAppliesUnderTheHotels')}</p>
         )}
       </Alert>
     );
@@ -152,19 +155,19 @@ export function HotelReservationCancellation({
 
   return (
     <section className={`card ${styles.detailsSection}`} aria-labelledby="cancellation-heading">
-      <h2 id="cancellation-heading">Cancel reservation</h2>
+      <h2 id="cancellation-heading">{t('cancelReservation')}</h2>
       {preview.isLoading ? (
-        <p role="status"><Spinner size="sm" label="Loading refund preview" /> Loading refund preview…</p>
+        <p role="status"><Spinner size="sm" label={t('loadingRefundPreview2')} /> {t('loadingRefundPreview')}</p>
       ) : null}
       {amountChanged && preview.data ? (
-        <Alert variant="info" title="Refund amount updated">
-          The refund changed while you were reviewing. Check the updated amount below and confirm again if you still want to cancel.
+        <Alert variant="info" title={t('refundAmountUpdated')}>
+          {t('theRefundChangedWhileYouWere')}
         </Alert>
       ) : null}
       {previewError ? (
         <Alert
           variant="error"
-          title="We couldn’t load the refund preview"
+          title={t('weCouldntLoadTheRefundPreview')}
           hint={previewError.hint}
           onRetry={previewError.retryable ? () => void preview.mutate() : undefined}
         >
@@ -174,34 +177,33 @@ export function HotelReservationCancellation({
       {actionError && (canRetryRefund || !preview.data) ? (
         <Alert
           variant="error"
-          title={canRetryRefund ? 'Refund needs another attempt' : undefined}
+          title={canRetryRefund ? t('refundNeedsAnotherAttempt') : undefined}
           hint={actionError.hint}
           onRetry={actionError.retryable && !isSubmitting ? (canRetryRefund ? () => void retryRefund() : () => void requestCancellation()) : undefined}
-          retryLabel={canRetryRefund ? 'Retry refund' : 'Try again'}
+          retryLabel={canRetryRefund ? t('retryRefund') : t('tryAgain')}
         >
           {actionError.message}
         </Alert>
       ) : null}
       {canRetryRefund && isSubmitting ? (
-        <p role="status"><Spinner size="sm" label="Retrying refund" /> Retrying refund…</p>
+        <p role="status"><Spinner size="sm" label={t('retryingRefund2')} /> {t('retryingRefund')}</p>
       ) : null}
       {preview.data ? (
         <>
           <p>
-            Applied cancellation tier: {refundPercent(preview.data)}% refund, based on{' '}
-            {daysBeforeCheckIn(preview.data.daysBeforeCheckIn)} before check-in.
+            {t('appliedCancellationTierDataRefundBased', { data: refundPercent(preview.data), daysBeforeCheckIn: p(daysBeforeCheckIn(preview.data.daysBeforeCheckIn)) })}
           </p>
           <dl className={styles.summary}>
             <div>
-              <dt>Reservation total</dt>
+              <dt>{t('reservationTotal')}</dt>
               <dd>{formatMoney(preview.data.totalCents, preview.data.currency)}</dd>
             </div>
             <div>
-              <dt>Estimated refund</dt>
+              <dt>{t('estimatedRefund')}</dt>
               <dd><strong>{formatMoney(preview.data.refundCents, preview.data.currency)}</strong></dd>
             </div>
             <div>
-              <dt>Non-refundable amount</dt>
+              <dt>{t('nonRefundableAmount')}</dt>
               <dd>{formatMoney(preview.data.nonRefundableCents, preview.data.currency)}</dd>
             </div>
           </dl>
@@ -216,7 +218,7 @@ export function HotelReservationCancellation({
           ) : null}
           {bookingStatus === 'CONFIRMED' && !canRetryRefund ? (
             <button type="button" className={`btn btn-danger ${styles.cancellationAction}`} onClick={() => void requestCancellation()}>
-              Cancel reservation
+              {t('cancelReservation')}
             </button>
           ) : null}
         </>

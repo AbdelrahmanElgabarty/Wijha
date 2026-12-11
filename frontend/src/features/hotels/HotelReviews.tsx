@@ -1,5 +1,8 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useSWRConfig } from 'swr';
 import {
@@ -13,13 +16,15 @@ import { EmptyState } from '@/components/EmptyState';
 import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
 import { formatInZone } from '@/lib/formatInZone';
-import { toFriendlyError } from '@/lib/apiError';
 import { hotelStars } from './hotelDetails';
 import styles from './hotel-details.module.css';
 
 const REVIEW_PAGE_SIZE = 10;
 
 export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: HotelDetails }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelReviews');
+  const p = usePhrase();
   const [page, setPage] = useState(1);
   const [refreshError, setRefreshError] = useState<unknown>(null);
   const { mutate: mutateCache } = useSWRConfig();
@@ -65,11 +70,11 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
     <section className={styles.section} aria-labelledby="hotel-reviews-title">
       <div className={styles.sectionHeading}>
         <div>
-          <h2 id="hotel-reviews-title">Guest reviews</h2>
+          <h2 id="hotel-reviews-title">{t('guestReviews')}</h2>
           <p className={styles.muted}>
-            {averageRating === null ? 'No guest ratings yet' : `${averageRating.toFixed(1)} out of 5`}
+            {averageRating === null ? t('noGuestRatingsYet') : t('averageratingOutOf5', { averageRating: averageRating.toFixed(1) })}
             {' · '}
-            {reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}
+            {p(`${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}`)}
           </p>
         </div>
       </div>
@@ -77,7 +82,7 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
       {friendly && !data ? (
         <Alert
           variant="error"
-          title="We couldn’t load the reviews"
+          title={t('weCouldntLoadTheReviews')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => void mutate() : undefined}
         >
@@ -86,7 +91,7 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
       ) : null}
 
       {!data && isLoading ? (
-        <div className={styles.reviewList} aria-busy="true" aria-label="Guest reviews">
+        <div className={styles.reviewList} aria-busy="true" aria-label={t('guestReviews')}>
           <Skeleton lines={3} />
           <Skeleton lines={3} />
         </div>
@@ -95,7 +100,7 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
       {data && friendly ? (
         <Alert
           variant="error"
-          title="These reviews may be out of date"
+          title={t('theseReviewsMayBeOutOf')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => {
             if (refreshError) void refreshReviews().catch(() => undefined);
@@ -107,7 +112,7 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
       ) : null}
 
       {data && data.reviewCount === 0 ? (
-        <EmptyState title="No reviews yet" description="Guest reviews will appear here after a stay is completed." />
+        <EmptyState title={t('noReviewsYet')} description={t('guestReviewsWillAppearHereAfter')} />
       ) : null}
 
       {data && data.reviewCount > 0 ? (
@@ -119,13 +124,13 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
                   <strong>{review.authorName}</strong>
                   <time dateTime={review.createdAt}>{formatInZone(review.createdAt, 'UTC', { dateOnly: true })}</time>
                 </div>
-                <p className={styles.reviewStars} aria-label={`${review.rating} out of 5 stars`}>
+                <p className={styles.reviewStars} aria-label={t('ratingOutOf5Stars', { rating: review.rating })}>
                   <span aria-hidden="true">{hotelStars(review.rating)}</span>
                 </p>
-                <p className={styles.reviewComment}>{review.comment || 'No written review.'}</p>
+                <p className={styles.reviewComment}>{review.comment || t('noWrittenReview')}</p>
                 {review.reply ? (
                   <div className={styles.reviewReply}>
-                    <strong>Hotel reply</strong>
+                    <strong>{t('hotelReply')}</strong>
                     <p>{review.reply}</p>
                   </div>
                 ) : null}
@@ -134,14 +139,14 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
                   <AdminHideButton
                     type="REVIEW"
                     id={review.id}
-                    name={`${review.authorName} · ${review.rating} out of 5 stars`}
+                    name={`${review.authorName} · ${p(`${review.rating} out of 5 stars`)}`}
                     small
                     onHidden={refreshReviews}
                   />
                   <AdminDeleteButton
                     type="REVIEW"
                     id={review.id}
-                    name={`${review.authorName} · ${review.rating} out of 5 stars`}
+                    name={`${review.authorName} · ${p(`${review.rating} out of 5 stars`)}`}
                     small
                     onDeleted={refreshReviews}
                     onUncertain={refreshReviews}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { SavedItem } from './api';
 import styles from './saved.module.css';
@@ -17,6 +18,7 @@ interface SaveToggleProps {
 
 /** ITN-25 and ITN-26: "Save to itinerary" on a result card, and "Remove" once it is saved. */
 export function SaveToggle({ subject, saved, ready, onSave, onRemove }: SaveToggleProps) {
+  const t = useTranslations('saveToggle');
   const [busy, setBusy] = useState(false);
 
   async function click() {
@@ -32,11 +34,11 @@ export function SaveToggle({ subject, saved, ready, onSave, onRemove }: SaveTogg
     <div className={styles.toggle}>
       {saved ? (
         <span className={styles.badge} role="status">
-          Saved to this itinerary
+          {t('savedToThisItinerary')}
         </span>
       ) : null}
       <button type="button" className={saved ? 'btn' : 'btn btn-primary'} disabled={!ready || busy} aria-busy={busy} onClick={() => void click()}>
-        {saved ? `Remove ${subject} from this itinerary` : `Save ${subject} to this itinerary`}
+        {saved ? t('removeSubjectFromThisItinerary', { subject }) : t('saveSubjectToThisItinerary', { subject })}
       </button>
     </div>
   );

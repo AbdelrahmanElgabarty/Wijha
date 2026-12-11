@@ -1910,6 +1910,11 @@ a.btn {
   color: var(--muted);
   font-size: var(--font-size-sm);
 }
+/* "From -> to" and "start -> end": the arrow follows the reading direction. */
+[dir='rtl'] .direction-arrow {
+  display: inline-block;
+  transform: scaleX(-1);
+}
 .flight-route {
   display: flex;
   align-items: center;

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { loginUrl } from '@/lib/returnTo';
@@ -24,6 +25,7 @@ export interface RequireAuthProps {
  * for the person: the backend enforces access on every request regardless.
  */
 export function RequireAuth({ children, action, allowMustChange = false, resumeAfterLogin = true }: RequireAuthProps) {
+  const t = useTranslations('requireAuth');
   const { user, loading, signedOutFrom, forgetSignedOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -55,11 +57,11 @@ export function RequireAuth({ children, action, allowMustChange = false, resumeA
 
   if (user && !forced) return <>{children}</>;
   const label = forced
-    ? 'Taking you to change your password'
+    ? t('takingYouToChangeYourPassword')
     : justSignedOut
-      ? 'Signing you out'
+      ? t('signingYouOut')
       : guest
-        ? 'Taking you to sign in'
-        : 'Checking your session';
+        ? t('takingYouToSignIn')
+        : t('checkingYourSession');
   return <Spinner label={label} />;
 }

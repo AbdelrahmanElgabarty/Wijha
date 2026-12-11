@@ -1,5 +1,6 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -14,7 +15,6 @@ import { useConfirm } from '@/components/ConfirmProvider';
 import { Pagination } from '@/components/Pagination';
 import { useToast } from '@/components/ToastProvider';
 import { emptyMessages } from '@/components/emptyMessages';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { loginUrl } from '@/lib/returnTo';
 import { CommentBox } from './CommentBox';
@@ -35,6 +35,7 @@ const lastPageFor = (count: number) => Math.max(1, Math.ceil(count / COMMENTS_PE
  * The first page arrives with the cached post page and is refreshed in the browser, so a new comment is never missed.
  */
 export function PostComments({ post }: { post: PostDetail }) {
+  const toFriendlyError = useFriendlyError();
   const t = useTranslations('adminHide');
   const tc = useTranslations('postComments');
   const { user } = useAuth();
@@ -50,7 +51,7 @@ export function PostComments({ post }: { post: PostDetail }) {
 
   async function add(body: string) {
     await addComment(post.id, body);
-    toast.success('Comment posted.');
+    toast.success(tc('commentPosted'));
     // Oldest first: the new comment is on the last page.
     const last = lastPageFor(total + 1);
     if (last === page) await comments.mutate();
@@ -61,7 +62,7 @@ export function PostComments({ post }: { post: PostDetail }) {
     await editComment(comment.id, body);
     setEditingId(null);
     await comments.mutate();
-    toast.success('Comment updated.');
+    toast.success(tc('commentUpdated'));
   }
 
   /** After a comment is gone, a page that is now empty falls back to the one before it. */
@@ -73,14 +74,14 @@ export function PostComments({ post }: { post: PostDetail }) {
 
   async function remove(comment: PostComment) {
     if (!(await confirm({
-      title: 'Delete your comment?',
-      message: 'It is removed from the post for good. This cannot be undone.',
-      confirmLabel: 'Delete comment',
+      title: tc('deleteYourComment'),
+      message: tc('itIsRemovedFromThePost'),
+      confirmLabel: tc('deleteComment'),
       destructive: true,
     }))) return;
     try {
       await deleteComment(comment.id);
-      toast.success('Comment deleted.');
+      toast.success(tc('commentDeleted'));
       await afterRemoved();
     } catch (error) {
       toast.error(toFriendlyError(error).message);
@@ -89,10 +90,10 @@ export function PostComments({ post }: { post: PostDetail }) {
 
   return (
     <section aria-labelledby="comments-heading" className={styles.comments}>
-      <h2 id="comments-heading">Comments ({total})</h2>
+      <h2 id="comments-heading">{tc('commentsTotal', { total })}</h2>
       {comments.error && !data ? (
         <Alert variant="error" hint={toFriendlyError(comments.error).hint} onRetry={() => void comments.mutate()}>
-          We couldn&apos;t load the comments.
+          {tc('weCouldntLoadTheComments')}
         </Alert>
       ) : (data?.comments ?? []).length === 0 ? (
         <p className={styles.meta}>{emptyMessages.comments.title}.</p>
@@ -115,15 +116,15 @@ export function PostComments({ post }: { post: PostDetail }) {
                   {edited ? (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span>edited</span>
+                      <span>{tc('edited')}</span>
                     </>
                   ) : null}
                   {/* GEN-10: only its author and admins ever receive a hidden comment; say so to them. */}
                   {comment.isHidden ? <span className="status-badge status-badge-error">{t('hiddenBadge')}</span> : null}
                 </p>
                 {editingId === comment.id ? (
-                  <CommentBox label="Edit your comment" submitLabel="Save comment" initialText={comment.body}
-                    conflictMessage="A moderator hid this comment, so it can no longer be edited."
+                  <CommentBox label={tc('editYourComment')} submitLabel={tc('saveComment')} initialText={comment.body}
+                    conflictMessage={tc('aModeratorHidThisCommentSo')}
                     onSave={(body) => save(comment, body)} onCancel={() => setEditingId(null)} />
                 ) : (
                   <>
@@ -131,8 +132,8 @@ export function PostComments({ post }: { post: PostDetail }) {
                     <div className={styles.commentActions}>
                       {mine ? (
                         <>
-                          <button type="button" className="btn" onClick={() => setEditingId(comment.id)}>Edit</button>
-                          <button type="button" className="btn btn-danger" onClick={() => void remove(comment)}>Delete</button>
+                          <button type="button" className="btn" onClick={() => setEditingId(comment.id)}>{tc('edit')}</button>
+                          <button type="button" className="btn btn-danger" onClick={() => void remove(comment)}>{tc('delete')}</button>
                         </>
                       ) : user?.role === 'ADMIN' ? (
                         <>
@@ -142,7 +143,7 @@ export function PostComments({ post }: { post: PostDetail }) {
                           <AdminDeleteButton type="COMMENT" id={comment.id} small onDeleted={afterRemoved} />
                         </>
                       ) : (
-                        <ReportButton targetType="COMMENT" targetId={comment.id} label="Report comment" />
+                        <ReportButton targetType="COMMENT" targetId={comment.id} label={tc('reportComment')} />
                       )}
                     </div>
                   </>
@@ -155,9 +156,9 @@ export function PostComments({ post }: { post: PostDetail }) {
       {totalPages > 1 ? <Pagination page={page} totalPages={totalPages} total={total} limit={COMMENTS_PER_PAGE} onPageChange={setPage} /> : null}
 
       {user ? (
-        <CommentBox label="Add a comment" submitLabel="Post comment" clearOnSave onSave={add} />
+        <CommentBox label={tc('addAComment')} submitLabel={tc('postComment')} clearOnSave onSave={add} />
       ) : (
-        <p><Link href={loginUrl(postHref(post.id))}>Log in to comment</Link></p>
+        <p><Link href={loginUrl(postHref(post.id))}>{tc('logInToComment')}</Link></p>
       )}
     </section>
   );

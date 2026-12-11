@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { editPostHref, type PostDetail } from '@/api/blog';
@@ -18,6 +19,7 @@ import styles from '../blog.module.css';
  * depends on who is reading (their like, their comments, the forms) lives in these client components.
  */
 export function PostEngagement({ post }: { post: PostDetail }) {
+  const t = useTranslations('postEngagement');
   const { user } = useAuth();
   const router = useRouter();
   const isAuthor = user?.id === post.author.id;
@@ -32,7 +34,7 @@ export function PostEngagement({ post }: { post: PostDetail }) {
         {/* BLG-04: only the author sees Edit (row 32) and Delete; the backend also refuses anyone else (404). */}
         {isAuthor ? (
           <>
-            <Link className="btn btn-sm" href={editPostHref(post.id)}>Edit post</Link>
+            <Link className="btn btn-sm" href={editPostHref(post.id)}>{t('editPost')}</Link>
             <DeleteOwnPost post={post} />
           </>
         ) : user?.role === 'ADMIN' ? (
@@ -43,7 +45,7 @@ export function PostEngagement({ post }: { post: PostDetail }) {
             <AdminDeleteButton type="POST" id={post.id} name={post.title} small onDeleted={leave} />
           </>
         ) : (
-          <ReportButton targetType="POST" targetId={post.id} label="Report post" />
+          <ReportButton targetType="POST" targetId={post.id} label={t('reportPost')} />
         )}
       </div>
       <PostComments post={post} />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { homePathFor, type Role } from '@/lib/roles';
@@ -15,18 +16,19 @@ export interface RequireRoleProps {
 }
 
 function RoleGate({ roles, children }: RequireRoleProps) {
+  const t = useTranslations('requireRole');
   const { user } = useAuth();
   if (!user) return null; // RequireAuth only renders this with a user
   if (roles.includes(user.role)) return <>{children}</>;
   return (
     <>
-      <PageHeader title="No access" />
-      <Alert variant="error" hint="Sign in with an account that has access, or go back to your own page.">
-        You do not have access to this page.
+      <PageHeader title={t('noAccess')} />
+      <Alert variant="error" hint={t('signInWithAnAccountThat')}>
+        {t('youDoNotHaveAccessTo')}
       </Alert>
       <p>
         <Link className="btn btn-primary" href={homePathFor(user.role)}>
-          Go to your home
+          {t('goToYourHome')}
         </Link>
       </p>
     </>

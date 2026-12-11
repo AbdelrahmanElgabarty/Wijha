@@ -1,12 +1,12 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hideContent, type AdminContentType } from '@/api/admin';
 import { useAuth } from '@/components/AuthProvider';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError } from '@/lib/apiError';
 
 interface AdminHideButtonProps {
   type: AdminContentType;
@@ -30,6 +30,7 @@ export function AdminHideButton(props: AdminHideButtonProps) {
 }
 
 function HideControl({ type, id, name, onHidden, small = false }: AdminHideButtonProps) {
+  const toFriendlyError = useFriendlyError();
   const t = useTranslations('adminHide');
   const confirm = useConfirm();
   const toast = useToast();

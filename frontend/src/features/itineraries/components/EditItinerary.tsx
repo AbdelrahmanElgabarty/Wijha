@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
@@ -9,7 +11,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { itineraryPath, updateItinerary, type Itinerary } from '../api';
 import { useItineraryActions } from '../useItineraryActions';
 import { ItineraryForm } from './ItineraryForm';
@@ -25,6 +26,8 @@ const crumbs = (id: string, title: string) => [
 
 /** ITN-01 and ITN-20: edit the basics, share or unshare, and delete one itinerary. */
 export function EditItinerary({ id }: { id: string }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('editItinerary');
   const router = useRouter();
   const toast = useToast();
   const { busyId, toggleVisibility, remove } = useItineraryActions();
@@ -34,7 +37,7 @@ export function EditItinerary({ id }: { id: string }) {
   if (isLoading) {
     return (
       <>
-        <Spinner label="Loading itinerary" />
+        <Spinner label={t('loadingItinerary')} />
         <Skeleton lines={4} />
       </>
     );
@@ -51,44 +54,44 @@ export function EditItinerary({ id }: { id: string }) {
   return (
     <>
       <Breadcrumbs items={crumbs(data.id, data.title)} />
-      <PageHeader title="Edit itinerary" description="Change the basics, choose who can see it, or delete it." />
+      <PageHeader title={t('editItinerary')} description={t('changeTheBasicsChooseWhoCan')} />
       <div className="itinerary-sections">
-        <Card title="Basics">
+        <Card title={t('basics')}>
           <ItineraryForm
             // A form reads its values once. Remounting when the SAVED basics change stops it from sending stale
             // cached values back; sharing changes do not remount it, so typed edits survive them.
             key={JSON.stringify([data.title, data.countryCodes, data.startDate])}
             defaultValues={{ title: data.title, countryCodes: data.countryCodes, startDate: data.startDate }}
-            submitLabel="Save changes"
-            submittingLabel="Saving…"
+            submitLabel={t('saveChanges')}
+            submittingLabel={t('saving')}
             cancelHref={`/itineraries/${data.id}`}
-            startDateHint="Changing it moves the date of every day."
+            startDateHint={t('changingItMovesTheDateOf')}
             onSave={async (values) => {
               const saved = await updateItinerary(id, values);
               await mutate(saved, { revalidate: false });
-              toast.success('Itinerary saved.');
+              toast.success(t('itinerarySaved'));
             }}
           />
         </Card>
-        <Card title="Sharing">
+        <Card title={t('sharing')}>
           <p>
             <VisibilityBadge visibility={data.visibility} isHidden={data.isHidden} />
           </p>
           <p>
             {data.isHidden
-              ? 'An admin hid this itinerary. Only you and admins can see it.'
+              ? t('anAdminHidThisItineraryOnly')
               : data.visibility === 'PUBLIC'
-                ? 'Anyone can find and read this itinerary. Only you can change it.'
-                : 'Only you can see this itinerary.'}
+                ? t('anyoneCanFindAndReadThis')
+                : t('onlyYouCanSeeThisItinerary')}
           </p>
           <button type="button" className="btn" disabled={busyId === id} onClick={() => void toggleVisibility(data, () => mutate())}>
-            {data.visibility === 'PUBLIC' ? 'Make private' : 'Make public'}
+            {data.visibility === 'PUBLIC' ? t('makePrivate') : t('makePublic')}
           </button>
         </Card>
-        <Card title="Delete">
-          <p>Deleting removes the itinerary with its days, activities and budget. It cannot be undone.</p>
+        <Card title={t('delete')}>
+          <p>{t('deletingRemovesTheItineraryWithIts')}</p>
           <button type="button" className="btn btn-danger" onClick={() => void remove(data, () => router.push('/itineraries'))}>
-            Delete itinerary
+            {t('deleteItinerary')}
           </button>
         </Card>
       </div>

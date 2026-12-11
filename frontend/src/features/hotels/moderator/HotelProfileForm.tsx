@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useId, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -12,7 +15,7 @@ import { FormActions } from '@/components/FormActions';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import styles from './hotelModerator.module.css';
 
@@ -58,6 +61,9 @@ export function HotelProfileForm({
   hotel: HotelProfile;
   onSaved: (updated: HotelProfileUpdateResponse) => Promise<unknown>;
 }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelProfileForm');
   const toast = useToast();
   const descriptionId = useId();
   const amenitiesId = useId();
@@ -104,7 +110,7 @@ export function HotelProfileForm({
       if (remaining !== null) setFormError(toFriendlyError(error));
       return;
     }
-    toast.success('Hotel profile saved.');
+    toast.success(t('hotelProfileSaved'));
   });
 
   return (
@@ -119,14 +125,14 @@ export function HotelProfileForm({
         </Alert>
       ) : null}
       <div className={styles.formGrid}>
-        <TextField label="Hotel name" required maxLength={100} error={errors.name?.message} {...register('name')} />
-        <TextField label="Street address" required maxLength={200} error={errors.address?.message} {...register('address')} />
+        <TextField label={t('hotelName')} required maxLength={100} error={errors.name?.message} {...register('name')} />
+        <TextField label={t('streetAddress')} required maxLength={200} error={errors.address?.message} {...register('address')} />
         <Controller
           control={control}
           name="countryCode"
           render={({ field }) => (
             <CountryPicker
-              label="Country"
+              label={t('country')}
               required
               name={field.name}
               value={field.value}
@@ -143,7 +149,7 @@ export function HotelProfileForm({
           name="cityId"
           render={({ field }) => (
             <CityPicker
-              label="City"
+              label={t('city')}
               required
               countryCode={countryCode || undefined}
               name={field.name}
@@ -154,17 +160,17 @@ export function HotelProfileForm({
             />
           )}
         />
-        <SelectField label="Star class" required error={errors.starRating?.message} {...register('starRating')}>
-          <option value="">Choose a star class</option>
+        <SelectField label={t('starClass')} required error={errors.starRating?.message} {...register('starRating')}>
+          <option value="">{t('chooseAStarClass')}</option>
           {[1, 2, 3, 4, 5].map((stars) => (
             <option key={stars} value={stars}>
-              {stars} {stars === 1 ? 'star' : 'stars'}
+              {p(`${stars} ${stars === 1 ? 'star' : 'stars'}`)}
             </option>
           ))}
         </SelectField>
         <div className={`field ${styles.formWide}`}>
           <label className="field-label" htmlFor={descriptionId}>
-            Description <span className="field-required" aria-hidden="true">*</span>
+            {t('description')} <span className="field-required" aria-hidden="true">*</span>
           </label>
           <textarea
             id={descriptionId}
@@ -177,12 +183,12 @@ export function HotelProfileForm({
             {...register('description')}
           />
           {errors.description?.message ? (
-            <p id={descriptionErrorId} className="field-error">{errors.description.message}</p>
+            <p id={descriptionErrorId} className="field-error">{p(errors.description.message)}</p>
           ) : null}
         </div>
         <div className={`field ${styles.formWide}`}>
-          <label className="field-label" htmlFor={amenitiesId}>Amenities</label>
-          <p id={amenitiesHintId} className="field-hint">Separate amenities with commas or new lines; up to 30.</p>
+          <label className="field-label" htmlFor={amenitiesId}>{t('amenities')}</label>
+          <p id={amenitiesHintId} className="field-hint">{t('separateAmenitiesWithCommasOrNew')}</p>
           <textarea
             id={amenitiesId}
             className="field-input"
@@ -192,11 +198,11 @@ export function HotelProfileForm({
             {...register('amenities')}
           />
           {errors.amenities?.message ? (
-            <p id={amenitiesErrorId} className="field-error">{errors.amenities.message}</p>
+            <p id={amenitiesErrorId} className="field-error">{p(errors.amenities.message)}</p>
           ) : null}
         </div>
       </div>
-      <FormActions primaryLabel="Save profile" submitting={isSubmitting} submittingLabel="Saving profile…" cancelHref="/hotel" />
+      <FormActions primaryLabel={t('saveProfile')} submitting={isSubmitting} submittingLabel={t('savingProfile')} cancelHref="/hotel" />
     </form>
   );
 }

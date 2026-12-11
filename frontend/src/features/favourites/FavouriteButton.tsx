@@ -1,12 +1,13 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import { useAuth } from '@/components/AuthProvider';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError, api } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { loginUrl } from '@/lib/returnTo';
 import { FORCED_PASSWORD_PATH } from '@/lib/roles';
 import { ALL_FAVOURITES_KEY, FAVOURITES_PATH, loadAllFavourites, type Favourite, type FavouriteType } from './api';
@@ -32,6 +33,8 @@ const EMPTY_HEART = '♡︎';
  * sent to log in and brought back to the same page (nothing is saved for them automatically).
  */
 export function FavouriteButton({ type, itemId, itemName }: FavouriteButtonProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('favouriteButton');
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -95,7 +98,7 @@ export function FavouriteButton({ type, itemId, itemName }: FavouriteButtonProps
     } catch (error) {
       // With the list loaded, a 404 can only come from saving (removing handles its own): the item is gone.
       if (all.data && error instanceof ApiError && error.statusCode === 404) {
-        toast.error(`${itemName} is no longer available, so it was not saved.`);
+        toast.error(t('itemnameIsNoLongerAvailableSo', { itemName }));
       } else {
         showError(error);
       }
@@ -111,12 +114,12 @@ export function FavouriteButton({ type, itemId, itemName }: FavouriteButtonProps
       type="button"
       className="btn btn-sm favourite-button"
       aria-pressed={!!saved}
-      aria-label={`Favourite: ${itemName}`}
+      aria-label={t('favouriteItemname', { itemName })}
       aria-busy={busy || checking}
       onClick={() => void toggle()}
     >
       <span aria-hidden="true">{saved ? FILLED_HEART : EMPTY_HEART}</span>
-      Favourite
+      {t('favourite')}
     </button>
   );
 }

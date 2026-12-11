@@ -1,21 +1,10 @@
 import type { Metadata } from 'next';
-import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { EmptyState } from '@/components/EmptyState';
-import { PageHeader } from '@/components/PageHeader';
-import { SITE_NAME } from '@/lib/brand';
+import { pageMetadata } from '@/i18n/metadata';
+import { AuthorNotFound } from './NotFoundBody';
 
-export const metadata: Metadata = {
-  title: `Author not found | Authors | ${SITE_NAME}`,
-  robots: { index: false },
-};
-
-/** BLG-12: an unknown id or a deactivated account. Both look the same on purpose. */
-export default function AuthorNotFound() {
-  return (
-    <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Blog', href: '/blog' }, { label: 'Author not found' }]} />
-      <PageHeader title="Author not found" description="This author does not exist or is no longer active." />
-      <EmptyState title="Nothing to show here" description="Read the travel stories instead." action={{ label: 'Show all posts', href: '/blog' }} />
-    </>
-  );
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...(await pageMetadata(undefined, 'authorNotFoundAuthors')), robots: { index: false } };
 }
+
+// The text is in a client file: a server one would read the request for the language.
+export default AuthorNotFound;
