@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { adminProvidersPath, deactivateProvider, reactivateProvider, type Provider, type ProviderType } from '@/api/admin';
@@ -11,11 +13,12 @@ import { DataTable, type TableColumn } from '@/components/DataTable';
 import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { CreateProviderForm } from './CreateProviderForm';
 import styles from './providers.module.css';
 
 export function ProvidersClient() {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('providersClient');
   const [type, setType] = useState<ProviderType>('airline');
   const [formType, setFormType] = useState<ProviderType | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -30,7 +33,7 @@ export function ProvidersClient() {
   const { mutate } = useSWRConfig();
   const confirm = useConfirm();
   const toast = useToast();
-  const label = type === 'airline' ? 'Airline' : 'Hotel';
+  const label = type === 'airline' ? t('airline') : t('hotel');
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -67,7 +70,7 @@ export function ProvidersClient() {
     statusLock.current = true;
     setConfirming(true);
     const deactivating = provider.isActive;
-    const action = deactivating ? 'Deactivate' : 'Reactivate';
+    const action = deactivating ? t('deactivate') : t('reactivate');
     let request: Promise<void> | undefined;
 
     async function applyChange() {
@@ -76,13 +79,13 @@ export function ProvidersClient() {
         const update = deactivating ? deactivateProvider : reactivateProvider;
         await update(type, provider.id);
         await refresh(type);
-        if (mounted.current) toast.success(deactivating ? 'Provider deactivated.' : 'Provider reactivated.');
+        if (mounted.current) toast.success(deactivating ? t('providerDeactivated') : t('providerReactivated'));
       } catch (error) {
         const { status, message } = toFriendlyError(error);
         const uncertain = !status || status >= 500;
         if (uncertain || status === 404 || status === 409) await refresh(type);
         if (mounted.current) toast.error(uncertain
-          ? 'The provider status may have changed. Check the refreshed list before trying again.'
+          ? t('theProviderStatusMayHaveChanged')
           : message);
       }
     }
@@ -91,9 +94,9 @@ export function ProvidersClient() {
       await confirm({
         title: `${action} ${provider.name}?`,
         message: deactivating
-          ? 'This provider will be hidden from search and cannot receive new bookings. Existing confirmed bookings will not be affected.'
-          : 'This provider will become available for new bookings again, subject to the platform’s normal availability rules.',
-        confirmLabel: `${action} provider`,
+          ? t('thisProviderWillBeHiddenFrom')
+          : t('thisProviderWillBecomeAvailableFor'),
+        confirmLabel: t('actionProvider', { action }),
         destructive: deactivating,
         onConfirm: () => (request ??= applyChange()),
       });
@@ -104,13 +107,13 @@ export function ProvidersClient() {
   }
 
   const columns: TableColumn<Provider>[] = [
-    { id: 'name', header: 'Name', cell: (provider) => provider.name },
-    { id: 'type', header: 'Type', cell: () => label },
-    { id: 'state', header: 'Status', cell: ({ isActive }) => (
-      <span className={`status-badge status-badge-${isActive ? 'success' : 'neutral'}`}>{isActive ? 'Active' : 'Inactive'}</span>
+    { id: 'name', header: t('name'), cell: (provider) => provider.name },
+    { id: 'type', header: t('type'), cell: () => label },
+    { id: 'state', header: t('status'), cell: ({ isActive }) => (
+      <span className={`status-badge status-badge-${isActive ? 'success' : 'neutral'}`}>{isActive ? t('active') : t('inactive')}</span>
     ) },
-    { id: 'actions', header: 'Actions', cell: (provider) => {
-      const action = provider.isActive ? 'Deactivate' : 'Reactivate';
+    { id: 'actions', header: t('actions'), cell: (provider) => {
+      const action = provider.isActive ? t('deactivate') : t('reactivate');
       return <button type="button" className={provider.isActive ? 'btn btn-danger' : 'btn'}
         aria-label={`${action} ${provider.name}`} disabled={confirming || formType !== null || list.isValidating}
         onClick={() => void updateStatus(provider)}>{action}</button>;
@@ -119,11 +122,11 @@ export function ProvidersClient() {
 
   return (
     <div className={styles.page}>
-      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Providers' }]} />
-      <PageHeader title="Providers" description="Create airline and hotel profiles and manage their availability."
+      <Breadcrumbs items={[{ label: t('admin'), href: '/admin' }, { label: t('providers') }]} />
+      <PageHeader title={t('providers')} description={t('createAirlineAndHotelProfilesAnd')}
         action={formType === null ? (
           <button ref={createButton} type="button" className="btn btn-primary" disabled={confirming}
-            onClick={() => { if (!statusLock.current) { setListNeeded(false); setFormType(type); } }}>Create provider</button>
+            onClick={() => { if (!statusLock.current) { setListNeeded(false); setFormType(type); } }}>{t('createProvider')}</button>
         ) : undefined} />
       {formType !== null && (
         <CreateProviderForm key={formType} type={formType} onTypeChange={setFormType} onCancel={closeForm}
@@ -135,22 +138,22 @@ export function ProvidersClient() {
             await reconcile(kind);
             if (!mounted.current) return;
             closeForm();
-            toast.success(kind === 'airline' ? 'Airline created.' : 'Hotel created.');
+            toast.success(kind === 'airline' ? t('airlineCreated') : t('hotelCreated'));
           }} />
       )}
       {showList && <Card>
         <label className={`field ${styles.selector}`}>
-          <span className="field-label">Provider type</span>
+          <span className="field-label">{t('providerType')}</span>
           <select className="field-input" value={type} disabled={confirming || formType !== null}
             onChange={(event) => setType(event.target.value === 'hotel' ? 'hotel' : 'airline')}>
-            <option value="airline">Airlines</option>
-            <option value="hotel">Hotels</option>
+            <option value="airline">{t('airlines')}</option>
+            <option value="hotel">{t('hotels')}</option>
           </select>
         </label>
-        <DataTable caption={type === 'airline' ? 'Airlines' : 'Hotels'} columns={columns}
+        <DataTable caption={type === 'airline' ? t('airlines') : t('hotels')} columns={columns}
           rows={list.items} rowKey={(provider) => provider.id} isLoading={list.isLoading}
           error={list.error} onRetry={() => void list.revalidate()}
-          emptyTitle={type === 'airline' ? 'No airlines found' : 'No hotels found'} />
+          emptyTitle={type === 'airline' ? t('noAirlinesFound') : t('noHotelsFound')} />
         {list.data && !list.error && list.data.total > 0 && (
           <Pagination {...list.data} onPageChange={list.setPage} />
         )}

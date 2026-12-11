@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { ResponseOf } from '@/api/types';
 import { useApi } from '@/api/useApi';
@@ -8,7 +11,6 @@ import { Card } from '@/components/Card';
 import { DataTable, type TableColumn } from '@/components/DataTable';
 import { PageHeader } from '@/components/PageHeader';
 import { TextField } from '@/components/TextField';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import { bookingDateErrors } from '../bookings/bookingDates';
 import styles from './analytics.module.css';
@@ -57,12 +59,15 @@ const columns: TableColumn<ProviderRow>[] = [
  * table here. Revenue is per currency because providers can sell in several; amounts use formatMoney.
  */
 export function AnalyticsClient({ initialPeriod }: { initialPeriod?: Period }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('analyticsClient');
   const [period, setPeriod] = useState<Period>(() => initialPeriod ?? defaultPeriod());
   const [provider, setProvider] = useState('');
 
   const errors = bookingDateErrors(period);
-  if (!period.dateFrom) errors.dateFrom = 'Enter a start date.';
-  if (!period.dateTo) errors.dateTo = 'Enter an end date.';
+  if (!period.dateFrom) errors.dateFrom = t('enterAStartDate');
+  if (!period.dateTo) errors.dateTo = t('enterAnEndDate');
   const valid = !errors.dateFrom && !errors.dateTo;
   const key = valid ? `/api/admin/analytics?${new URLSearchParams({ ...period })}` : null;
   const { data, error, isLoading, mutate } = useApi<Report>(key, { keepPreviousData: true });
@@ -74,22 +79,22 @@ export function AnalyticsClient({ initialPeriod }: { initialPeriod?: Period }) {
 
   return (
     <div className={styles.page}>
-      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Analytics' }]} />
+      <Breadcrumbs items={[{ label: t('admin'), href: '/admin' }, { label: t('analytics') }]} />
       <PageHeader
-        title="Analytics"
-        description="Bookings and net revenue per provider. Bookings are counted by the UTC date they were made; refunds are taken off revenue."
+        title={t('analytics')}
+        description={t('bookingsAndNetRevenuePerProvider')}
       />
       <Card>
-        <div className={styles.filters} role="group" aria-label="Analytics filters">
+        <div className={styles.filters} role="group" aria-label={t('analyticsFilters')}>
           <TextField
-            label="From"
+            label={t('from')}
             type="date"
             value={period.dateFrom}
             error={errors.dateFrom ?? serverErrors.dateFrom}
             onChange={(event) => setPeriod({ ...period, dateFrom: event.target.value })}
           />
           <TextField
-            label="To"
+            label={t('to')}
             type="date"
             value={period.dateTo}
             error={errors.dateTo ?? serverErrors.dateTo}
@@ -97,13 +102,13 @@ export function AnalyticsClient({ initialPeriod }: { initialPeriod?: Period }) {
           />
           <div className="field">
             <label className="field-label" htmlFor="analytics-provider">
-              Provider
+              {t('provider')}
             </label>
             <select id="analytics-provider" className="field-input" value={provider} onChange={(event) => setProvider(event.target.value)}>
-              <option value="">All providers</option>
+              <option value="">{t('allProviders')}</option>
               {providers.map((row) => (
                 <option key={providerKey(row)} value={providerKey(row)}>
-                  {`${providerName(row)} (${typeLabels[row.type]})`}
+                  {`${providerName(row)} (${p(typeLabels[row.type])})`}
                 </option>
               ))}
             </select>
@@ -112,21 +117,21 @@ export function AnalyticsClient({ initialPeriod }: { initialPeriod?: Period }) {
       </Card>
 
       {summary && !error ? (
-        <ul className={styles.totals} aria-label="Period totals">
+        <ul className={styles.totals} aria-label={t('periodTotals')}>
           <li className={styles.total}>
-            <span className="field-hint">Total bookings</span>
+            <span className="field-hint">{t('totalBookings')}</span>
             <strong>{summary.totalBookings}</strong>
           </li>
           <li className={styles.total}>
-            <span className="field-hint">Flight bookings</span>
+            <span className="field-hint">{t('flightBookings')}</span>
             <strong>{summary.flightBookings}</strong>
           </li>
           <li className={styles.total}>
-            <span className="field-hint">Hotel bookings</span>
+            <span className="field-hint">{t('hotelBookings')}</span>
             <strong>{summary.hotelBookings}</strong>
           </li>
           <li className={styles.total}>
-            <span className="field-hint">Confirmed or completed</span>
+            <span className="field-hint">{t('confirmedOrCompleted')}</span>
             <strong>{summary.confirmedBookings}</strong>
           </li>
         </ul>
@@ -134,14 +139,14 @@ export function AnalyticsClient({ initialPeriod }: { initialPeriod?: Period }) {
 
       {valid ? (
         <DataTable
-          caption="Bookings and revenue by provider"
+          caption={t('bookingsAndRevenueByProvider')}
           columns={columns}
           rows={rows}
           rowKey={providerKey}
           isLoading={isLoading && !data}
           error={error}
           onRetry={() => void mutate()}
-          emptyTitle={provider ? 'No bookings for this provider in this period' : 'No bookings in this period'}
+          emptyTitle={provider ? t('noBookingsForThisProviderIn') : t('noBookingsInThisPeriod')}
         />
       ) : null}
     </div>

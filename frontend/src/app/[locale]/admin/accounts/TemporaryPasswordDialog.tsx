@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Account, PasswordReset } from '@/api/admin';
 import { formatInZone } from '@/lib/formatInZone';
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function TemporaryPasswordDialog({ account, result, onDismiss }: Props) {
+  const t = useTranslations('temporaryPasswordDialog');
   const dialog = useRef<HTMLDialogElement>(null);
   const done = useRef<HTMLButtonElement>(null);
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
@@ -44,22 +46,22 @@ export function TemporaryPasswordDialog({ account, result, onDismiss }: Props) {
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={title} aria-describedby={description}
       onCancel={(event) => { event.preventDefault(); onDismiss(); }}
       onClose={() => { if (dialog.current && !dialog.current.open) onDismiss(); }}>
-      <h2 id={title}>Temporary password generated</h2>
+      <h2 id={title}>{t('temporaryPasswordGenerated')}</h2>
       <dl className={styles.identity}>
-        <dt>Account</dt><dd>{account.name}</dd>
-        <dt>Email</dt><dd>{account.email}</dd>
+        <dt>{t('account')}</dt><dd>{account.name}</dd>
+        <dt>{t('email')}</dt><dd>{account.email}</dd>
       </dl>
       <label className="field">
-        <span className="field-label">Temporary password</span>
+        <span className="field-label">{t('temporaryPassword')}</span>
         <input className={`field-input ${styles.password}`} readOnly value={result.temporaryPassword}
           autoComplete="off" spellCheck={false} onFocus={(event) => event.target.select()} />
       </label>
-      <button type="button" className="btn" onClick={() => void copy()}>{copyState === 'copied' ? 'Copied' : 'Copy password'}</button>
-      <span role="status">{copyState === 'copied' ? 'Password copied.' :
-        copyState === 'manual' ? 'Select the password and copy it manually.' : ''}</span>
-      <p>Expires: <time dateTime={result.expiresAt}>{formatInZone(result.expiresAt, 'UTC', { showZone: true })}</time></p>
-      <p id={description} className="field-hint">This password is displayed only once. Share it securely with the account owner. They must change it after signing in.</p>
-      <button ref={done} type="button" className="btn btn-primary" onClick={onDismiss}>Done</button>
+      <button type="button" className="btn" onClick={() => void copy()}>{copyState === 'copied' ? t('copied') : t('copyPassword')}</button>
+      <span role="status">{copyState === 'copied' ? t('passwordCopied') :
+        copyState === 'manual' ? t('selectThePasswordAndCopyIt') : ''}</span>
+      <p>{t('expires')} <time dateTime={result.expiresAt}>{formatInZone(result.expiresAt, 'UTC', { showZone: true })}</time></p>
+      <p id={description} className="field-hint">{t('thisPasswordIsDisplayedOnlyOnce')}</p>
+      <button ref={done} type="button" className="btn btn-primary" onClick={onDismiss}>{t('done')}</button>
     </dialog>
   );
 }

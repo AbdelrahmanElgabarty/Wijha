@@ -45,6 +45,7 @@ export function ReportsClient() {
  * resolutions as clearly named buttons. Filters: open or resolved, and the content type.
  */
 function ReportList() {
+  const tx = useTranslations('reportsClient');
   const t = useTranslations('adminReports');
   const [state, setState] = useState<State>('OPEN');
   const [type, setType] = useState<ContentType | ''>('');
@@ -103,7 +104,7 @@ function ReportList() {
 
   return (
     <div className={styles.page}>
-      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: t('title') }]} />
+      <Breadcrumbs items={[{ label: tx('admin'), href: '/admin' }, { label: t('title') }]} />
       <PageHeader title={t('title')} description={t('description')} />
 
       <div className={styles.filters} role="group" aria-label={t('filtersLabel')}>

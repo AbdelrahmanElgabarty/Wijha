@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './admin.module.css';
@@ -16,15 +18,17 @@ const destinations = [
 ];
 
 export function AdminNavigation() {
+  const t = useTranslations('adminNavigation');
+  const p = usePhrase();
   const path = usePathname();
   return (
-    <nav aria-label="Admin navigation" className={styles.navigation}>
+    <nav aria-label={t('adminNavigation')} className={styles.navigation}>
       <ul>
         {destinations.map(({ label, href }) => {
           const active = path === href || (href !== '/admin' && path.startsWith(href + '/'));
           return (
             <li key={href}>
-              <Link className={styles.destination} href={href} aria-current={active ? 'page' : undefined}>{label}</Link>
+              <Link className={styles.destination} href={href} aria-current={active ? 'page' : undefined}>{p(label)}</Link>
             </li>
           );
         })}

@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -15,7 +18,6 @@ import { Pagination } from '@/components/Pagination';
 import { ReferencePicker, type PickerOption } from '@/components/ReferencePicker';
 import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { providerFormSchema, type ProviderDraft, type ProviderFormValues } from './providerFormSchema';
 import styles from './providers.module.css';
@@ -29,7 +31,7 @@ type FormProps = {
 };
 
 type ReferenceFieldProps = {
-  label: 'Country' | 'City';
+  label: string;
   value: string;
   choose: (value: string) => void;
   error?: string;
@@ -38,6 +40,8 @@ type ReferenceFieldProps = {
 };
 
 function ReferenceField({ label, value, choose, error, disabled, countryCode }: ReferenceFieldProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('createProviderForm');
   const country = label === 'Country';
   const page = usePaginated<Country | City>(country ? '/api/countries' : countryCode ? '/api/cities' : null, { countryCode });
   const [selected, setSelected] = useState<PickerOption | undefined>();
@@ -48,11 +52,11 @@ function ReferenceField({ label, value, choose, error, disabled, countryCode }: 
   const failure = page.error && toFriendlyError(page.error);
 
   return (
-    <div className={styles.reference} role="group" aria-label={`${label} selection`}>
+    <div className={styles.reference} role="group" aria-label={t('labelSelection', { label })}>
       <ReferencePicker label={label} required value={value} disabled={disabled}
         options={options} isLoading={page.isLoading} error={error}
-        hint={!country && !countryCode ? 'Select a country first.' : undefined}
-        notice={page.data && page.data.totalPages > 1 ? 'Search this page or use pagination to browse more options.' : undefined}
+        hint={!country && !countryCode ? t('selectACountryFirst') : undefined}
+        notice={page.data && page.data.totalPages > 1 ? t('searchThisPageOrUsePagination') : undefined}
         onChange={(next) => {
           setSelected(options.find((option) => option.value === next));
           choose(next);
@@ -66,6 +70,9 @@ function ReferenceField({ label, value, choose, error, disabled, countryCode }: 
 }
 
 export function CreateProviderForm({ type, onTypeChange, onCancel, onCreated, onUncertain }: FormProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('createProviderForm');
   const { register, control, setValue, setError, clearErrors, handleSubmit, formState } =
     useForm<ProviderFormValues, unknown, ProviderDraft>({
       resolver: zodResolver(providerFormSchema),
@@ -93,7 +100,7 @@ export function CreateProviderForm({ type, onTypeChange, onCancel, onCreated, on
     } catch (error) {
       const friendly = toFriendlyError(error);
       if (!friendly.status || friendly.status >= 500) {
-        setBanner('The provider may have been created. Check the refreshed list before trying again.');
+        setBanner(t('theProviderMayHaveBeenCreated'));
         await onUncertain(draft.type);
       } else if (error instanceof ApiError && (error.status === 400 || error.status === 409)) {
         if (draft.type === 'hotel' && error.status === 409 && error.details.length === 0) {
@@ -123,58 +130,58 @@ export function CreateProviderForm({ type, onTypeChange, onCancel, onCreated, on
         aria-invalid={Boolean(errors[name])}
         aria-describedby={[hint ? `provider-${name}-hint` : '', errors[name] ? `provider-${name}-error` : ''].filter(Boolean).join(' ') || undefined}
         {...register(name)} />
-      {errors[name] && <p id={`provider-${name}-error`} className="field-error">{errors[name].message}</p>}
+      {errors[name] && <p id={`provider-${name}-error`} className="field-error">{p(errors[name].message)}</p>}
     </div>
   );
 
   return (
-    <Card title="Create provider">
+    <Card title={t('createProvider')}>
       <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
-        <fieldset className={styles.fieldset} disabled={submitting} aria-label="Provider details">
+        <fieldset className={styles.fieldset} disabled={submitting} aria-label={t('providerDetails')}>
           <div className={styles.fields}>
             <label className="field">
-              <span className="field-label">New provider type</span>
+              <span className="field-label">{t('newProviderType')}</span>
               <select className="field-input" ref={selector} value={type}
                 onChange={(event) => { if (!locked.current) onTypeChange(event.target.value === 'hotel' ? 'hotel' : 'airline'); }}>
-                <option value="airline">Airline</option>
-                <option value="hotel">Hotel</option>
+                <option value="airline">{t('airline')}</option>
+                <option value="hotel">{t('hotel')}</option>
               </select>
             </label>
-            <TextField label={type === 'airline' ? 'Airline name' : 'Hotel name'} required
+            <TextField label={type === 'airline' ? t('airlineName') : t('hotelName')} required
               error={errors.name?.message} {...register('name')} />
             {type === 'airline' ? (
-              <TextField label="Airline code" required autoCapitalize="characters"
-                hint="Use 2 or 3 ASCII letters or digits." error={errors.code?.message} {...register('code')} />
+              <TextField label={t('airlineCode')} required autoCapitalize="characters"
+                hint={t('use2Or3AsciiLetters')} error={errors.code?.message} {...register('code')} />
             ) : (
               <>
-                <TextField label="Address" required error={errors.address?.message} {...register('address')} />
+                <TextField label={t('address')} required error={errors.address?.message} {...register('address')} />
                 <div className="field">
-                  <label className="field-label" htmlFor="provider-rating">Star rating</label>
+                  <label className="field-label" htmlFor="provider-rating">{t('starRating')}</label>
                   <select id="provider-rating" className="field-input" required aria-invalid={Boolean(errors.starRating)}
                     aria-describedby={errors.starRating ? 'provider-rating-error' : undefined} {...register('starRating')}>
-                    <option value="">Select a rating</option>
+                    <option value="">{t('selectARating')}</option>
                     {[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating}</option>)}
                   </select>
-                  {errors.starRating && <p className="field-error" id="provider-rating-error">{errors.starRating.message}</p>}
+                  {errors.starRating && <p className="field-error" id="provider-rating-error">{p(errors.starRating.message)}</p>}
                 </div>
-                <ReferenceField label="Country" value={countryCode} error={errors.countryCode?.message}
+                <ReferenceField label={t('country')} value={countryCode} error={errors.countryCode?.message}
                   disabled={submitting} choose={(code) => {
                     if (countryCode === code) return;
                     setValue('countryCode', code, { shouldValidate: true });
                     setValue('cityId', '');
                     clearErrors('cityId');
                   }} />
-                <ReferenceField key={countryCode} label="City" countryCode={countryCode} value={cityId}
+                <ReferenceField key={countryCode} label={t('city')} countryCode={countryCode} value={cityId}
                   disabled={submitting || !countryCode} error={errors.cityId?.message}
                   choose={(id) => setValue('cityId', id, { shouldValidate: true })} />
-                {textarea('description', 'Description')}
-                {textarea('amenities', 'Amenities (optional)', 'Separate amenities with commas or new lines.')}
+                {textarea('description', t('description'))}
+                {textarea('amenities', t('amenitiesOptional'), t('separateAmenitiesWithCommasOrNew'))}
               </>
             )}
           </div>
           {banner && <Alert variant="error">{banner}</Alert>}
-          <FormActions primaryLabel={type === 'airline' ? 'Create airline' : 'Create hotel'}
-            submitting={submitting} submittingLabel="Creating provider…" onCancel={onCancel} />
+          <FormActions primaryLabel={type === 'airline' ? t('createAirline') : t('createHotel')}
+            submitting={submitting} submittingLabel={t('creatingProvider')} onCancel={onCancel} />
         </fieldset>
       </form>
     </Card>
