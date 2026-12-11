@@ -609,7 +609,13 @@ a.btn {
   border-bottom: var(--border-width) solid var(--border);
   text-align: start;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  /* Not "anywhere": that lets a narrow table cut "Economy" or "Actions" in two. A word stays whole and the
+     table scrolls sideways inside its focusable area instead. */
+  overflow-wrap: break-word;
+}
+.data-table th,
+.data-table .btn {
+  white-space: nowrap;
 }
 .data-table th {
   font-size: var(--font-size-xs);
