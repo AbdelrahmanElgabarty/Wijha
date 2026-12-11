@@ -13,7 +13,8 @@ import { ApiError } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { createFlight } from '../api';
 import { useOwnAirline } from '../useOwnAirline';
-import { validateFlight, type FlightFormErrors, type FlightFormValues } from '../flightForm';
+import { flightTimeInputLimits, validateFlight, zoneLabel, type FlightFormErrors, type FlightFormValues } from '../flightForm';
+import { FlightTimeSummaryLine } from './FlightTimeSummaryLine';
 import { useAirportZone } from '../useAirportZone';
 
 const EMPTY: FlightFormValues = { flightNumber: '', departureAirport: '', arrivalAirport: '', departureLocalTime: '', arrivalLocalTime: '' };
@@ -21,7 +22,7 @@ const FIELDS = Object.keys(EMPTY) as Array<keyof FlightFormValues>;
 
 function zoneHint(airport: string, zone: string | undefined, which: string): string {
   if (!airport) return `Choose the ${which} airport first: this time is local to it.`;
-  return zone ? `Local time at ${airport}, time zone ${zone}.` : `Local time at ${airport}.`;
+  return zone ? `Local time at ${airport}, time zone ${zoneLabel(zone)}.` : `Local time at ${airport}.`;
 }
 
 /** FLT-03: create a flight. Times are typed in each airport's own local time; the backend converts them to UTC. */
@@ -34,6 +35,7 @@ export function CreateFlightForm() {
   const [submitting, setSubmitting] = useState(false);
   const departureZone = useAirportZone(values.departureAirport);
   const arrivalZone = useAirportZone(values.arrivalAirport);
+  const [limits] = useState(() => flightTimeInputLimits());
   const { deactivated } = useOwnAirline();
 
   const set = (field: keyof FlightFormValues) => (value: string) => setValues((current) => ({ ...current, [field]: value }));
@@ -109,6 +111,7 @@ export function CreateFlightForm() {
           label="Departure time"
           name="departureLocalTime"
           type="datetime-local"
+          {...limits}
           hint={zoneHint(values.departureAirport, departureZone, 'departure')}
           required
           value={values.departureLocalTime}
@@ -119,11 +122,19 @@ export function CreateFlightForm() {
           label="Arrival time"
           name="arrivalLocalTime"
           type="datetime-local"
+          {...limits}
           hint={zoneHint(values.arrivalAirport, arrivalZone, 'arrival')}
           required
           value={values.arrivalLocalTime}
           onChange={(event) => set('arrivalLocalTime')(event.target.value)}
           error={errors.arrivalLocalTime}
+        />
+        <FlightTimeSummaryLine
+          departureLocal={values.departureLocalTime}
+          departureZone={departureZone}
+          arrivalLocal={values.arrivalLocalTime}
+          arrivalZone={arrivalZone}
+          arrivalAirport={values.arrivalAirport}
         />
         <FormActions primaryLabel="Create flight" submitting={submitting} submittingLabel="Creating flight…" cancelHref="/airline" />
       </form>

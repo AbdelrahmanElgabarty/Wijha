@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { FlightCabinClass, FlightCabinOption, FlightSearchItem } from '@/api/flights';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
-import { CABIN_LABELS, formatDuration } from './searchParams';
+import { CABIN_LABELS, arrivalDayMark, formatDuration } from './searchParams';
 
 export interface FlightResultCardProps {
   flight: FlightSearchItem;
@@ -49,6 +49,7 @@ export function FlightResultCard({ flight, passengers, selectedCabin, onSelectCa
           <dt>Arrives</dt>
           <dd>
             <time dateTime={flight.arrivalAt}>{formatInZone(flight.arrivalAt, flight.arrivalTimeZone, { showZone: true })}</time>
+            <DayMark mark={arrivalDayMark(flight.departureAt, flight.departureTimeZone, flight.arrivalAt, flight.arrivalTimeZone)} />
             <span className="flight-airport">{flight.arrivalAirport}</span>
           </dd>
         </div>
@@ -131,5 +132,15 @@ function CabinRow({
         </button>
       ) : null}
     </li>
+  );
+}
+
+/** Final test: "+1 day" next to an arrival on a later local date. */
+export function DayMark({ mark }: { mark: string }) {
+  if (!mark) return null;
+  return (
+    <span className="flight-day-mark" title={`Arrives ${mark} in local time`}>
+      {mark}
+    </span>
   );
 }

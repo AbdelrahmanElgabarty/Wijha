@@ -6947,3 +6947,12 @@ Related Requirement: ACC-12
 Prompt: Final test re-test of #355 (FAIL, "none of this worked") and the deactivate dialog wording (FAIL): find out why a deactivated traveller's post was still visible, and make the dialog read well and translatable.
 How the output was used: The backend hides the content (the ACC-12 e2e suites pass on this build). The post and author pages are cached for 60 seconds (ISR) and deactivation never refreshed them, so the post and author page stayed up until the cache aged out and one more visit refreshed it. Deactivating now calls a server action that drops the cached post, author and public itinerary pages. The dialog text is shorter sentences and moved into en.json (deactivateAccount.*) so it can be translated.
 Verification: DeactivateAccount tests, language-file key parity, ACC-12 backend e2e suites.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: FLT-03, FLT-05, FLT-11, FLT-17, FLT-23, GEN-06
+Prompt: Final test notes B2 and D3/D6: the flight create form accepts years with more than 4 digits; add a live "Flight time: X h Y min · lands same day / +1 day" line under the times with a warning when negative or over 20 h (the moderator types the arrival in the other airport's local time and can get it wrong), show each airport's time zone clearly, and never compute the arrival. Also show the duration and "+1 day" on the e-ticket PDF, booking emails, search results and flight page.
+How the output was used: The create and edit forms limit the time inputs (from today to 9999-12-31) and refuse a date that is not YYYY-MM-DDTHH:mm with a 4-digit year; the time hints name the zone with its UTC offset ("Asia/Dubai (UTC+4)"); a live line under the times converts both local times through their zones and shows the flight time and the local day change, with a warning for a non-positive or over-20-hour flight. Search results and the flight page show a "+1 day" mark on a later local arrival date. Emails gain a "Flight time" row and "+1 day" after the arrival; the e-ticket card adds the flight time and "+1 DAY" on the arrival label. D6 (same local clock times accepted on edit) is correct behaviour: the backend compares UTC, and the new line shows the real flight time.
+Verification: Unit tests for the year check, the flight time across zones and days, the warnings, the zone label, the day mark, the email rows and the e-ticket text. Airline, flights, notifications and e-ticket suites.

@@ -9,7 +9,8 @@ import { useToast } from '@/components/ToastProvider';
 import type { FriendlyError } from '@/lib/apiError';
 import { updateFlight, type FlightDetails, type UpdateFlightBody } from '../api';
 import { splitErrors } from '../fieldErrors';
-import { validateFlight, type FlightFormErrors, type FlightFormValues } from '../flightForm';
+import { flightTimeInputLimits, validateFlight, zoneLabel, type FlightFormErrors, type FlightFormValues } from '../flightForm';
+import { FlightTimeSummaryLine } from './FlightTimeSummaryLine';
 import { useAirportZone } from '../useAirportZone';
 
 const FIELDS = ['departureAirport', 'arrivalAirport', 'departureLocalTime', 'arrivalLocalTime'] as const;
@@ -37,6 +38,7 @@ export function FlightTimesForm({ flight, onSaved }: { flight: FlightDetails; on
   const [submitting, setSubmitting] = useState(false);
   const departureZone = useAirportZone(values.departureAirport);
   const arrivalZone = useAirportZone(values.arrivalAirport);
+  const [limits] = useState(() => flightTimeInputLimits());
   const set = (field: keyof FlightFormValues) => (value: string) => setValues((current) => ({ ...current, [field]: value }));
 
   async function submit() {
@@ -81,7 +83,8 @@ export function FlightTimesForm({ flight, onSaved }: { flight: FlightDetails; on
       <TextField
         label="Departure time"
         type="datetime-local"
-        hint={`Local time at ${values.departureAirport}${departureZone ? `, time zone ${departureZone}` : ''}.`}
+        {...limits}
+        hint={`Local time at ${values.departureAirport}${departureZone ? `, time zone ${zoneLabel(departureZone)}` : ''}.`}
         required
         value={values.departureLocalTime}
         onChange={(event) => set('departureLocalTime')(event.target.value)}
@@ -90,11 +93,19 @@ export function FlightTimesForm({ flight, onSaved }: { flight: FlightDetails; on
       <TextField
         label="Arrival time"
         type="datetime-local"
-        hint={`Local time at ${values.arrivalAirport}${arrivalZone ? `, time zone ${arrivalZone}` : ''}.`}
+        {...limits}
+        hint={`Local time at ${values.arrivalAirport}${arrivalZone ? `, time zone ${zoneLabel(arrivalZone)}` : ''}.`}
         required
         value={values.arrivalLocalTime}
         onChange={(event) => set('arrivalLocalTime')(event.target.value)}
         error={errors.arrivalLocalTime}
+      />
+      <FlightTimeSummaryLine
+        departureLocal={values.departureLocalTime}
+        departureZone={departureZone}
+        arrivalLocal={values.arrivalLocalTime}
+        arrivalZone={arrivalZone}
+        arrivalAirport={values.arrivalAirport}
       />
       <FormActions primaryLabel="Save changes" submitting={submitting} submittingLabel="Saving…" />
     </form>

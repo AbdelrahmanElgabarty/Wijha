@@ -62,13 +62,39 @@ export interface EmailFlight {
   arrivalTimeZone: string;
 }
 
+/** Final test: a flight's time in the air, `3 h 20 min` (or `45 min`). Empty for unreadable or negative times. */
+export function formatFlightDuration(departureAt: Date, arrivalAt: Date): string {
+  const minutes = Math.round((new Date(arrivalAt).getTime() - new Date(departureAt).getTime()) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 0) return '';
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+/**
+ * Final test: `+1 day` when the flight lands on a later LOCAL date than it left (each date in its own airport's
+ * zone), so "23:10 → 06:40" is not read as a same-day arrival. Empty for a same-day arrival.
+ */
+export function arrivalDayMark(flight: Pick<EmailFlight, 'departureAt' | 'arrivalAt' | 'departureTimeZone' | 'arrivalTimeZone'>): string {
+  const from = utcToLocal(flight.departureAt, flight.departureTimeZone).slice(0, 10);
+  const to = utcToLocal(flight.arrivalAt, flight.arrivalTimeZone).slice(0, 10);
+  const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  if (!Number.isFinite(days) || days === 0) return '';
+  return `${days > 0 ? '+' : ''}${days} day${Math.abs(days) === 1 ? '' : 's'}`;
+}
+
 /** One flight: number and route, then departure and arrival in the airports' local time. `prefix` names the leg ("Outbound "). */
 export function flightDetails(flight: EmailFlight, prefix = ''): EmailDetail[] {
   const label = (word: string) => (prefix ? `${prefix}${word.toLowerCase()}` : word);
+  const mark = arrivalDayMark(flight);
+  const duration = formatFlightDuration(flight.departureAt, flight.arrivalAt);
   return [
     { label: label('Flight'), value: `${flight.flightNumber}, ${flight.departureAirport} → ${flight.arrivalAirport}` },
     { label: label('Departs'), value: formatAirportTime(flight.departureAt, flight.departureTimeZone, flight.departureAirport) },
-    { label: label('Arrives'), value: formatAirportTime(flight.arrivalAt, flight.arrivalTimeZone, flight.arrivalAirport) },
+    {
+      label: label('Arrives'),
+      value: `${formatAirportTime(flight.arrivalAt, flight.arrivalTimeZone, flight.arrivalAirport)}${mark ? ` ${mark}` : ''}`,
+    },
+    ...(duration ? [{ label: label('Flight time'), value: duration }] : []),
   ];
 }
 

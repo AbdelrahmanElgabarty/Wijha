@@ -18,7 +18,8 @@ import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import { loginUrl } from '@/lib/returnTo';
 import { baggageText, isBookable, seatsText, type FlightDetailsCabin } from './flightDetails';
-import { CABIN_LABELS, formatDuration } from './searchParams';
+import { CABIN_LABELS, arrivalDayMark, formatDuration } from './searchParams';
+import { DayMark } from './FlightResultCard';
 import { buildBookingHref } from './selection';
 
 export interface FlightDetailsClientProps {
@@ -135,6 +136,9 @@ export function FlightDetailsClient({ id, passengers = 1, initialFlight }: Fligh
                   <time dateTime={flight.arrivalAt}>
                     {formatInZone(flight.arrivalAt, flight.arrivalAirport.timeZone, { showZone: true })}
                   </time>
+                  <DayMark
+                    mark={arrivalDayMark(flight.departureAt, flight.departureAirport.timeZone, flight.arrivalAt, flight.arrivalAirport.timeZone)}
+                  />
                   <span className="flight-airport">
                     {flight.arrivalAirport.name} ({flight.arrivalAirport.iataCode})
                   </span>

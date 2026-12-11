@@ -317,3 +317,27 @@ export function formatDuration(departureAt: string, arrivalAt: string): string {
   const rest = minutes % 60;
   return hours > 0 ? `${hours}h ${String(rest).padStart(2, '0')}m` : `${rest}m`;
 }
+
+/** The calendar date of an instant in a zone, as YYYY-MM-DD. */
+function localDate(iso: string, timeZone: string): string | null {
+  const time = Date.parse(iso);
+  if (!Number.isFinite(time)) return null;
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(time);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Final test: "+1 day" when a flight lands on a later local date than it left (each date in its own airport's zone).
+ * Empty when it lands the same local day or the dates can't be read.
+ */
+export function arrivalDayMark(departureAt: string, departureZone: string, arrivalAt: string, arrivalZone: string): string {
+  const from = localDate(departureAt, departureZone);
+  const to = localDate(arrivalAt, arrivalZone);
+  if (!from || !to) return '';
+  const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  if (days === 0) return '';
+  return `${days > 0 ? '+' : ''}${days} day${Math.abs(days) === 1 ? '' : 's'}`;
+}

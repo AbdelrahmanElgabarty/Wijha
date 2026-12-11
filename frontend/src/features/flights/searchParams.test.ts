@@ -218,3 +218,12 @@ describe('flight search URL and form rules (FLT-11, FLT-12, FLT-15)', () => {
     ).toBe(true);
   });
 });
+
+describe('arrivalDayMark (final test +1 day)', () => {
+  it('marks a later local arrival date and nothing for the same day', async () => {
+    const { arrivalDayMark } = await import('./searchParams');
+    // 20:00 UTC = 22:00 Cairo; +11 h = 07:00 UTC = 16:00 Tokyo next day.
+    expect(arrivalDayMark('2026-12-20T20:00:00Z', 'Africa/Cairo', '2026-12-21T07:00:00Z', 'Asia/Tokyo')).toBe('+1 day');
+    expect(arrivalDayMark('2026-12-20T08:00:00Z', 'Africa/Cairo', '2026-12-20T11:00:00Z', 'Asia/Dubai')).toBe('');
+  });
+});

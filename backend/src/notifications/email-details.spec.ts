@@ -1,6 +1,7 @@
 import {
   cancellationRefundDetail,
   flightBookingDetails,
+  flightDetails,
   formatAirportTime,
   formatEmailDate,
   formatPassengerCounts,
@@ -54,9 +55,11 @@ describe('email details (real booking data in notification emails)', () => {
       { label: 'Outbound flight', value: 'NDA101, CAI → DXB' },
       { label: 'Outbound departs', value: 'Sun, 20 Dec 2026, 10:30 (CAI local time)' },
       { label: 'Outbound arrives', value: 'Sun, 20 Dec 2026, 15:05 (DXB local time)' },
+      { label: 'Outbound flight time', value: '2 h 35 min' },
       { label: 'Return flight', value: 'NDA102, DXB → CAI' },
       { label: 'Return departs', value: 'Tue, 29 Dec 2026, 17:45 (DXB local time)' },
       { label: 'Return arrives', value: 'Tue, 29 Dec 2026, 20:10 (CAI local time)' },
+      { label: 'Return flight time', value: '4 h 25 min' },
       { label: 'Passengers', value: '2 adults, 1 child' },
       { label: 'Cabin', value: 'Premium economy' },
       { label: 'Total paid', value: '1234.50 USD' },
@@ -68,7 +71,7 @@ describe('email details (real booking data in notification emails)', () => {
       { cabinClass: 'ECONOMY', passengerCounts: { adults: 1, children: 0, infants: 0 }, totalCents: 20000, currency: 'USD' },
       [cairoToDubai],
     );
-    expect(rows.map((row) => row.label)).toEqual(['Flight', 'Departs', 'Arrives', 'Passengers', 'Cabin', 'Total paid']);
+    expect(rows.map((row) => row.label)).toEqual(['Flight', 'Departs', 'Arrives', 'Flight time', 'Passengers', 'Cabin', 'Total paid']);
   });
 
   it('lists a hotel reservation with hotel, city, dates and nights, grouped rooms, guests and total', () => {
@@ -107,5 +110,21 @@ describe('email details (real booking data in notification emails)', () => {
     });
     expect(cancellationRefundDetail(0, 'USD').value).toBe('No refund under the cancellation policy');
     expect(cancellationRefundDetail(undefined, 'USD').value).toBe('No refund under the cancellation policy');
+  });
+});
+
+describe('final test: flight time and +1 day in emails', () => {
+  it('marks a next-local-day arrival and gives the flight time', () => {
+    const rows = flightDetails({
+      flightNumber: 'MS985',
+      departureAirport: 'CAI',
+      arrivalAirport: 'HND',
+      departureAt: new Date('2026-12-20T20:00:00Z'),
+      arrivalAt: new Date('2026-12-21T07:00:00Z'),
+      departureTimeZone: 'Africa/Cairo',
+      arrivalTimeZone: 'Asia/Tokyo',
+    });
+    expect(rows.find((row) => row.label === 'Arrives')!.value).toMatch(/\+1 day$/);
+    expect(rows.find((row) => row.label === 'Flight time')!.value).toBe('11 h 0 min');
   });
 });

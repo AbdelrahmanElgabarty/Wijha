@@ -1940,6 +1940,17 @@ a.btn {
   color: var(--muted);
   font-size: var(--font-size-sm);
 }
+.flight-day-mark {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  vertical-align: middle;
+}
 .flight-cabins {
   padding-top: var(--space-3);
   border-top: var(--border-width) solid var(--border);

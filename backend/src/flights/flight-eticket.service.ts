@@ -25,6 +25,7 @@ import {
   getFlightBookingSegments,
 } from './schemas/flight-booking.schema';
 import { FlightLean } from './schemas/flight.schema';
+import { arrivalDayMark, formatFlightDuration } from '../notifications/email-details';
 
 /** What the traveler sees on the PDF: names/types only, never passport or identity numbers. */
 export interface FlightETicketPassenger {
@@ -40,6 +41,10 @@ export interface FlightETicketSegment {
   arrivalLocal: string;
   cabinClass: CabinClass;
   seats: number;
+  /** Final test: time in the air, `3 h 20 min`. */
+  duration: string;
+  /** Final test: `+1 day` when the arrival's local date is later than the departure's, else empty. */
+  arrivalDayMark: string;
 }
 
 export interface FlightETicketData {
@@ -86,6 +91,8 @@ export class FlightETicketService {
         arrivalLocal: utcToLocal(flight.arrivalAt, flight.arrivalTimeZone),
         cabinClass: segment.cabinClass,
         seats: segment.seats,
+        duration: formatFlightDuration(flight.departureAt, flight.arrivalAt),
+        arrivalDayMark: arrivalDayMark(flight),
       };
     });
 
@@ -200,12 +207,15 @@ export class FlightETicketService {
     drawText(doc, `${segment.departureAirport}  →  ${segment.arrivalAirport}`, routeStyle, { x: left + pad, y, width: inner });
     y += 34;
     drawText(doc, 'DEPARTS (LOCAL TIME)', timeLabel, { x: left + pad, y, width: half });
-    drawText(doc, 'ARRIVES (LOCAL TIME)', timeLabel, { x: left + pad + half + 16, y, width: half });
+    // Final test: "+1 DAY" on the label, so a next-day arrival is never read as the same day.
+    const arrivesLabel = `ARRIVES (LOCAL TIME)${segment.arrivalDayMark ? `  ·  ${segment.arrivalDayMark.toUpperCase()}` : ''}`;
+    drawText(doc, arrivesLabel, timeLabel, { x: left + pad + half + 16, y, width: half });
     y += 12;
     drawText(doc, formatLocal(segment.departureLocal), timeStyle, { x: left + pad, y, width: half });
     drawText(doc, formatLocal(segment.arrivalLocal), timeStyle, { x: left + pad + half + 16, y, width: half });
     y += 22;
-    drawText(doc, `Cabin: ${titleCase(segment.cabinClass)}  ·  Seats: ${segment.seats}`, cabinStyle, {
+    const flightTime = segment.duration ? `  ·  Flight time: ${segment.duration}` : '';
+    drawText(doc, `Cabin: ${titleCase(segment.cabinClass)}  ·  Seats: ${segment.seats}${flightTime}`, cabinStyle, {
       x: left + pad,
       y,
       width: inner,
