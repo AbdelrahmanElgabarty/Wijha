@@ -14,6 +14,8 @@ vi.mock('@/components/AuthProvider', () => ({
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: toastSuccess, error: vi.fn() }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
 
+vi.mock('./refreshDeactivatedPages', () => ({ refreshDeactivatedPages: vi.fn(async () => undefined) }));
+
 const fetchMock = vi.fn();
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 

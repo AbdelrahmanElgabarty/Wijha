@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/Alert';
@@ -8,6 +9,7 @@ import { useConfirm } from '@/components/ConfirmProvider';
 import { useToast } from '@/components/ToastProvider';
 import { api } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import { refreshDeactivatedPages } from './refreshDeactivatedPages';
 
 /**
  * ACC-12: a traveller deactivates their own account after confirming. Only role USER sees it: the backend
@@ -17,6 +19,7 @@ import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
  * here first would make RequireAuth send them to /login?returnTo=/account instead.
  */
 export function DeactivateAccount() {
+  const t = useTranslations('deactivateAccount');
   const { user, resetSession } = useAuth();
   const confirm = useConfirm();
   const toast = useToast();
@@ -37,10 +40,9 @@ export function DeactivateAccount() {
     setFailure(null);
     try {
       const done = await confirm({
-        title: 'Deactivate your account?',
-        message:
-          'You will be signed out and cannot log in again. Your name and email are removed from the account: your posts and public itineraries are hidden, and your comments and reviews stay up but show as "Deleted user". You can register again later with the same email, as a new account.',
-        confirmLabel: 'Deactivate account',
+        title: t('dialogTitle'),
+        message: t('dialogMessage'),
+        confirmLabel: t('button'),
         destructive: true,
         onConfirm: async () => {
           await api('/users/me', { method: 'DELETE', body: { confirm: true }, redirectOn401: false });
@@ -48,19 +50,19 @@ export function DeactivateAccount() {
       });
       if (!done) return;
       deactivated.current = true;
-      toast.success('Your account has been deactivated.');
+      // The cached post and author pages must not keep showing this traveller's content (ACC-12).
+      await refreshDeactivatedPages().catch(() => undefined);
+      toast.success(t('done'));
       router.replace('/');
     } catch (error) {
       const friendly = toFriendlyError(error);
-      setFailure(friendly.status === 409 ? { ...friendly, hint: 'Your account is still active.' } : friendly);
+      setFailure(friendly.status === 409 ? { ...friendly, hint: t('stillActive') } : friendly);
     }
   }
 
   return (
     <div className="deactivate-account">
-      <p>
-        Deactivating signs you out for good. You cannot do it while you have upcoming confirmed bookings.
-      </p>
+      <p>{t('intro')}</p>
       {failure ? (
         <Alert variant="error" hint={failure.hint}>
           {failure.message}
@@ -68,7 +70,7 @@ export function DeactivateAccount() {
       ) : null}
       <div>
         <button type="button" className="btn btn-danger" onClick={() => void onDeactivate()}>
-          Deactivate account
+          {t('button')}
         </button>
       </div>
     </div>

@@ -265,5 +265,13 @@
     "warningHint": "Open the verification link we sent to {email}, then come back to this page. You can send a new link from the banner at the top of the page.",
     "warningYourEmail": "your email",
     "warningLink": "Verify your email"
+  },
+  "deactivateAccount": {
+    "intro": "Deactivating signs you out for good. You cannot do it while you have upcoming confirmed bookings.",
+    "button": "Deactivate account",
+    "dialogTitle": "Deactivate your account?",
+    "dialogMessage": "You will be signed out and cannot log in again. Your posts and public itineraries will be hidden. Your comments and reviews stay up, shown as \"Deleted user\". You can register again later with the same email, as a new account.",
+    "done": "Your account has been deactivated.",
+    "stillActive": "Your account is still active."
   }
 }

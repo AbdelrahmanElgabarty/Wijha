@@ -266,5 +266,13 @@
     "warningHint": "افتح رابط التأكيد الذي أرسلناه إلى {email}، ثم عُد إلى هذه الصفحة. يمكنك إرسال رابط جديد من الشريط أعلى الصفحة.",
     "warningYourEmail": "بريدك الإلكتروني",
     "warningLink": "أكّد بريدك الإلكتروني"
+  },
+  "deactivateAccount": {
+    "intro": "",
+    "button": "",
+    "dialogTitle": "",
+    "dialogMessage": "",
+    "done": "",
+    "stillActive": ""
   }
 }

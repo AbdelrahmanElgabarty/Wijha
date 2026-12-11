@@ -6938,3 +6938,12 @@ Related Requirement: GEN-14, BLG-08, BLG-05, ACC-12, GEN-08
 Prompt: Final test notes A9/A13 and A12: move the theme toggle out of the account menu into the bar; restyle the tag remove "x"; show "Deleted user" on comments as a muted author label next to the date, not like comment text; find the root cause of uploaded images that sometimes don't load.
 How the output was used: The theme switch is always in the bar (icon only, named by its label) and gone from the account menu. Tag chips have a small round remove button with an SVG cross. A comment's author line is a header row (bold name, date, edited) and a deleted account shows as a dashed, italic muted label. Image cause: a draft or hidden post's images are served only with the 15-minute access cookie, and an <img> request cannot refresh it, so after 15 quiet minutes the images on a freshly opened page 404'd. The new UploadedImage refreshes the session once through /auth/me and reloads the image; used by the post page and the image uploader.
 Verification: Header test (one theme switch, in the bar, not in the menu), tag test text, UploadedImage test (one retry after a refresh), blog, uploader and header suites.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC-12
+Prompt: Final test re-test of #355 (FAIL, "none of this worked") and the deactivate dialog wording (FAIL): find out why a deactivated traveller's post was still visible, and make the dialog read well and translatable.
+How the output was used: The backend hides the content (the ACC-12 e2e suites pass on this build). The post and author pages are cached for 60 seconds (ISR) and deactivation never refreshed them, so the post and author page stayed up until the cache aged out and one more visit refreshed it. Deactivating now calls a server action that drops the cached post, author and public itinerary pages. The dialog text is shorter sentences and moved into en.json (deactivateAccount.*) so it can be translated.
+Verification: DeactivateAccount tests, language-file key parity, ACC-12 backend e2e suites.

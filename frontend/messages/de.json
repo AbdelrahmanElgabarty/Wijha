@@ -266,5 +266,13 @@
     "warningHint": "Öffnen Sie den Bestätigungslink, den wir an {email} gesendet haben, und kehren Sie dann zu dieser Seite zurück. Einen neuen Link können Sie über das Banner oben auf der Seite senden.",
     "warningYourEmail": "Ihre E-Mail-Adresse",
     "warningLink": "E-Mail-Adresse bestätigen"
+  },
+  "deactivateAccount": {
+    "intro": "",
+    "button": "",
+    "dialogTitle": "",
+    "dialogMessage": "",
+    "done": "",
+    "stillActive": ""
   }
 }
