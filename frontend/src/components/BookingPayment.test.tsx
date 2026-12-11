@@ -45,12 +45,13 @@ const paymentPosts = () => calls.filter((call) => call.method === 'POST' && call
 /** Stands in for a booking page: shows the panel while the booking waits for payment, the confirmation once it is paid. */
 function Page({ confirmAfter = Infinity, onRefresh }: { confirmAfter?: number; onRefresh?: () => void }) {
   const [refreshes, setRefreshes] = useState(0);
+  const [holdExpiresAt] = useState(() => new Date(Date.now() + 8 * 60_000).toISOString());
   if (refreshes >= confirmAfter) return <p>Your booking is confirmed</p>;
   return (
     <BookingPayment
       type="flight"
       bookingId="b1"
-      holdExpiresAt={new Date(Date.now() + 8 * 60_000).toISOString()}
+      holdExpiresAt={holdExpiresAt}
       amountLabel="$1,250.50"
       onRefresh={() => {
         onRefresh?.();
