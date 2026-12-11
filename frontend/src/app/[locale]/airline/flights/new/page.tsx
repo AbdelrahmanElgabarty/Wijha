@@ -1,9 +1,11 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { RequireRole } from '@/components/RequireRole';
 import { CreateFlightForm } from '@/features/airline/components/CreateFlightForm';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `New flight | ${SITE_NAME}` };
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'newFlight');
+}
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : undefined);

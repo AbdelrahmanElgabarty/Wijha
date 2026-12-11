@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type MouseEvent } from 'react';
@@ -12,7 +15,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { CABIN_LABELS } from '@/features/flights/searchParams';
 import { apiFile } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import {
   cabinsKey,
   type CabinPage,
@@ -36,6 +39,9 @@ export function FlightBookings({ flightId, page, initialData }: {
   page: number;
   initialData?: FlightRosterPage;
 }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightBookings');
   const router = useRouter();
   const request = useApi<FlightRosterPage>(
     flightRosterKey(flightId, { page, limit: PAGE_SIZE }),
@@ -78,34 +84,34 @@ export function FlightBookings({ flightId, page, initialData }: {
   return (
     <>
       <Breadcrumbs items={[
-        { label: 'Home', href: '/airline' },
-        { label: 'My flights', href: '/airline/flights' },
-        { label: 'Flight bookings' },
+        { label: t('home'), href: '/airline' },
+        { label: t('myFlights'), href: '/airline/flights' },
+        { label: t('flightBookings') },
       ]} />
       <PageHeader
-        title="Flight bookings"
-        description="Review bookings, passengers, and seats remaining by cabin for this flight."
+        title={t('flightBookings')}
+        description={t('reviewBookingsPassengersAndSeatsRemaining')}
         action={
           <a
             className="btn btn-primary"
             href={flightPassengerExportPath(flightId)}
             download
             onClick={(event) => void downloadCsv(event)}
-            aria-label="Download passenger list as CSV"
+            aria-label={t('downloadPassengerListAsCsv')}
           >
-            Download passenger CSV
+            {t('downloadPassengerCsv')}
           </a>
         }
       />
 
       {exportError ? (
-        <Alert variant="error" title="We couldn’t download the passenger list" hint={exportError.hint}>
+        <Alert variant="error" title={t('weCouldntDownloadThePassengerList')} hint={exportError.hint}>
           {exportError.message}
         </Alert>
       ) : null}
 
       {!data && isLoading ? (
-        <div aria-busy="true" aria-label="Flight bookings">
+        <div aria-busy="true" aria-label={t('flightBookings')}>
           <Skeleton lines={5} />
           <Skeleton lines={4} />
         </div>
@@ -114,7 +120,7 @@ export function FlightBookings({ flightId, page, initialData }: {
       {!data && friendly ? (
         <Alert
           variant="error"
-          title="We couldn’t load the flight bookings"
+          title={t('weCouldntLoadTheFlightBookings')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => void mutate() : undefined}
         >
@@ -125,7 +131,7 @@ export function FlightBookings({ flightId, page, initialData }: {
       {data && friendly ? (
         <Alert
           variant="warning"
-          title="The flight bookings may be out of date"
+          title={t('theFlightBookingsMayBeOut')}
           hint={friendly.hint}
           onRetry={() => void mutate()}
         >
@@ -135,38 +141,38 @@ export function FlightBookings({ flightId, page, initialData }: {
 
       {data && data.items.length === 0 ? (
         <EmptyState
-          title="No bookings for this flight"
-          description="Confirmed or cancelled bookings for this flight will appear here."
-          action={{ label: 'Back to my flights', href: '/airline/flights' }}
+          title={t('noBookingsForThisFlight')}
+          description={t('confirmedOrCancelledBookingsForThis')}
+          action={{ label: t('backToMyFlights'), href: '/airline/flights' }}
         />
       ) : null}
 
       {data && data.items.length > 0 ? (
         <>
           <section className={`card ${styles.rosterAvailability}`} aria-labelledby="seats-remaining-title">
-            <h2 id="seats-remaining-title">Seats remaining by cabin</h2>
+            <h2 id="seats-remaining-title">{t('seatsRemainingByCabin')}</h2>
             <dl className={styles.rosterCabins}>
               {seatsRemaining.map(({ cabinClass, seatsRemaining }) => (
                 <div key={cabinClass}>
-                  <dt>{CABIN_LABELS[cabinClass]}</dt>
+                  <dt>{p(CABIN_LABELS[cabinClass])}</dt>
                   <dd>{seatsRemaining}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
-          <ul className={styles.rosterList} aria-label="Flight bookings">
+          <ul className={styles.rosterList} aria-label={t('flightBookings')}>
             {data.items.map((booking) => <li key={booking.id}><BookingCard booking={booking} /></li>)}
           </ul>
 
           {data.totalPages > 1 ? (
-            <nav className={styles.flightPagination} aria-label="Booking pages">
+            <nav className={styles.flightPagination} aria-label={t('bookingPages')}>
               {page > 1
-                ? <Link className="btn" href={flightBookingsPageHref(flightId, page - 1)} aria-label="Previous page">Previous</Link>
+                ? <Link className="btn" href={flightBookingsPageHref(flightId, page - 1)} aria-label={t('previousPage')}>{t('previous')}</Link>
                 : <span />}
-              <span>Page {data.page} of {data.totalPages}</span>
+              <span>{t('pagePageOfTotalpages', { page: data.page, totalPages: data.totalPages })}</span>
               {page < data.totalPages
-                ? <Link className="btn" href={flightBookingsPageHref(flightId, page + 1)} aria-label="Next page">Next</Link>
+                ? <Link className="btn" href={flightBookingsPageHref(flightId, page + 1)} aria-label={t('nextPage')}>{t('next')}</Link>
                 : <span />}
             </nav>
           ) : null}
@@ -177,7 +183,9 @@ export function FlightBookings({ flightId, page, initialData }: {
 }
 
 function BookingCard({ booking }: { booking: FlightRosterBooking }) {
-  const reference = booking.bookingReference ?? 'Legacy booking';
+  const p = usePhrase();
+  const t = useTranslations('flightBookings');
+  const reference = booking.bookingReference ?? t('legacyBooking');
 
   return (
     <article className={`card ${styles.rosterBooking}`}>
@@ -187,16 +195,16 @@ function BookingCard({ booking }: { booking: FlightRosterBooking }) {
       </header>
       <dl className={styles.rosterBookingDetails}>
         <div>
-          <dt>Cabin</dt>
-          <dd>{CABIN_LABELS[booking.cabinClass]}</dd>
+          <dt>{t('cabin')}</dt>
+          <dd>{p(CABIN_LABELS[booking.cabinClass])}</dd>
         </div>
         <div>
-          <dt>Seats on this flight</dt>
+          <dt>{t('seatsOnThisFlight')}</dt>
           <dd>{booking.seats}</dd>
         </div>
       </dl>
-      <section aria-label={`Passengers for ${reference}`} className={styles.rosterPassengers}>
-        <h3>Passengers</h3>
+      <section aria-label={t('passengersForReference', { reference })} className={styles.rosterPassengers}>
+        <h3>{t('passengers')}</h3>
         {booking.passengers.length ? (
           <ul>
             {booking.passengers.map((passenger, index) => (
@@ -207,7 +215,7 @@ function BookingCard({ booking }: { booking: FlightRosterBooking }) {
             ))}
           </ul>
         ) : (
-          <p>Passenger details are unavailable for this legacy booking.</p>
+          <p>{t('passengerDetailsAreUnavailableForThis')}</p>
         )}
       </section>
     </article>
