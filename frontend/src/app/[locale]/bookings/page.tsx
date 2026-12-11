@@ -7,6 +7,8 @@ import { PageHeader } from '@/components/PageHeader';
 import { RequireRole } from '@/components/RequireRole';
 import styles from '@/features/hotels/hotel-reservations.module.css';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return await pageMetadata(params, 'myBookings');
 }

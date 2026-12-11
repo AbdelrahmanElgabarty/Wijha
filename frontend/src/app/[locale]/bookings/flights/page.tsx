@@ -11,6 +11,8 @@ import { ApiError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 import { FlightBookingsList } from '@/features/flights/bookings/FlightBookingsList';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return await pageMetadata(params, 'myFlightBookings');
 }

@@ -5,6 +5,8 @@ import { serverApi, type ServerResult } from '@/lib/serverApi';
 import { AdminDashboardClient } from './AdminDashboardClient';
 import { isActiveAdmin, isAuthorizationError, overviewPaths, type AccountsPage, type ProvidersPage, type Total } from './dashboardData';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return await pageMetadata(params, 'adminDashboard');
 }

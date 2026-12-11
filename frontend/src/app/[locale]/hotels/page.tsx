@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/PageHeader';
 import { Spinner } from '@/components/Spinner';
 import { HotelSearch } from '@/features/hotels/HotelSearchClient';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return await pageMetadata(params, 'hotels', 'searchHotelsByCityOrCountry');
 }
