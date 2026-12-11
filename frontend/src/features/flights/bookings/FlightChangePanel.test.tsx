@@ -140,12 +140,25 @@ describe('FlightChangePanel (FLT-27, row 30)', () => {
     expect(screen.getByText(/\$520\.00 per adult \(\+\$70\.00\)/)).toBeVisible();
   });
 
+  it('searches again as soon as the date changes after a search, and names the date it shows (final test C12)', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Change flight' }));
+    fireEvent.change(screen.getByLabelText('New departure date'), { target: { value: '2027-01-11' } });
+    expect(mocks.useApi.mock.calls.at(-1)?.[0]).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Find flights' }));
+    expect(screen.getByText('Flights on Mon, 11 Jan 2027')).toBeVisible();
+
+    fireEvent.change(screen.getByLabelText('New departure date'), { target: { value: '2027-01-14' } });
+    expect(mocks.useApi.mock.calls.at(-1)?.[0]).toContain('departureDate=2027-01-14');
+    expect(screen.getByText('Flights on Thu, 14 Jan 2027')).toBeVisible();
+  });
+
   it('says so when no flight that day can take the booking', () => {
     answer([flight('flight-5', 'ZT500', 45000, { cabins: [{ cabinClass: 'ECONOMY', priceCents: 45000, availableSeats: 0 }] })]);
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Change flight' }));
     fireEvent.click(screen.getByRole('button', { name: 'Find flights' }));
-    expect(screen.getByText(/No other flight of this airline on 2027-01-10/)).toBeVisible();
+    expect(screen.getByText(/No other flight of this airline on Sun, 10 Jan 2027/)).toBeVisible();
   });
 
   it('asks first, then moves the booking and hands back the updated booking', async () => {

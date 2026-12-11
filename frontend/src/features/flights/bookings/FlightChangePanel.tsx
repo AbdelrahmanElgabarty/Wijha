@@ -26,6 +26,12 @@ type Segment = FlightBookingDetails['segments'][number];
 /** The local calendar date of a local ISO time such as 2027-01-10T14:30:00+02:00. */
 const localDate = (local: string) => local.slice(0, 10);
 
+/** "2027-01-12" as "Tue, 12 Jan 2027": a calendar date, so it is read in UTC and never shifts a day. */
+function formatSearchedDate(day: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+    .format(new Date(`${day}T00:00:00Z`));
+}
+
 /** FLT-27 allows another flight of the same airline with this cabin and seats for everyone, at any fare. */
 export function splitCandidates(items: FlightSearchItem[], segment: Segment) {
   const sameAirline = items.filter((item) => item.airline.id === segment.flight.airlineId && item.id !== segment.flightId);
@@ -96,6 +102,15 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
 
   if (booking.status !== 'CONFIRMED' || !segment) return null;
   if (new Date(segment.flight.departureAt).getTime() <= now) return null;
+
+  /**
+   * Final test C12: the list used to stay on the previously searched date until "Find flights" was pressed again,
+   * so changing the date seemed to show the same flight. Once a search has run, a new valid date searches at once.
+   */
+  function pickDate(value: string) {
+    setDate(value);
+    if (searchedDate !== null && /^\d{4}-\d{2}-\d{2}$/.test(value)) setSearchedDate(value);
+  }
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -218,7 +233,7 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
           <form className={styles.changeSearch} onSubmit={search}>
             <label className="field">
               <span className="field-label">New departure date</span>
-              <input className="field-input" type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
+              <input className="field-input" type="date" required value={date} onChange={(event) => pickDate(event.target.value)} />
             </label>
             <button type="submit" className="btn btn-primary">Find flights</button>
             <button type="button" className="btn" onClick={() => { setOpen(false); setSearchedDate(null); }}>Cancel</button>
@@ -232,8 +247,10 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
           ) : (
             <>
               {allowed.length === 0 ? (
-                <p>No other flight of this airline on {searchedDate} has enough seats in this cabin. Try another date.</p>
+                <p>No other flight of this airline on {formatSearchedDate(searchedDate)} has enough seats in this cabin. Try another date.</p>
               ) : (
+                <>
+                <p><strong>Flights on {formatSearchedDate(searchedDate)}</strong></p>
                 <ul className={styles.changeList} aria-label={`Flights you can change to on ${searchedDate}`}>
                   {allowed.map((flight) => (
                     <li key={flight.id} className={styles.changeOption}>
@@ -251,6 +268,7 @@ export function FlightChangePanel({ id, booking, onChanged, now: nowProp }: {
                     </li>
                   ))}
                 </ul>
+                </>
               )}
               {unavailable > 0 ? (
                 <p className="field-hint">
