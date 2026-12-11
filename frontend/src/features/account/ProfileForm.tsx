@@ -24,7 +24,8 @@ const schema = z.object({
     .string()
     .transform(stripPhone)
     .refine((value) => /^(\+?\d{7,15})?$/.test(value), 'Use 7 to 15 digits, with an optional + at the start.'),
-  preferredCurrency: z.string().min(1, 'Choose a currency.'),
+  // Checked in the form: only travellers have a preferred currency (admins and moderators have none to choose).
+  preferredCurrency: z.string(),
 });
 type Input = z.input<typeof schema>;
 type Values = z.output<typeof schema>;
@@ -38,6 +39,7 @@ const FIELDS = ['name', 'phone', 'preferredCurrency'] as const;
 export function ProfileForm() {
   const { user, refresh } = useAuth();
   const toast = useToast();
+  const hasCurrency = user?.role === 'USER';
   const [formError, setFormError] = useState<FriendlyError | null>(null);
   const {
     register,
@@ -52,8 +54,13 @@ export function ProfileForm() {
 
   const submit = handleSubmit(async (values) => {
     setFormError(null);
+    if (hasCurrency && !values.preferredCurrency) {
+      setError('preferredCurrency', { message: 'Choose a currency.' });
+      return;
+    }
+    const { preferredCurrency, ...profile } = values;
     try {
-      await api('/users/me', { method: 'PATCH', body: values });
+      await api('/users/me', { method: 'PATCH', body: hasCurrency ? { ...profile, preferredCurrency } : profile });
     } catch (error) {
       const rest = applyApiErrors(error, setError, FIELDS);
       if (rest !== null) setFormError(toFriendlyError(error));
@@ -79,6 +86,7 @@ export function ProfileForm() {
         error={errors.phone?.message}
         {...register('phone')}
       />
+      {hasCurrency ? (
       <Controller
         control={control}
         name="preferredCurrency"
@@ -94,6 +102,7 @@ export function ProfileForm() {
           />
         )}
       />
+      ) : null}
       <FormActions primaryLabel="Save changes" submitting={isSubmitting} submittingLabel="Saving…" />
     </form>
   );

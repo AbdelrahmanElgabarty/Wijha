@@ -17,6 +17,7 @@ const currencies = json(200, { items: [{ code: 'EGP' }, { code: 'EUR' }, { code:
 let patch: () => Response;
 
 beforeEach(() => {
+  me.role = 'USER';
   fetchMock.mockReset();
   refresh.mockReset();
   refresh.mockResolvedValue(undefined);
@@ -36,6 +37,18 @@ function mount() {
 const patchCall = () => fetchMock.mock.calls.find(([url]) => url === '/api/users/me');
 
 describe('ProfileForm (ACC-09)', () => {
+  it.each(['ADMIN', 'AIRLINE_MODERATOR', 'HOTEL_MODERATOR'])('%s has no preferred currency to choose, and none is sent', async (role) => {
+    me.role = role;
+    mount();
+    expect(screen.getByLabelText(/Full name/)).toHaveValue('Ali Hassan');
+    expect(screen.queryByText(/Preferred currency/)).toBeNull();
+    await userEvent.clear(screen.getByLabelText(/Full name/));
+    await userEvent.type(screen.getByLabelText(/Full name/), 'Sara K.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await vi.waitFor(() => expect(patchCall()).toBeDefined());
+    expect(JSON.parse((patchCall()![1] as RequestInit).body as string)).toEqual({ name: 'Sara K.', phone: '+201001234567' });
+  });
+
   it('starts with the current name, phone and currency', async () => {
     mount();
     expect(screen.getByLabelText(/Full name/)).toHaveValue('Ali Hassan');

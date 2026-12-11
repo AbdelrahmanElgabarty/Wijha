@@ -7089,3 +7089,7 @@ Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vit
 Prompt: In the airline policy cabins table the words break in two lines ("Econom y", "ACTION S", "Ed it"). Fix it. Also remove the trip itinerary from blog posts for admins and moderators.
 How the output was used: DataTable cells used overflow-wrap: anywhere, which lets a narrow table cut words in the middle; now break-word with no wrapping in headers and buttons, so a word stays whole and the table scrolls sideways in its own area (checked in the browser with a copy of the markup). In PostEditor the itinerary picker and the words "or attach an itinerary" show only to travellers (role USER); admins and moderators have no itineraries. Tests added in PostEditor.test.tsx (staff roles and traveller).
 Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run. Not checked on the real airline page (no M1 sign-in).
+
+Prompt: Remove the preferred currency from the profile of admins and moderators.
+How the output was used: ProfileForm shows the Preferred currency picker only to travellers (role USER); for an admin or moderator the field is hidden and PATCH /api/users/me sends only name and phone (the backend field is optional). Travellers keep the same field and the same "Choose a currency." check. Tests: three staff roles added to ProfileForm.test.tsx.
+Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run. Not checked in the browser.
