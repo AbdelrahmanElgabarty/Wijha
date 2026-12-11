@@ -14,6 +14,7 @@ import {
 } from '@/api/blog';
 import { removeImage, uploadImage } from '@/api/uploads';
 import { Alert } from '@/components/Alert';
+import { useAuth } from '@/components/AuthProvider';
 import { ImageUploader, type ImageReference } from '@/components/ImageUploader';
 import { Spinner } from '@/components/Spinner';
 import { TextField } from '@/components/TextField';
@@ -50,6 +51,8 @@ export function PostEditor({ post: initial }: PostEditorProps) {
   const t = useTranslations('postEditor');
   const router = useRouter();
   const toast = useToast();
+  // Itineraries belong to travellers: admins and moderators have none to attach.
+  const canAttachItinerary = useAuth().user?.role === 'USER';
   const [post, setPost] = useState(initial);
   const [images, setImages] = useState<readonly ImageReference[]>(initial?.images ?? []);
   const [pending, setPending] = useState<PostStatus | null>(null);
@@ -143,10 +146,11 @@ export function PostEditor({ post: initial }: PostEditorProps) {
           upload={(file) => uploadImage({ kind: 'post', id: post.id }, file)}
           remove={(image) => removeImage({ kind: 'post', id: post.id, imageId: image.id })} />
       ) : (
+        <p className="field-hint">Save a draft first to add up to {POST_MAX_IMAGES} images (JPG or PNG, up to 5 MB each){canAttachItinerary ? ', or attach an itinerary' : ''}.</p>
         <p className="field-hint">{t('saveADraftFirstToAdd', { POST_MAX_IMAGES })}</p>
       )}
 
-      {post ? (
+      {post && canAttachItinerary ? (
         <AttachItinerary key={`itinerary-${post.id}`} postId={post.id} itineraryId={post.itineraryId}
           onSaved={(saved) => setPost((current) => (current ? { ...current, itineraryId: saved.itineraryId } : saved))} />
       ) : null}

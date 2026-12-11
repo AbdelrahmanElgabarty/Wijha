@@ -8,7 +8,9 @@ const toast = { success: vi.fn(), error: vi.fn() };
 const replace = vi.fn();
 const push = vi.fn();
 const refreshPostPages = vi.fn();
+const auth = vi.hoisted(() => ({ role: 'USER' as string }));
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => toast }));
+vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: { id: 'u1', role: auth.role }, loading: false }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push }) }));
 vi.mock('./delete/refreshPostPages', () => ({ refreshPostPages: (postId: string, authorId: string) => refreshPostPages(postId, authorId) }));
 
@@ -16,6 +18,7 @@ const fetchMock = vi.fn();
 let answer: () => Promise<Response>;
 
 beforeEach(() => {
+  auth.role = 'USER';
   replace.mockReset();
   push.mockReset();
   refreshPostPages.mockReset();
@@ -83,6 +86,24 @@ describe('PostEditor: new post (BLG-01)', () => {
     mountWithProviders(<PostEditor />);
     expect(screen.getByText(/Save a draft first to add up to 5 images/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Images')).toBeNull();
+  });
+
+  it('offers no itinerary to an admin or a moderator, only images', async () => {
+    for (const role of ['ADMIN', 'AIRLINE_MODERATOR', 'HOTEL_MODERATOR']) {
+      auth.role = role;
+      const { unmount } = mountWithProviders(<PostEditor />);
+      expect(screen.getByText(/Save a draft first to add up to 5 images \(JPG or PNG, up to 5 MB each\)\./)).toBeInTheDocument();
+      unmount();
+    }
+    auth.role = 'ADMIN';
+    mountWithProviders(<PostEditor post={draftPost} />);
+    expect(await screen.findByLabelText('Images')).toBeInTheDocument();
+    expect(screen.queryByText(/itinerary/i)).toBeNull();
+  });
+
+  it('still offers an itinerary to a traveller', () => {
+    mountWithProviders(<PostEditor />);
+    expect(screen.getByText(/or attach an itinerary/)).toBeInTheDocument();
   });
 });
 

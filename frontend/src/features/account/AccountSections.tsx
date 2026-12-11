@@ -14,6 +14,7 @@ export function AccountSections() {
   const { user } = useAuth();
   return (
     <>
+      <PageHeader title="Your account" description={user?.role === 'USER' ? 'Your profile, preferred currency and password.' : 'Your profile and password.'} />
       <PageHeader title={t('yourAccount')} description={t('yourProfilePreferredCurrencyAndPassword')} />
       <div className="account-sections">
         <Card title={t('profile')}>

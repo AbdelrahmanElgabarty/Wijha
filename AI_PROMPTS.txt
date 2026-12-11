@@ -7082,7 +7082,17 @@ Prompt: From Gabarty, approved by Ahmed (top priority before the evaluation): fi
 How the output was used: Cause: the card was asked for twice, and a second POST /payments for an intent Stripe had already taken (webhook not landed yet), or one marked FAILED after a decline, ended in a 409 or a new intent. POST /payments now hands back the booking's one unfinished PaymentIntent in every case: waiting for a card (same id and client secret), declined (the FAILED intent is reopened, never replaced), processing or succeeded at Stripe (status PROCESSING, no secret). Stripe not answering is a 503, never a second intent. After the hold time the backend refuses the payment and expires the booking at once (the open intent is cancelled at Stripe, seats or rooms released). Late success keeps the existing rule: a payment that succeeds after the booking expired is refunded in full automatically and the booking stays expired. Frontend: the flight wizard's last step and a new hotel step are the summary-only Checkout; a new BookingPayment component on both booking pages has the countdown, Pay now, the card form, Processing and Cancel booking; the old /checkout addresses redirect to the booking page.
 Verification: Backend unit tests for resume, the declined-card reopen, PROCESSING, amount change, Stripe down and refusal after the hold; a new real-MongoDB e2e (payments-resume) for the same intent on every Pay now, decline then success, refusal and immediate expiry after the hold with the intent cancelled at Stripe, and the late success refunded once. Frontend tests: Checkout has no card field, Pay now reveals the form, Processing state, success hides the countdown, the declined card retries on the same payment, refusal after the hold. Full backend unit and e2e suites, eslint and tsc on both sides, the full frontend suite and next build.
 
-================================================
+Prompt: The home page should not be shown to admins and moderators; they should have their own page.
+How the output was used: Admins and moderators already have their own pages (/admin, /airline, /hotel) and land there after login, but the public home page and a Home link were still shown to them. New HomeGate (features/home) redirects a signed-in admin or moderator from / to their own page and does not render the home page; guests, travellers and a session still being checked see it as before. The Home link is gone from their header (their own area and Blog remain). Tests: HomeGate.test.tsx (guest, traveller, loading, each staff role) and the navLinksFor expectation in roles.test.ts.
+Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run (219 files, 1870 tests). Not checked in the browser.
+
+Prompt: In the airline policy cabins table the words break in two lines ("Econom y", "ACTION S", "Ed it"). Fix it. Also remove the trip itinerary from blog posts for admins and moderators.
+How the output was used: DataTable cells used overflow-wrap: anywhere, which lets a narrow table cut words in the middle; now break-word with no wrapping in headers and buttons, so a word stays whole and the table scrolls sideways in its own area (checked in the browser with a copy of the markup). In PostEditor the itinerary picker and the words "or attach an itinerary" show only to travellers (role USER); admins and moderators have no itineraries. Tests added in PostEditor.test.tsx (staff roles and traveller).
+Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run. Not checked on the real airline page (no M1 sign-in).
+
+Prompt: Remove the preferred currency from the profile of admins and moderators.
+How the output was used: ProfileForm shows the Preferred currency picker only to travellers (role USER); for an admin or moderator the field is hidden and PATCH /api/users/me sends only name and phone (the backend field is optional). Travellers keep the same field and the same "Choose a currency." check. Tests: three staff roles added to ProfileForm.test.tsx.
+Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run. Not checked in the browser.
 Date: 2026-12-11
 Student: Ziad Mohamed
 Tool: Claude Code (Sonnet 5.5)
@@ -7092,7 +7102,6 @@ How the output was used: A codemod moved the inline strings into one namespace p
 Verification: npx tsc --noEmit, npx eslint . (the 4 old warnings), npx vitest run (all files), npm run build; messages.test.ts checks equal keys, ICU placeholders and no empty ar/de value; guest pages opened in Arabic at 375 px and desktop.
 
 
-================================================
 Date: 2026-12-11
 Student: Ziad Mohamed
 Tool: Claude Code (Sonnet 5.5)
@@ -7102,7 +7111,6 @@ How the output was used: A script listed the 2443 de values that were still Engl
 Verification: npx vitest run (219 files, 1886 tests), npm run build; guest pages opened in German (no English found by a script, nothing wider than 375 px on flights, hotels and register).
 
 
-================================================
 Date: 2026-12-11
 Student: Ziad Mohamed
 Tool: Claude Code (Sonnet 5.5)
@@ -7112,7 +7120,6 @@ How the output was used: Merged local/i18n-ar-all-pages into a branch from devel
 Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1868 tests), npm run build.
 
 
-================================================
 Date: 2026-12-11
 Student: Ziad Mohamed
 Tool: Claude Code (Sonnet 5.5)
