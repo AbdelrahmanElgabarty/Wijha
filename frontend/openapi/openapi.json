@@ -13917,6 +13917,109 @@
         ]
       }
     },
+    "/api/admin/content/{type}/{id}/hide": {
+      "post": {
+        "description": "GEN-10: hides the target without a report, through the same code path as resolving a report with HIDE, so it disappears from every public list and page and stays visible only to its author and admins. A hidden hotel review no longer counts in the hotel rating. Hiding content that is already hidden succeeds again. Every call is audit-logged (CONTENT_HIDDEN).",
+        "operationId": "AdminContentController_hide",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "POST",
+              "type": "string",
+              "enum": [
+                "POST",
+                "COMMENT",
+                "REVIEW",
+                "ITINERARY"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The target's own ObjectId (post, comment, review or itinerary).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Hidden."
+          },
+          "400": {
+            "description": "Validation failed. `details` has one entry per broken field: { field, message }.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                },
+                "example": {
+                  "statusCode": 400,
+                  "error": "Bad Request",
+                  "message": "Validation failed",
+                  "details": [
+                    {
+                      "field": "email",
+                      "message": "email must be valid"
+                    },
+                    {
+                      "field": "password",
+                      "message": "password must be at least 8 characters"
+                    }
+                  ],
+                  "path": "/api/auth/register",
+                  "timestamp": "2026-11-13T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is not an ADMIN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The target does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "summary": "Hide any post, comment, review or itinerary directly (ADMIN only)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/favourites": {
       "post": {
         "operationId": "FavouritesController_add",
@@ -15827,6 +15930,11 @@
             "type": "string",
             "example": "This helped me plan my trip!"
           },
+          "isHidden": {
+            "type": "boolean",
+            "description": "true = hidden by an admin (GEN-10). Only its author and admins ever receive a hidden comment.",
+            "example": false
+          },
           "createdAt": {
             "type": "string",
             "example": "2026-11-11T17:30:00.000Z"
@@ -15841,6 +15949,7 @@
           "postId",
           "author",
           "body",
+          "isHidden",
           "createdAt",
           "updatedAt"
         ]

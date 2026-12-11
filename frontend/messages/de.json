@@ -281,5 +281,42 @@
     "dialogMessage": "",
     "done": "",
     "stillActive": ""
+  },
+  "adminHide": {
+    "button": {
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    },
+    "title": {
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    },
+    "message": {
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    },
+    "kept": "",
+    "confirm": {
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    },
+    "done": {
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    },
+    "gone": "",
+    "failed": "",
+    "refreshFailed": "",
+    "hiddenBadge": ""
   }
 }

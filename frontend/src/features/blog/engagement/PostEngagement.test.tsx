@@ -20,7 +20,7 @@ vi.mock('../delete/refreshPostPages', () => ({ refreshPostPages: (postId: string
 const json = (body: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(body), { status });
 const comment = (id: string, authorId: string, body: string, over: object = {}) => ({
   id, postId: 'p1', author: { id: authorId, name: authorId === 'me' ? 'Me' : 'Ali' }, body,
-  createdAt: '2026-11-21T08:00:00.000Z', updatedAt: '2026-11-21T08:00:00.000Z', ...over,
+  isHidden: false, createdAt: '2026-11-21T08:00:00.000Z', updatedAt: '2026-11-21T08:00:00.000Z', ...over,
 });
 const basePost: PostDetail = {
   id: 'p1', title: 'Three days in Cairo', author: { id: 'author', name: 'Mona' }, body: 'Text', tags: [], images: [],
@@ -224,5 +224,45 @@ describe('admin delete (GEN-10, row 30)', () => {
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete comment' }));
     await waitFor(() => expect(calls('DELETE', '/api/admin/content/COMMENT/c1')).toHaveLength(1));
     expect(toast.success).toHaveBeenCalledWith('The comment was deleted.');
+  });
+});
+
+describe('admin hide (GEN-10 direct hide)', () => {
+  beforeEach(() => {
+    auth = { user: { id: 'admin', role: 'ADMIN' }, loading: false };
+    refreshPostPages.mockReset();
+    commentAnswer = () => json(null, 204);
+  });
+
+  it('hides the post after confirming, refreshes its cached pages and opens the blog', async () => {
+    mount();
+    await userEvent.click(screen.getByRole('button', { name: 'Hide post (admin)' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Hide this post as admin?');
+    expect(dialog).toHaveTextContent('Nothing is deleted');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hide post' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/blog'));
+    expect(calls('POST', '/api/admin/content/POST/p1/hide')).toHaveLength(1);
+    expect(calls('DELETE', '/api/admin/content/POST/p1')).toHaveLength(0);
+    expect(refreshPostPages).toHaveBeenCalledWith('p1', 'author');
+    expect(toast.success).toHaveBeenCalledWith('The post is now hidden.');
+  });
+
+  it("hides another reader's comment; a hidden comment shows a badge and no Hide button", async () => {
+    mount({ ...basePost, comments: [comment('c1', 'other', 'Great tips!'), comment('c2', 'me', 'Thanks for sharing.', { isHidden: true })] });
+    expect(within(ownComment()).getByText('Hidden by an admin')).toBeVisible();
+    expect(within(ownComment()).queryByRole('button', { name: 'Hide comment (admin)' })).toBeNull();
+    expect(within(othersComment()).queryByText('Hidden by an admin')).toBeNull();
+
+    await userEvent.click(within(othersComment()).getByRole('button', { name: 'Hide comment (admin)' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Hide comment' }));
+    await waitFor(() => expect(calls('POST', '/api/admin/content/COMMENT/c1/hide')).toHaveLength(1));
+    expect(toast.success).toHaveBeenCalledWith('The comment is now hidden.');
+  });
+
+  it('shows no Hide button to a reader', () => {
+    auth = { user: { id: 'me', role: 'USER' }, loading: false };
+    mount();
+    expect(screen.queryByRole('button', { name: /^Hide / })).toBeNull();
   });
 });

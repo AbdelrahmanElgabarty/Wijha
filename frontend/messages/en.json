@@ -280,5 +280,42 @@
     "dialogMessage": "You will be signed out and cannot log in again. Your posts and public itineraries will be hidden. Your comments and reviews stay up, shown as \"Deleted user\". You can register again later with the same email, as a new account.",
     "done": "Your account has been deactivated.",
     "stillActive": "Your account is still active."
+  },
+  "adminHide": {
+    "button": {
+      "POST": "Hide post (admin)",
+      "COMMENT": "Hide comment (admin)",
+      "REVIEW": "Hide review (admin)",
+      "ITINERARY": "Hide itinerary (admin)"
+    },
+    "title": {
+      "POST": "Hide this post as admin?",
+      "COMMENT": "Hide this comment as admin?",
+      "REVIEW": "Hide this review as admin?",
+      "ITINERARY": "Hide this itinerary as admin?"
+    },
+    "message": {
+      "POST": "Readers no longer see the post in the blog, on its page or on the author's page. Only its author and admins still see it.",
+      "COMMENT": "Other readers no longer see the comment under the post. Only its author and admins still see it.",
+      "REVIEW": "Guests no longer see the review on the hotel page, and the hotel's rating and review count are recalculated without it.",
+      "ITINERARY": "The itinerary disappears from Explore and its public page. Its author still sees it in their own itineraries."
+    },
+    "kept": "Nothing is deleted, and the action is recorded in the audit log.",
+    "confirm": {
+      "POST": "Hide post",
+      "COMMENT": "Hide comment",
+      "REVIEW": "Hide review",
+      "ITINERARY": "Hide itinerary"
+    },
+    "done": {
+      "POST": "The post is now hidden.",
+      "COMMENT": "The comment is now hidden.",
+      "REVIEW": "The review is now hidden.",
+      "ITINERARY": "The itinerary is now hidden."
+    },
+    "gone": "This content no longer exists.",
+    "failed": "We couldn't hide it.",
+    "refreshFailed": "It is hidden, but the page couldn't refresh.",
+    "hiddenBadge": "Hidden by an admin"
   }
 }

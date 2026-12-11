@@ -15,6 +15,12 @@ export class CommentResponseDto {
   @ApiProperty({ example: 'This helped me plan my trip!' })
   body: string;
 
+  @ApiProperty({
+    description: 'true = hidden by an admin (GEN-10). Only its author and admins ever receive a hidden comment.',
+    example: false,
+  })
+  isHidden: boolean;
+
   @ApiProperty({ example: '2026-11-11T17:30:00.000Z' })
   createdAt: string;
 
@@ -33,6 +39,7 @@ export class CommentResponseDto {
         name: authorName,
       },
       body: comment.body,
+      isHidden: comment.isHidden === true,
       createdAt: comment.createdAt.toISOString(),
       updatedAt: comment.updatedAt.toISOString(),
     };

@@ -7,6 +7,7 @@ import {
 } from '@/api/hotels';
 import { useApi } from '@/api/useApi';
 import { AdminDeleteButton } from '@/components/AdminDeleteButton';
+import { AdminHideButton } from '@/components/AdminHideButton';
 import { Alert } from '@/components/Alert';
 import { EmptyState } from '@/components/EmptyState';
 import { Pagination } from '@/components/Pagination';
@@ -128,14 +129,24 @@ export function HotelReviews({ hotelId, hotel }: { hotelId: string; hotel: Hotel
                     <p>{review.reply}</p>
                   </div>
                 ) : null}
-                <AdminDeleteButton
-                  type="REVIEW"
-                  id={review.id}
-                  name={`${review.authorName} · ${review.rating} out of 5 stars`}
-                  small
-                  onDeleted={refreshReviews}
-                  onUncertain={refreshReviews}
-                />
+                {/* GEN-10: hiding keeps the review but drops it from this list and from the hotel rating. */}
+                <div className="row-actions">
+                  <AdminHideButton
+                    type="REVIEW"
+                    id={review.id}
+                    name={`${review.authorName} · ${review.rating} out of 5 stars`}
+                    small
+                    onHidden={refreshReviews}
+                  />
+                  <AdminDeleteButton
+                    type="REVIEW"
+                    id={review.id}
+                    name={`${review.authorName} · ${review.rating} out of 5 stars`}
+                    small
+                    onDeleted={refreshReviews}
+                    onUncertain={refreshReviews}
+                  />
+                </div>
               </li>
             ))}
           </ul>

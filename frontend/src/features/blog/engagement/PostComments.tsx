@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
   addComment, COMMENTS_PER_PAGE, deleteComment, editComment, postCommentsPageKey, postHref,
@@ -18,6 +19,7 @@ import { formatInZone } from '@/lib/formatInZone';
 import { loginUrl } from '@/lib/returnTo';
 import { CommentBox } from './CommentBox';
 import { AdminDeleteButton } from '@/components/AdminDeleteButton';
+import { AdminHideButton } from '@/components/AdminHideButton';
 import { ReportButton } from './ReportButton';
 import styles from '../blog.module.css';
 
@@ -33,6 +35,7 @@ const lastPageFor = (count: number) => Math.max(1, Math.ceil(count / COMMENTS_PE
  * The first page arrives with the cached post page and is refreshed in the browser, so a new comment is never missed.
  */
 export function PostComments({ post }: { post: PostDetail }) {
+  const t = useTranslations('adminHide');
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
@@ -114,6 +117,8 @@ export function PostComments({ post }: { post: PostDetail }) {
                       <span>edited</span>
                     </>
                   ) : null}
+                  {/* GEN-10: only its author and admins ever receive a hidden comment; say so to them. */}
+                  {comment.isHidden ? <span className="status-badge status-badge-error">{t('hiddenBadge')}</span> : null}
                 </p>
                 {editingId === comment.id ? (
                   <CommentBox label="Edit your comment" submitLabel="Save comment" initialText={comment.body}
@@ -129,7 +134,12 @@ export function PostComments({ post }: { post: PostDetail }) {
                           <button type="button" className="btn btn-danger" onClick={() => void remove(comment)}>Delete</button>
                         </>
                       ) : user?.role === 'ADMIN' ? (
-                        <AdminDeleteButton type="COMMENT" id={comment.id} small onDeleted={afterRemoved} />
+                        <>
+                          {comment.isHidden ? null : (
+                            <AdminHideButton type="COMMENT" id={comment.id} small onHidden={async () => { await comments.mutate(); }} />
+                          )}
+                          <AdminDeleteButton type="COMMENT" id={comment.id} small onDeleted={afterRemoved} />
+                        </>
                       ) : (
                         <ReportButton targetType="COMMENT" targetId={comment.id} label="Report comment" />
                       )}

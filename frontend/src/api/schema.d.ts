@@ -2305,6 +2305,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/content/{type}/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hide any post, comment, review or itinerary directly (ADMIN only)
+         * @description GEN-10: hides the target without a report, through the same code path as resolving a report with HIDE, so it disappears from every public list and page and stays visible only to its author and admins. A hidden hotel review no longer counts in the hotel rating. Hiding content that is already hidden succeeds again. Every call is audit-logged (CONTENT_HIDDEN).
+         */
+        post: operations["AdminContentController_hide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/favourites": {
         parameters: {
             query?: never;
@@ -2901,6 +2921,11 @@ export interface components {
             author: components["schemas"]["PostAuthorDto"];
             /** @example This helped me plan my trip! */
             body: string;
+            /**
+             * @description true = hidden by an admin (GEN-10). Only its author and admins ever receive a hidden comment.
+             * @example false
+             */
+            isHidden: boolean;
             /** @example 2026-11-11T17:30:00.000Z */
             createdAt: string;
             /** @example 2026-11-11T17:30:00.000Z */
@@ -15496,6 +15521,83 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation failed. `details` has one entry per broken field: { field, message }. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "statusCode": 400,
+                     *       "error": "Bad Request",
+                     *       "message": "Validation failed",
+                     *       "details": [
+                     *         {
+                     *           "field": "email",
+                     *           "message": "email must be valid"
+                     *         },
+                     *         {
+                     *           "field": "password",
+                     *           "message": "password must be at least 8 characters"
+                     *         }
+                     *       ],
+                     *       "path": "/api/auth/register",
+                     *       "timestamp": "2026-11-13T10:00:00.000Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Not logged in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description Caller is not an ADMIN. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description The target does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AdminContentController_hide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: "POST" | "COMMENT" | "REVIEW" | "ITINERARY";
+                /** @description The target's own ObjectId (post, comment, review or itinerary). */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hidden. */
             204: {
                 headers: {
                     [name: string]: unknown;

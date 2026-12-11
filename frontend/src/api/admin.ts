@@ -66,3 +66,8 @@ export type AdminContentType = paths['/api/admin/content/{type}/{id}']['delete']
 export function deleteContent(type: AdminContentType, id: string, signal?: AbortSignal): Promise<void> {
   return api<void>(`/api/admin/content/${type}/${encodeURIComponent(id)}`, { method: 'DELETE', signal });
 }
+
+/** GEN-10: hide content directly, through the same backend path as resolving a report with HIDE. */
+export function hideContent(type: AdminContentType, id: string): Promise<void> {
+  return api<void>(`/api/admin/content/${type}/${encodeURIComponent(id)}/hide`, { method: 'POST' });
+}

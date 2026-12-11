@@ -204,6 +204,10 @@ describe('GEN-10 admin resolves reports: dismiss, hide, delete (actual AppModule
 
       await http().delete(`/api/admin/content/POST/${postId}`).expect(401);
       await http().delete(`/api/admin/content/POST/${postId}`).set('Cookie', asUser()).expect(403);
+
+      await http().post(`/api/admin/content/POST/${postId}/hide`).expect(401);
+      await http().post(`/api/admin/content/POST/${postId}/hide`).set('Cookie', asUser()).expect(403);
+      expect((await db.collection('posts').findOne({ _id: postId }))!.isHidden).toBe(false);
     });
   });
 
@@ -246,13 +250,13 @@ describe('GEN-10 admin resolves reports: dismiss, hide, delete (actual AppModule
       const post = await db.collection('posts').findOne({ _id: postId });
       expect(post!.isHidden).toBe(true);
 
-      // GET /api/blog/posts/:id is @Public() — JwtAuthGuard never populates request.user there
+      // GET /api/posts/:id is @Public() — JwtAuthGuard never populates request.user there
       // (a known, pre-existing limitation documented in this repo's own BLG-13 history), so it
       // cannot prove "the author/admin can still see it" through this route; that half of the
       // acceptance criterion is proven by the isHidden flag plus BlogService's own canView()
       // unit coverage instead. What this route CAN prove — the public is locked out — it does:
-      await http().get(`/api/blog/posts/${postId}`).set('Cookie', asUser()).expect(404);
-      await http().get(`/api/blog/posts/${postId}`).expect(404);
+      await http().get(`/api/posts/${postId}`).set('Cookie', asUser()).expect(404);
+      await http().get(`/api/posts/${postId}`).expect(404);
 
       const contentHidden = await db.collection('auditLogs').find({ action: 'CONTENT_HIDDEN' }).toArray();
       const reportHidden = await db.collection('auditLogs').find({ action: 'REPORT_RESOLVED_HIDDEN' }).toArray();
@@ -316,6 +320,82 @@ describe('GEN-10 admin resolves reports: dismiss, hide, delete (actual AppModule
       const hotel = await db.collection('hotels').findOne({ _id: hotelId });
       expect(hotel!.averageRating).toBe(2);
       expect(hotel!.reviewCount).toBe(1);
+    });
+  });
+
+  describe('POST /api/admin/content/:type/:id/hide', () => {
+    it('hides a post directly, with no report: gone from the public read and from the blog list, audit-logged', async () => {
+      const postId = await insertPost();
+      const otherId = await insertPost({ title: 'Still here' });
+      const reportId = await insertReport(postId);
+
+      await http().post(`/api/admin/content/POST/${postId}/hide`).set('Cookie', admin()).expect(204);
+
+      expect((await db.collection('posts').findOne({ _id: postId }))!.isHidden).toBe(true);
+      await http().get(`/api/posts/${postId}`).expect(404);
+      await http().get(`/api/posts/${otherId}`).expect(200);
+      const list = await http().get('/api/posts').expect(200);
+      expect(list.body.items.map((row: { id: string }) => row.id)).toEqual([String(otherId)]);
+      // A direct hide is not a report resolution: an open report on the same post stays open.
+      expect((await db.collection('reports').findOne({ _id: new Types.ObjectId(reportId) }))!.status).toBe(ReportStatus.OPEN);
+      const logged = await db.collection('auditLogs').find({}).toArray();
+      expect(logged.map((entry) => [entry.action, entry.targetType, entry.targetId])).toEqual([
+        ['CONTENT_HIDDEN', ContentType.POST, String(postId)],
+      ]);
+    });
+
+    it('hides a comment: other users no longer get it, admins still do with isHidden true', async () => {
+      const postId = await insertPost();
+      const inserted = await db.collection('comments').insertOne({
+        postId,
+        authorId,
+        body: 'A rude comment',
+        isHidden: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      const commentId = inserted.insertedId;
+
+      const before = await http().get(`/api/posts/${postId}/comments`).set('Cookie', asUser()).expect(200);
+      expect(before.body.items).toEqual([expect.objectContaining({ id: String(commentId), isHidden: false })]);
+
+      await http().post(`/api/admin/content/COMMENT/${commentId}/hide`).set('Cookie', admin()).expect(204);
+
+      expect((await http().get(`/api/posts/${postId}/comments`).set('Cookie', asUser()).expect(200)).body.items).toEqual([]);
+      const asAdmin = await http().get(`/api/posts/${postId}/comments`).set('Cookie', admin()).expect(200);
+      expect(asAdmin.body.items).toEqual([expect.objectContaining({ id: String(commentId), isHidden: true })]);
+    });
+
+    it('hides a hotel review and recalculates the hotel rating without it', async () => {
+      const hotelId = await insertHotel();
+      await insertHotelReview(hotelId, { rating: 2 });
+      const reviewId = await insertHotelReview(hotelId, { rating: 4 });
+
+      await http().post(`/api/admin/content/REVIEW/${reviewId}/hide`).set('Cookie', admin()).expect(204);
+
+      expect((await db.collection('hotelReviews').findOne({ _id: reviewId }))!.isHidden).toBe(true);
+      const hotel = await db.collection('hotels').findOne({ _id: hotelId });
+      expect(hotel!.averageRating).toBe(2);
+      expect(hotel!.reviewCount).toBe(1);
+    });
+
+    it('hides an itinerary: flagged hidden, its public page answers 404, nothing is deleted', async () => {
+      const itineraryId = new Types.ObjectId();
+      await db.collection('itineraries').insertOne({ _id: itineraryId, authorId, title: 'Public trip', days: [], visibility: 'PUBLIC', isHidden: false });
+
+      await http().post(`/api/admin/content/ITINERARY/${itineraryId}/hide`).set('Cookie', admin()).expect(204);
+
+      const stored = await db.collection('itineraries').findOne({ _id: itineraryId });
+      expect(stored).toMatchObject({ title: 'Public trip', isHidden: true });
+      await http().get(`/api/itineraries/public/${itineraryId}`).expect(404);
+      expect(await db.collection('auditLogs').countDocuments({ action: 'CONTENT_HIDDEN', targetId: String(itineraryId) })).toBe(1);
+    });
+
+    it('answers 404 for unknown content and 400 for an invalid type or id', async () => {
+      await http().post(`/api/admin/content/POST/${new Types.ObjectId()}/hide`).set('Cookie', admin()).expect(404);
+      await http().post(`/api/admin/content/NOPE/${new Types.ObjectId()}/hide`).set('Cookie', admin()).expect(400);
+      await http().post('/api/admin/content/POST/not-an-id/hide').set('Cookie', admin()).expect(400);
+      expect(await db.collection('auditLogs').countDocuments({})).toBe(0);
     });
   });
 

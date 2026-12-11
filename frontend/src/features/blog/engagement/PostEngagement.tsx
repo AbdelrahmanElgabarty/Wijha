@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { editPostHref, type PostDetail } from '@/api/blog';
 import { AdminDeleteButton } from '@/components/AdminDeleteButton';
+import { AdminHideButton } from '@/components/AdminHideButton';
 import { useAuth } from '@/components/AuthProvider';
 import { DeleteOwnPost } from '../delete/DeleteOwnPost';
 import { refreshPostPages } from '../delete/refreshPostPages';
@@ -20,6 +21,10 @@ export function PostEngagement({ post }: { post: PostDetail }) {
   const { user } = useAuth();
   const router = useRouter();
   const isAuthor = user?.id === post.author.id;
+  async function leave() {
+    await refreshPostPages(post.id, post.author.id);
+    router.push('/blog');
+  }
   return (
     <>
       <div className={styles.engagement}>
@@ -31,11 +36,12 @@ export function PostEngagement({ post }: { post: PostDetail }) {
             <DeleteOwnPost post={post} />
           </>
         ) : user?.role === 'ADMIN' ? (
-          // GEN-10 (row 30): an admin deletes directly instead of filing a report.
-          <AdminDeleteButton type="POST" id={post.id} name={post.title} small onDeleted={async () => {
-            await refreshPostPages(post.id, post.author.id);
-            router.push('/blog');
-          }} />
+          // GEN-10 (row 30): an admin hides or deletes directly instead of filing a report. Either way the post
+          // leaves the cached public pages, so both refresh them and go back to the blog.
+          <>
+            <AdminHideButton type="POST" id={post.id} name={post.title} small onHidden={leave} />
+            <AdminDeleteButton type="POST" id={post.id} name={post.title} small onDeleted={leave} />
+          </>
         ) : (
           <ReportButton targetType="POST" targetId={post.id} label="Report post" />
         )}
