@@ -6956,3 +6956,12 @@ Related Requirement: FLT-03, FLT-05, FLT-11, FLT-17, FLT-23, GEN-06
 Prompt: Final test notes B2 and D3/D6: the flight create form accepts years with more than 4 digits; add a live "Flight time: X h Y min · lands same day / +1 day" line under the times with a warning when negative or over 20 h (the moderator types the arrival in the other airport's local time and can get it wrong), show each airport's time zone clearly, and never compute the arrival. Also show the duration and "+1 day" on the e-ticket PDF, booking emails, search results and flight page.
 How the output was used: The create and edit forms limit the time inputs (from today to 9999-12-31) and refuse a date that is not YYYY-MM-DDTHH:mm with a 4-digit year; the time hints name the zone with its UTC offset ("Asia/Dubai (UTC+4)"); a live line under the times converts both local times through their zones and shows the flight time and the local day change, with a warning for a non-positive or over-20-hour flight. Search results and the flight page show a "+1 day" mark on a later local arrival date. Emails gain a "Flight time" row and "+1 day" after the arrival; the e-ticket card adds the flight time and "+1 DAY" on the arrival label. D6 (same local clock times accepted on edit) is correct behaviour: the backend compares UTC, and the new line shows the real flight time.
 Verification: Unit tests for the year check, the flight time across zones and days, the warnings, the zone label, the day mark, the email rows and the e-ticket text. Airline, flights, notifications and e-ticket suites.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ACC-13, FLT-01, HTL-01
+Prompt: Final test note B3: the temporary password field on /admin/moderators/new needs Show/Hide; the airline moderator home's two plain links look bad: make proper tiles (icon, title, short description, whole tile clickable, light/dark, RTL, 375 px) with the existing tokens, and the same for /hotel and /admin if they use plain links.
+How the output was used: The temporary password uses the shared PasswordField (Show/Hide). A new ActionTiles component (whole tile is one link, stroke icons in currentColor, logical properties, auto-fill grid that becomes one column on a phone) replaces the plain link lists on /airline (My flights, Policies, Airline profile) and /hotel (six pages). /admin already used tiles and was left as is.
+Verification: Airline, hotel moderator and admin page suites; tsc.

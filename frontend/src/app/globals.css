@@ -2614,3 +2614,73 @@ textarea.field-input {
   border-radius: var(--radius-lg);
   background: var(--surface);
 }
+
+/* Final test B3: provider home tiles (ActionTiles). Whole tile is the link; tokens only, so light/dark/RTL work. */
+.action-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.action-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  block-size: 100%;
+  min-block-size: var(--touch-target);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--foreground);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.action-tile:hover {
+  border-color: var(--primary);
+  background: var(--surface-2);
+}
+.action-tile:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.action-tile-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: var(--radius-lg);
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.action-tile-icon svg {
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.action-tile-text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.action-tile-title {
+  font-weight: 600;
+  color: var(--primary-text);
+}
+.action-tile-description {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-tile {
+    transition: none;
+  }
+}

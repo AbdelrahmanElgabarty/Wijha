@@ -147,7 +147,7 @@ describe('ChangePasswordForm (ACC-11)', () => {
       expect(screen.queryByLabelText(/Current password/)).not.toBeInTheDocument();
       await waitFor(() => expect(apiMock).toHaveBeenCalled());
       expect(apiMock.mock.calls[0][1]).toMatchObject({ body: { newPassword: 'N3wPassw0rd' } });
-      expect(apiMock.mock.calls[0][1].body).not.toHaveProperty('currentPassword');
+      expect((apiMock.mock.calls[0][1] as { body: object }).body).not.toHaveProperty('currentPassword');
     });
 
     it('logs in again with the new password and lands on the role home, not on /login', async () => {

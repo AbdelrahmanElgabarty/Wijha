@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { ActionTiles } from '@/components/ActionTiles';
 import { Alert } from '@/components/Alert';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
@@ -49,10 +49,14 @@ export function AirlineHome({ initial }: { initial: AirlineHomeData }) {
           ))}
         </ul>
       ) : null}
-      <ul className={styles.links}>
-        <li><Link href="/airline/policies">Set baggage and cancellation policies</Link></li>
-        <li><Link href="/airline/profile">Edit your airline profile and logo</Link></li>
-      </ul>
+      <ActionTiles
+        label="Manage your airline"
+        tiles={[
+          { href: '/airline/flights', icon: 'plane', title: 'My flights', description: 'See, edit and cancel your flights and their bookings.' },
+          { href: '/airline/policies', icon: 'policy', title: 'Policies', description: 'Set baggage rules and cancellation refund tiers.' },
+          { href: '/airline/profile', icon: 'profile', title: 'Airline profile', description: 'Edit the airline name and code, and upload the logo.' },
+        ]}
+      />
     </>
   );
 }

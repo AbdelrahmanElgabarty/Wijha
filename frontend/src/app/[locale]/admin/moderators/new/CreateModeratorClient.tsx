@@ -15,6 +15,7 @@ import { DataTable, type TableColumn } from '@/components/DataTable';
 import { FormActions } from '@/components/FormActions';
 import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
+import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
@@ -188,7 +189,8 @@ function ModeratorFormView() {
             </section>
             <section className={styles.section} aria-labelledby="moderator-password">
               <h2 id="moderator-password">Temporary password</h2>
-              <TextField label="Password" type="password" autoComplete="new-password" required
+              {/* Final test B3: Show/Hide, so the admin can check the password before giving it out in person. */}
+              <PasswordField label="Password" autoComplete="new-password" required
                 hint="Use at least eight characters, including a letter and a digit. Maximum 72 UTF-8 bytes."
                 error={errors.temporaryPassword?.message} {...register('temporaryPassword')} />
               <p className="field-hint">The moderator can sign in once within 24 hours and must change the password after signing in.</p>
