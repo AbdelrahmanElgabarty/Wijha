@@ -77,10 +77,12 @@ export function TagInput({ tags, onChange, error, disabled }: TagInputProps) {
       {tags.length > 0 ? (
         <ul className={styles.tags} aria-label="Added tags">
           {tags.map((tag) => (
-            <li key={tag} className={styles.tag}>
-              #{tag}{' '}
+            <li key={tag} className={`${styles.tag} ${styles.tagChip}`}>
+              <span>#{tag}</span>
               <button type="button" className={styles.tagRemove} aria-label={`Remove tag ${tag}`} disabled={disabled}
-                onClick={() => onChange(tags.filter((t) => t !== tag))}>×</button>
+                onClick={() => onChange(tags.filter((t) => t !== tag))}>
+                <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+              </button>
             </li>
           ))}
         </ul>

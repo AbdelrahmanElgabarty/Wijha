@@ -159,21 +159,75 @@
   flex: 1 1 12rem;
 }
 
+.tagChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline-end: var(--space-1);
+}
+
+.tagChip:hover {
+  text-decoration: none;
+}
+
+/* Final test A12: a small round remove button inside the chip, instead of a bare × that stretched the chip. */
 .tagRemove {
-  min-width: var(--touch-target);
-  min-height: var(--touch-target);
-  margin-inline-start: var(--space-1);
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 14%, transparent);
   color: inherit;
-  font-size: var(--font-size-lg);
-  line-height: 1;
   cursor: pointer;
 }
 
-.tagRemove:hover {
-  background: var(--surface-2);
+.tagRemove svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.tagRemove:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 28%, transparent);
+}
+
+.tagRemove:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.tagRemove:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Final test A12: the comment's author line reads as a header, apart from the comment text. */
+.commentHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+}
+
+.commentAuthor {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.deletedAuthor {
+  padding: 0 var(--space-2);
+  border: var(--border-width) dashed var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-style: italic;
 }
 
 .engagement {

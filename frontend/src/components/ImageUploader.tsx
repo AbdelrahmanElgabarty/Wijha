@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { UploadedImage } from './UploadedImage';
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError } from '@/lib/api';
 import { toFriendlyError } from '@/lib/apiError';
@@ -123,7 +123,7 @@ export function ImageUploader({
         <ul className="image-uploader-grid" aria-label={`${label} previews`}>
           {images.map((image, index) => (
             <li key={image.id}>
-              <Image src={image.url} alt={`${label} preview ${index + 1}`} width={320} height={240} unoptimized />
+              <UploadedImage src={image.url} alt={`${label} preview ${index + 1}`} width={320} height={240} unoptimized />
               <button
                 type="button"
                 className="btn btn-sm"

@@ -93,15 +93,15 @@ export function Header() {
         </Link>
         <div className="site-header-tools">
           <LanguagePicker />
+          {/* Final test A9/A13: the theme switch is always in the bar, never inside the account menu. */}
+          <ThemeSwitch />
           {signedIn ? (
             <>
               {/* GEN-01: the notification bell, for every signed-in role. */}
               <NotificationBell />
               <UserMenu name={user.name} links={accountLinksFor(user.role)} onLogout={() => void onLogout()} />
             </>
-          ) : (
-            <ThemeSwitch />
-          )}
+          ) : null}
           <button
             ref={button}
             type="button"

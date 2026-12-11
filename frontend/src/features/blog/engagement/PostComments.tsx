@@ -21,6 +21,9 @@ import { AdminDeleteButton } from '@/components/AdminDeleteButton';
 import { ReportButton } from './ReportButton';
 import styles from '../blog.module.css';
 
+/** The name the backend gives the author of a comment whose account was deactivated (ACC-12). */
+const DELETED_USER = 'Deleted user';
+
 const day = (iso: string) => formatInZone(iso, 'UTC', { dateOnly: true });
 const lastPageFor = (count: number) => Math.max(1, Math.ceil(count / COMMENTS_PER_PAGE));
 
@@ -96,9 +99,21 @@ export function PostComments({ post }: { post: PostDetail }) {
             const edited = comment.updatedAt > comment.createdAt;
             return (
               <li key={comment.id} className={styles.comment}>
-                <p className={styles.meta}>
-                  {comment.author.name} · <time dateTime={comment.createdAt}>{day(comment.createdAt)}</time>
-                  {edited ? ' · edited' : null}
+                {/* Final test A12: the author line is a header, and a deleted account (ACC-12) is a muted label. */}
+                <p className={styles.commentHead}>
+                  {comment.author.name === DELETED_USER ? (
+                    <span className={styles.deletedAuthor}>{DELETED_USER}</span>
+                  ) : (
+                    <span className={styles.commentAuthor}>{comment.author.name}</span>
+                  )}
+                  <span aria-hidden="true">·</span>
+                  <time dateTime={comment.createdAt}>{day(comment.createdAt)}</time>
+                  {edited ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>edited</span>
+                    </>
+                  ) : null}
                 </p>
                 {editingId === comment.id ? (
                   <CommentBox label="Edit your comment" submitLabel="Save comment" initialText={comment.body}

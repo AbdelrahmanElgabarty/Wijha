@@ -41,10 +41,10 @@ describe('ImageUploader', () => {
     const { user, input } = setup({ images: [first], upload });
     expect(input).toHaveAttribute('accept', 'image/jpeg,image/png');
     expect(input).toHaveAccessibleDescription(/1 of 5 uploaded/);
-    expect(screen.getByRole('img', { name: 'Images preview 1' })).toHaveAttribute('src', first.url);
+    expect(screen.getByRole('img', { name: 'Images preview 1' })).toHaveAttribute('src', expect.stringContaining(first.url)) // next/image re-sets src (absolute) when onError is set;
     await user.upload(input, [jpeg, png]);
     expect(upload.mock.calls).toEqual([[jpeg], [png]]);
-    expect(screen.getByRole('img', { name: 'Images preview 2' })).toHaveAttribute('src', second.url);
+    expect(screen.getByRole('img', { name: 'Images preview 2' })).toHaveAttribute('src', expect.stringContaining(second.url)) // next/image re-sets src (absolute) when onError is set;
     expect(input).toHaveAccessibleDescription(/3 of 5 uploaded/);
   });
 
@@ -114,7 +114,7 @@ describe('ImageUploader', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Image content does not match its MIME type');
     expect(upload).toHaveBeenCalledTimes(2);
     expect(screen.getAllByRole('img')).toHaveLength(1);
-    expect(screen.getByRole('img')).toHaveAttribute('src', second.url);
+    expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringContaining(second.url)) // next/image re-sets src (absolute) when onError is set;
   });
 
   it('lets keyboard users cancel or confirm deletion and removes only the intended image after success', async () => {
@@ -139,7 +139,7 @@ describe('ImageUploader', () => {
     expect(screen.getAllByRole('img')).toHaveLength(2);
     await act(async () => pending.resolve());
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('img')).toHaveAttribute('src', first.url);
+    expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringContaining(first.url)) // next/image re-sets src (absolute) when onError is set;
     expect(input).toBeEnabled();
   });
 
@@ -149,7 +149,7 @@ describe('ImageUploader', () => {
     await user.click(screen.getByRole('button', { name: 'Delete image 1 from Images' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete image' }));
     expect(screen.getByRole('alert')).toHaveTextContent('You cannot remove this image');
-    expect(screen.getByRole('img')).toHaveAttribute('src', first.url);
+    expect(screen.getByRole('img')).toHaveAttribute('src', expect.stringContaining(first.url)) // next/image re-sets src (absolute) when onError is set;
   });
 
   it('disables selection and deletion when the parent disables it', () => {

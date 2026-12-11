@@ -55,7 +55,7 @@ describe('/blog/[slug] (BLG-02)', () => {
     const tags = within(screen.getByRole('list', { name: 'Tags' }));
     expect(tags.getByRole('link', { name: '#road trip' })).toHaveAttribute('href', '/blog/tag/road%20trip');
     expect(screen.getAllByRole('img')).toHaveLength(2);
-    expect(screen.getByRole('img', { name: 'Image 1 of 2 from "Three days in Cairo"' })).toHaveAttribute('src', '/uploads/posts/i1.jpg');
+    expect(screen.getByRole('img', { name: 'Image 1 of 2 from "Three days in Cairo"' })).toHaveAttribute('src', expect.stringContaining('/uploads/posts/i1.jpg')) // next/image re-sets src (absolute) when onError is set;
     expect(screen.getByRole('button', { name: /Like · 1 like/ })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Comments (12)' })).toBeInTheDocument();
     expect(screen.getByText('Great tips!')).toBeInTheDocument();

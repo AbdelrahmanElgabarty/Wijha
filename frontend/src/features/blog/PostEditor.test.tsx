@@ -132,7 +132,7 @@ describe('PostEditor: tags (BLG-08)', () => {
     await addTag('#Cairo');
     await addTag('cairo');
     expect(screen.getByText('#cairo is already added.')).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Added tags' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['#cairo ×']);
+    expect(within(screen.getByRole('list', { name: 'Added tags' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['#cairo']);
   });
 });
 

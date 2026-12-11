@@ -230,7 +230,7 @@ describe('Header (GEN-14)', () => {
       expect(screen.queryByRole('button', { name: 'Logout' })).toBeNull();
     });
 
-    it('holds the own pages, the theme switch and Logout, in that order', async () => {
+    it('holds the own pages and Logout, in that order; the theme switch is in the bar (final test A9/A13)', async () => {
       signIn();
       render(<Header />);
       await openAccountMenu();
@@ -243,10 +243,12 @@ describe('Header (GEN-14)', () => {
         'My posts',
         'Account',
       ]);
-      expect(within(menu).getByRole('button', { name: /^Theme:/ })).toBeInTheDocument();
+      expect(within(menu).queryByRole('button', { name: /^Theme:/ })).toBeNull();
       expect(within(menu).getByRole('button', { name: 'Logout' })).toBeInTheDocument();
-      // The theme switch is not also in the bar.
-      expect(screen.getAllByRole('button', { name: /^Theme:/ })).toHaveLength(1);
+      // Exactly one theme switch, and it sits in the bar outside the menu.
+      const themes = screen.getAllByRole('button', { name: /^Theme:/ });
+      expect(themes).toHaveLength(1);
+      expect(menu.contains(themes[0])).toBe(false);
     });
 
     it('closes on Escape and returns focus to its button', async () => {

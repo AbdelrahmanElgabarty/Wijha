@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { UploadedImage } from '@/components/UploadedImage';
 import Link from 'next/link';
 import { authorHref, tagHref, type PostDetail } from '@/api/blog';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
@@ -45,7 +45,7 @@ export function PostView({ post }: { post: PostDetail }) {
         <ul className={styles.gallery} aria-label="Images">
           {post.images.map((image, index) => (
             <li key={image.id}>
-              <Image src={image.url} alt={`Image ${index + 1} of ${post.images.length} from "${post.title}"`}
+              <UploadedImage src={image.url} alt={`Image ${index + 1} of ${post.images.length} from "${post.title}"`}
                 width={800} height={600} unoptimized className={styles.galleryImage} />
             </li>
           ))}

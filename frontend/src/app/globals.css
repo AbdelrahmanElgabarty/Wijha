@@ -1192,8 +1192,14 @@ a.btn {
   font-size: var(--font-size-xs);
   overflow-wrap: anywhere;
 }
-.user-menu-theme {
-  padding: var(--space-1) var(--space-3);
+/* Final test A9/A13: the theme switch lives in the bar for everyone, icon only so the bar still fits one row
+   beside the bell and the account menu (its aria-label and title name the theme). */
+.site-header-tools > .theme-switch {
+  min-inline-size: var(--touch-target);
+  justify-content: center;
+}
+.site-header-tools > .theme-switch .theme-switch-label {
+  display: none;
 }
 .user-menu-list .site-nav-button {
   inline-size: 100%;

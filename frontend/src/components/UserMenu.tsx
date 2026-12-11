@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { NavLink } from '@/lib/roles';
-import { ThemeSwitch } from './ThemeSwitch';
 
 const MENU_ID = 'account-menu';
 
@@ -16,7 +15,7 @@ function initialsOf(name: string): string {
 }
 
 /**
- * GEN-14: the signed-in person's own pages, the theme and Logout behind one button with their name, so the top bar
+ * GEN-14: the signed-in person's own pages and Logout behind one button (the theme switch is in the bar, final test A9/A13) with their name, so the top bar
  * keeps only the main destinations. A disclosure (aria-expanded / aria-controls): Escape closes it and gives focus
  * back to the button; a click outside, leaving it with Tab, or going to another page closes it too.
  */
@@ -95,9 +94,6 @@ export function UserMenu({
             </Link>
           </li>
         ))}
-        <li className="user-menu-theme">
-          <ThemeSwitch />
-        </li>
         <li>
           <button type="button" className="site-nav-link site-nav-button" onClick={onLogout}>
             {t('logout')}
