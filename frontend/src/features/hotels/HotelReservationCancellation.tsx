@@ -1,7 +1,6 @@
 'use client';
 
 import { useFriendlyError } from '@/lib/useFriendlyError';
-import { usePhrase } from '@/i18n/phrases';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
@@ -20,11 +19,6 @@ import { ApiError } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import styles from './hotel-reservations.module.css';
-
-function daysBeforeCheckIn(days: number): string {
-  const formatted = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(days);
-  return `${formatted} ${days === 1 ? 'day' : 'days'}`;
-}
 
 function refundPercent(preview: HotelCancellationPreview): number {
   if (preview.totalCents === 0) return 0;
@@ -61,7 +55,6 @@ export function HotelReservationCancellation({
   /** Set when the loaded reservation is cancelled and its refund was never issued. */
   refundDueCents?: number;
 }) {
-  const p = usePhrase();
   const toFriendlyError = useFriendlyError();
   const t = useTranslations('hotelReservationCancellation');
   const confirm = useConfirm();
@@ -191,7 +184,7 @@ export function HotelReservationCancellation({
       {preview.data ? (
         <>
           <p>
-            {t('appliedCancellationTierDataRefundBased', { data: refundPercent(preview.data), daysBeforeCheckIn: p(daysBeforeCheckIn(preview.data.daysBeforeCheckIn)) })}
+            {t('appliedCancellationTierDataRefundBased', { data: refundPercent(preview.data), daysBeforeCheckIn: t('daysBeforeCheckInCount', { days: Math.round(preview.data.daysBeforeCheckIn * 10) / 10 }) })}
           </p>
           <dl className={styles.summary}>
             <div>

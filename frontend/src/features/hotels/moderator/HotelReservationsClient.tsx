@@ -1,6 +1,6 @@
 'use client';
 
-import { Phrase } from '@/i18n/phrases';
+import { Phrase, usePhrase } from '@/i18n/phrases';
 import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
@@ -59,6 +59,7 @@ const columns: TableColumn<HotelReservation>[] = [
 ];
 
 export function HotelReservationsClient() {
+  const p = usePhrase();
   const toFriendlyError = useFriendlyError();
   const t = useTranslations('hotelReservationsClient');
   const { user, loading } = useAuth();
@@ -108,7 +109,7 @@ export function HotelReservationsClient() {
             onChange={(event) => setStatus(isReservationStatus(event.target.value) ? event.target.value : '')}
           >
             <option value="">{t('allStatuses')}</option>
-            {STATUSES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            {STATUSES.map(({ value, label }) => <option key={value} value={value}>{p(label)}</option>)}
           </select>
           {statusError ? <span className="field-error" id={`${filterId}-error`}>{statusError}</span> : null}
         </div>

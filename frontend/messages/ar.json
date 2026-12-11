@@ -1874,7 +1874,8 @@
     "appliedCancellationTierDataRefundBased": "شريحة الإلغاء المطبقة: استرداد {data}%، بناءً على {daysBeforeCheckIn} قبل تسجيل الوصول.",
     "reservationTotal": "إجمالي الحجز",
     "estimatedRefund": "المبلغ المسترد المتوقع",
-    "nonRefundableAmount": "المبلغ غير المسترد"
+    "nonRefundableAmount": "المبلغ غير المسترد",
+    "daysBeforeCheckInCount": "{days, plural, one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}"
   },
   "hotelReservationDetails": {
     "hotelReservation": "حجز الفندق",
@@ -3107,7 +3108,11 @@
     "CheckoutHoldsTheseRoomsFor10MinutesAndOpensYourReservationWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "تحجز خطوة الدفع هذه الغرف لمدة 10 دقائق وتفتح حجزك، حيث تدفع قبل انتهاء العد التنازلي. لا يتم خصم أي مبلغ حتى تدفع هناك.",
     "NextYouSeeASummaryCheckoutThereStartsA10MinuteHoldOnAllSelectedRooms": "بعد ذلك ترى ملخصًا. تبدأ خطوة الدفع هناك حجزًا مؤقتًا لمدة 10 دقائق لجميع الغرف المحددة.",
     "SeatsAreHeldFor10Minutes": "المقاعد محجوزة لمدة 10 دقائق",
-    "CheckoutHoldsYourSeatsAndOpensYourBookingWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "تحجز خطوة الدفع مقاعدك وتفتح حجزك، حيث تدفع قبل انتهاء العد التنازلي. لا يتم خصم أي مبلغ حتى تدفع هناك."
+    "CheckoutHoldsYourSeatsAndOpensYourBookingWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "تحجز خطوة الدفع مقاعدك وتفتح حجزك، حيث تدفع قبل انتهاء العد التنازلي. لا يتم خصم أي مبلغ حتى تدفع هناك.",
+    "lowerAdult": "بالغ",
+    "lowerChild": "طفل",
+    "lowerInfant": "رضيع",
+    "PrintableVersionLight": "نسخة للطباعة (فاتحة)"
   },
   "phrasePatterns": {
     "seatsLeft": "{n, plural, one {بقي مقعد واحد} two {بقي مقعدان} few {بقيت # مقاعد} many {بقي # مقعدًا} other {بقي # مقعد}}",

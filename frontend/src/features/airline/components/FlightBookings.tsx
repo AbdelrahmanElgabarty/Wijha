@@ -210,7 +210,7 @@ function BookingCard({ booking }: { booking: FlightRosterBooking }) {
             {booking.passengers.map((passenger, index) => (
               <li key={`${passenger.fullName}:${index}`}>
                 <span>{passenger.fullName}</span>
-                <span>{passenger.passengerType.toLowerCase()}</span>
+                <span>{p(passenger.passengerType.toLowerCase())}</span>
               </li>
             ))}
           </ul>

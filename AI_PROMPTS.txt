@@ -7110,3 +7110,13 @@ Related Requirement: GEN language phase
 Prompt: Land the Arabic and German branch on the latest develop (a02d7cd): merge it, keep develop's side of the payment-flow conflicts, and translate the new payment text (Pay now, the card form, the 10-minute hold messages) into Arabic and German.
 How the output was used: Merged local/i18n-ar-all-pages into a branch from develop. In the 7 conflicting files the payment-flow side of every conflict block was kept and Checkout.tsx stays deleted. The English text in BookingPayment, the booking wizard, the room checkout and the booking pages now goes through the phrase system (usePhrase) with 33 new phrases in en, ar and de; card errors use useFriendlyError. Nothing was pushed.
 Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1868 tests), npm run build.
+
+
+================================================
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Run the project locally against the test backend and test the Arabic and German pages as a guest, as traveller U1, airline moderator M1 and hotel moderator M3; fix the leftover English and formatting problems the walk-through finds.
+How the output was used: The pages were opened in the browser in both languages and read for English text. Fixed: booking-list heading, passenger types (adult, child, infant), the Arabic comma shown in German lists (new test in phrases.test.tsx), "1.7 days" in the hotel cancellation text (now a plural message with the locale's decimal sign), "Printable version (light)", "departure" and "Save tiers" on the airline policy page, and the hotel reservation status filter. Phrases added to en, ar and de.
+Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1869 tests). Not tested: real payments, admin pages.

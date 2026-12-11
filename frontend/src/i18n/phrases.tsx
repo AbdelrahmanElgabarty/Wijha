@@ -19,7 +19,12 @@ export function phraseKey(sentence: string): string {
   return `${/^[a-z]/.test(sentence) ? 'lower' : ''}${key}${sentence.endsWith('?') ? 'Question' : ''}`;
 }
 
-export function translatePhrase(text: string, phrases: Translate, patterns: Translate): string {
+/** The comma between list items: Arabic has its own, every other language uses the plain one. */
+export function listComma(locale: string): string {
+  return locale === 'ar' ? '، ' : ', ';
+}
+
+export function translatePhrase(text: string, phrases: Translate, patterns: Translate, comma = '، '): string {
   const key = phraseKey(text);
   if (!key) return text;
   if (phrases.has(key)) return phrases(key);
@@ -30,7 +35,7 @@ export function translatePhrase(text: string, phrases: Translate, patterns: Tran
     names.forEach((name, index) => {
       const raw = match[index + 1] ?? '';
       // A name starting with "*" is itself a phrase ("check-in", a list of removed things).
-      if (name.startsWith('*')) values[name.slice(1)] = raw && translatePhrase(raw, phrases, patterns);
+      if (name.startsWith('*')) values[name.slice(1)] = raw && translatePhrase(raw, phrases, patterns, comma);
       else values[name] = /^\d{1,9}$/.test(raw) ? Number(raw) : raw || 0;
     });
     return patterns(id, values).replace(/ {2,}/g, ' ');
@@ -39,10 +44,10 @@ export function translatePhrase(text: string, phrases: Translate, patterns: Tran
   for (const separator of [' · ', ', ']) {
     const parts = text.split(separator);
     if (parts.length < 2) continue;
-    const translated = parts.map((part) => translatePhrase(part, phrases, patterns));
+    const translated = parts.map((part) => translatePhrase(part, phrases, patterns, comma));
     const all = translated.every((part, index) => part !== parts[index]);
     if (all || (separator === ' · ' && translated.some((part, index) => part !== parts[index]))) {
-      return translated.join(separator === ', ' ? '، ' : separator);
+      return translated.join(separator === ', ' ? comma : separator);
     }
   }
   return text;
@@ -55,7 +60,7 @@ export function usePhrase(): <T>(value: T) => T {
   const patterns = useTranslations('phrasePatterns') as unknown as Translate;
   return <T,>(value: T): T => {
     if (locale === DEFAULT_LOCALE || typeof value !== 'string') return value;
-    return translatePhrase(value, phrases, patterns) as T;
+    return translatePhrase(value, phrases, patterns, listComma(locale)) as T;
   };
 }
 

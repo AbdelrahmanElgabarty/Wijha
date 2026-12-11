@@ -1873,7 +1873,8 @@
     "appliedCancellationTierDataRefundBased": "Applied cancellation tier: {data}% refund, based on {daysBeforeCheckIn} before check-in.",
     "reservationTotal": "Reservation total",
     "estimatedRefund": "Estimated refund",
-    "nonRefundableAmount": "Non-refundable amount"
+    "nonRefundableAmount": "Non-refundable amount",
+    "daysBeforeCheckInCount": "{days, plural, one {# day} other {# days}}"
   },
   "hotelReservationDetails": {
     "hotelReservation": "Hotel reservation",
@@ -3106,7 +3107,11 @@
     "CheckoutHoldsTheseRoomsFor10MinutesAndOpensYourReservationWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "Checkout holds these rooms for 10 minutes and opens your reservation, where you pay before the countdown ends. Nothing is charged until you pay there.",
     "NextYouSeeASummaryCheckoutThereStartsA10MinuteHoldOnAllSelectedRooms": "Next you see a summary. Checkout there starts a 10-minute hold on all selected rooms.",
     "SeatsAreHeldFor10Minutes": "Seats are held for 10 minutes",
-    "CheckoutHoldsYourSeatsAndOpensYourBookingWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "Checkout holds your seats and opens your booking, where you pay before the countdown ends. Nothing is charged until you pay there."
+    "CheckoutHoldsYourSeatsAndOpensYourBookingWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "Checkout holds your seats and opens your booking, where you pay before the countdown ends. Nothing is charged until you pay there.",
+    "lowerAdult": "adult",
+    "lowerChild": "child",
+    "lowerInfant": "infant",
+    "PrintableVersionLight": "Printable version (light)"
   },
   "phrasePatterns": {
     "seatsLeft": "{n, plural, one {# seat left} other {# seats left}}",

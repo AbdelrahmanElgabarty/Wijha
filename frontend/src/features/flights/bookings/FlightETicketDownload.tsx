@@ -1,6 +1,7 @@
 'use client';
 
 import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { flightBookingETicketPath } from '@/api/flightBookings';
@@ -17,6 +18,7 @@ import styles from './flight-bookings.module.css';
  */
 export function FlightETicketDownload({ id, bookingReference }: { id: string; bookingReference: string }) {
   const toFriendlyError = useFriendlyError();
+  const p = usePhrase();
   const t = useTranslations('flightETicketDownload');
   const [busy, setBusy] = useState<'shown' | 'light' | null>(null);
   const [error, setError] = useState<{ failure: FriendlyError; kind: 'shown' | 'light' } | null>(null);
@@ -56,7 +58,7 @@ export function FlightETicketDownload({ id, bookingReference }: { id: string; bo
         aria-busy={busy === 'light' || undefined}
       >
         {busy === 'light' ? <Spinner size="sm" label={t('preparingPrintableETicket')} /> : null}
-        {PRINTABLE_PDF_LABEL}
+        {p(PRINTABLE_PDF_LABEL)}
       </button>
       {error ? (
         <Alert

@@ -1,5 +1,6 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
 import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -45,6 +46,7 @@ function FlightSeatMap({
   seatSelections,
   onSelectionUpdated,
 }: FlightSeatMapProps) {
+  const p = usePhrase();
   const toFriendlyError = useFriendlyError();
   const t = useTranslations('flightBookingSeatSelection');
   const [selectedPassengerIndex, setSelectedPassengerIndex] = useState(() => (
@@ -154,7 +156,7 @@ function FlightSeatMap({
               value={passengerIndex}
               disabled={passenger.passengerType === 'INFANT'}
             >
-              {passenger.fullName} ({passenger.passengerType.toLowerCase()})
+              {passenger.fullName} ({p(passenger.passengerType.toLowerCase())})
             </option>
           ))}
         </select>

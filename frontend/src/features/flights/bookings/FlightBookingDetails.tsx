@@ -313,7 +313,7 @@ export function FlightBookingDetails({ id, initialBooking }: FlightBookingDetail
                 {showingBooking.passengers.map((passenger, index) => (
                   <li className={styles.passenger} key={`${passenger.fullName}:${index}`}>
                     <h3>{passenger.fullName}</h3>
-                    <p>{passenger.passengerType.toLowerCase()}</p>
+                    <p>{p(passenger.passengerType.toLowerCase())}</p>
                     {summaryForSeatSelection?.seatSelections
                       ?.filter((selection) => selection.passengerIndex === index)
                       .map((selection) => {

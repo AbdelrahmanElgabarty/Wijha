@@ -1874,7 +1874,8 @@
     "appliedCancellationTierDataRefundBased": "Angewandte Stornierungsstufe: {data} % Erstattung, basierend auf {daysBeforeCheckIn} vor dem Check-in.",
     "reservationTotal": "Gesamtbetrag der Reservierung",
     "estimatedRefund": "Voraussichtliche Erstattung",
-    "nonRefundableAmount": "Nicht erstattbarer Betrag"
+    "nonRefundableAmount": "Nicht erstattbarer Betrag",
+    "daysBeforeCheckInCount": "{days, plural, one {# Tag} other {# Tage}}"
   },
   "hotelReservationDetails": {
     "hotelReservation": "Hotelreservierung",
@@ -3107,7 +3108,11 @@
     "CheckoutHoldsTheseRoomsFor10MinutesAndOpensYourReservationWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "Mit der Kasse werden diese Zimmer 10 Minuten lang reserviert und Ihre Reservierung wird geöffnet; dort bezahlen Sie, bevor der Countdown endet. Es wird nichts berechnet, bis Sie dort bezahlen.",
     "NextYouSeeASummaryCheckoutThereStartsA10MinuteHoldOnAllSelectedRooms": "Als Nächstes sehen Sie eine Zusammenfassung. Mit der Kasse dort beginnt eine 10-minütige Reservierung für alle ausgewählten Zimmer.",
     "SeatsAreHeldFor10Minutes": "Sitzplätze werden 10 Minuten lang reserviert",
-    "CheckoutHoldsYourSeatsAndOpensYourBookingWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "Mit der Kasse werden Ihre Sitzplätze reserviert und Ihre Buchung wird geöffnet; dort bezahlen Sie, bevor der Countdown endet. Es wird nichts berechnet, bis Sie dort bezahlen."
+    "CheckoutHoldsYourSeatsAndOpensYourBookingWhereYouPayBeforeTheCountdownEndsNothingIsChargedUntilYouPayThere": "Mit der Kasse werden Ihre Sitzplätze reserviert und Ihre Buchung wird geöffnet; dort bezahlen Sie, bevor der Countdown endet. Es wird nichts berechnet, bis Sie dort bezahlen.",
+    "lowerAdult": "Erwachsener",
+    "lowerChild": "Kind",
+    "lowerInfant": "Kleinkind",
+    "PrintableVersionLight": "Druckversion (hell)"
   },
   "phrasePatterns": {
     "seatsLeft": "{n, plural, one {# Sitzplatz frei} other {# Sitzplätze frei}}",

@@ -63,7 +63,7 @@ export function FlightBookingsList({ group, page, initialData }: FlightBookingsL
   );
   const data = request.data;
   const friendly = request.error ? toFriendlyError(request.error) : null;
-  const heading = GROUPS.find((item) => item.value === group)?.label ?? t('upcoming');
+  const heading = p(GROUPS.find((item) => item.value === group)?.label ?? t('upcoming'));
 
   useEffect(() => {
     if (!data) return;

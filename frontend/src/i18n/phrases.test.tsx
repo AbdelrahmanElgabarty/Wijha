@@ -26,6 +26,12 @@ describe('phrases', () => {
     expect(arabic('Check-in 20 Dec 2026 · check-out 22 Dec 2026')).toBe('تسجيل الوصول 20 Dec 2026 · تسجيل المغادرة 22 Dec 2026');
   });
 
+  it('joins list items with the plain comma outside Arabic', () => {
+    const german = (text: string) =>
+      translatePhrase(text, testTranslator('phrases', 'de') as never, testTranslator('phrasePatterns', 'de') as never, ', ');
+    expect(german('2 adults, 1 child')).toBe('2 Erwachsene, 1 Kind');
+  });
+
   it('leaves text it does not know alone', () => {
     expect(arabic('Nile View Hotel')).toBe('Nile View Hotel');
     expect(arabic('مرحبًا')).toBe('مرحبًا');

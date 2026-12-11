@@ -119,7 +119,7 @@ export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save t
       <fieldset className="tier-editor-fieldset" disabled={submitting}>
         <legend className="tier-editor-legend">{t('cancellationRefundTiers')}</legend>
         <p className="field-hint">
-          {t('eachTierSaysHowMuchOf', { event })}
+          {t('eachTierSaysHowMuchOf', { event: p(event) })}
         </p>
 
         {formError ? (
@@ -134,7 +134,7 @@ export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save t
           {rows.map((row, index) => (
             <li key={row.key} className="tier-editor-row">
               <TextField
-                label={t('tierIndexDaysBeforeEvent', { index: index + 1, event })}
+                label={t('tierIndexDaysBeforeEvent', { index: index + 1, event: p(event) })}
                 inputMode="numeric"
                 autoComplete="off"
                 value={row.days}
@@ -179,7 +179,7 @@ export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save t
         ) : null}
       </fieldset>
 
-      <FormActions primaryLabel={saveLabel} submitting={submitting} submittingLabel={t('savingTiers')} onCancel={onCancel} />
+      <FormActions primaryLabel={p(saveLabel)} submitting={submitting} submittingLabel={t('savingTiers')} onCancel={onCancel} />
     </form>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Spinner } from '@/components/Spinner';
@@ -18,6 +19,7 @@ import { ITINERARIES_PATH, itineraryPath } from '../api';
  */
 export function ItineraryPdfButton({ id, publicView = false }: { id: string; publicView?: boolean }) {
   const toFriendlyError = useFriendlyError();
+  const p = usePhrase();
   const t = useTranslations('itineraryPdfButton');
   const toast = useToast();
   const [busy, setBusy] = useState<'shown' | 'light' | null>(null);
@@ -61,7 +63,7 @@ export function ItineraryPdfButton({ id, publicView = false }: { id: string; pub
         aria-busy={busy === 'light' || undefined}
       >
         {busy === 'light' ? <Spinner size="sm" label={t('preparingPrintablePdf')} /> : null}
-        {PRINTABLE_PDF_LABEL}
+        {p(PRINTABLE_PDF_LABEL)}
       </button>
     </span>
   );
