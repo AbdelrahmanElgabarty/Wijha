@@ -167,7 +167,7 @@ export class PaymentsService {
     // Ownership first: a stranger probing someone else's bookingId must see 404, never a 409 that
     // confirms the booking exists and has a payment in flight.
     const payable = await this.getPayableOrThrow(bookingType, bookingId, user.userId);
-    this.assertPayable(payable);
+    await this.assertPayableOrExpire(bookingType, bookingId, payable);
     const unfinished = await this.resumeUnfinishedPayment(bookingType, bookingId, payable);
     if (unfinished) return unfinished;
     await this.policyAcceptance.assertAccepted(bookingType, bookingId);
@@ -447,48 +447,91 @@ export class PaymentsService {
   }
 
   /**
-   * A reloaded checkout has lost the client secret. If Stripe still waits for the customer on the
-   * same amount, hand the SAME intent back. If Stripe says the intent was cancelled but its
-   * `payment_intent.canceled` webhook never reached us, record that and let a new intent start
-   * (row 16: otherwise the traveller is stuck on a 409 until the hold ends). Anything else in
-   * flight (processing, succeeded, amount changed, Stripe not answering) stays a 409.
+   * "Pay now" on the booking page asks for a payment every time: after a reload, after closing the card form, after a
+   * declined card. A booking has at most ONE Stripe PaymentIntent that can still take money, and this hands it back
+   * instead of answering 409 (the old "already being processed" dead end) or creating a second one:
+   * - waiting for the card (requires_payment_method / requires_confirmation / requires_action): the SAME intent and
+   *   its client secret, also when our record already says FAILED after a decline (Stripe lets the same intent be
+   *   paid again, so it is reopened rather than replaced);
+   * - processing or succeeded at Stripe (the webhook has not landed yet), or PROCESSING in our record: the payment with
+   *   status PROCESSING and no client secret, so the page shows "Processing" and waits for the webhook;
+   * - cancelled at Stripe, or waiting on an amount that no longer matches the booking: recorded as CANCELLED (cancelled
+   *   at Stripe first in the second case) and a new intent is started.
+   * Stripe not answering is a 503: guessing could create a second payable intent.
    */
   private async resumeUnfinishedPayment(
     bookingType: BookingType,
     bookingId: string,
     payable: { amountCents: number; currency: string },
   ): Promise<PaymentResponseDto | null> {
-    try {
-      await this.assertNoPaymentInFlight(bookingType, bookingId);
-      return null;
-    } catch (conflict) {
-      if (!(conflict instanceof ConflictException)) throw conflict;
-      const payment = await this.payments
-        .findOne({ bookingType, bookingId: new Types.ObjectId(bookingId), status: PaymentStatus.REQUIRES_PAYMENT })
-        .exec();
-      if (!payment) throw conflict;
-      const intent = await this.stripe.retrievePaymentIntent(payment.stripePaymentIntentId).catch(() => null);
-      if (intent?.status === 'canceled') {
-        await this.setNonSuccessStatus({ id: payment.stripePaymentIntentId } as Stripe.PaymentIntent, PaymentStatus.CANCELLED);
-        return null;
+    const objectId = new Types.ObjectId(bookingId);
+    const processing = await this.payments.findOne({ bookingType, bookingId: objectId, status: PaymentStatus.PROCESSING }).exec();
+    if (processing) return { ...this.toResponse(processing), status: PaymentStatus.PROCESSING };
+
+    const candidates = [
+      await this.payments.findOne({ bookingType, bookingId: objectId, status: PaymentStatus.REQUIRES_PAYMENT }).exec(),
+      await this.payments.findOne({ bookingType, bookingId: objectId, status: PaymentStatus.FAILED }).exec(),
+    ];
+    for (const payment of candidates) {
+      if (!payment || payment.purpose === PaymentPurpose.FLIGHT_CHANGE) continue;
+      const intentId = payment.stripePaymentIntentId;
+      const intent = await this.stripe.retrievePaymentIntent(intentId).catch(() => null);
+      if (!intent) {
+        throw new ServiceUnavailableException('The payment provider is temporarily unavailable — please try again shortly');
       }
-      if (payment.amountCents !== payable.amountCents || payment.currency !== payable.currency) throw conflict;
+      if (intent.status === 'processing' || intent.status === 'succeeded') {
+        return { ...this.toResponse(payment), status: PaymentStatus.PROCESSING };
+      }
+      if (intent.status === 'canceled') {
+        await this.markCancelled(intentId);
+        continue;
+      }
       const waiting = ['requires_payment_method', 'requires_confirmation', 'requires_action'];
-      if (!intent?.clientSecret || !waiting.includes(intent.status)) throw conflict;
-      return this.toResponse(payment, intent.clientSecret);
+      if (!waiting.includes(intent.status) || !intent.clientSecret) {
+        throw new ConflictException('A payment is already in progress for this booking');
+      }
+      if (payment.amountCents !== payable.amountCents || payment.currency !== payable.currency) {
+        // The booking's price changed since this intent was made: it must never be paid any more.
+        try {
+          await this.stripe.cancelPaymentIntent(intentId);
+        } catch {
+          throw new ConflictException('A payment is already in progress for this booking');
+        }
+        await this.markCancelled(intentId);
+        continue;
+      }
+      if (payment.status === PaymentStatus.FAILED) {
+        // Reopen the declined intent so the next card goes on the SAME PaymentIntent (never a second charge). The
+        // partial unique index refuses this when another payment is in flight, which is then a 409.
+        try {
+          await this.payments
+            .updateOne(
+              { stripePaymentIntentId: intentId, status: { $in: [PaymentStatus.FAILED] } },
+              { $set: { status: PaymentStatus.REQUIRES_PAYMENT } },
+            )
+            .exec();
+        } catch (error) {
+          if ((error as { code?: number })?.code === 11000) {
+            throw new ConflictException('A payment is already in progress for this booking');
+          }
+          throw error;
+        }
+      }
+      return { ...this.toResponse(payment, intent.clientSecret), status: PaymentStatus.REQUIRES_PAYMENT };
     }
+    return null;
   }
 
-  /** Cheap fast-fail for the common case; NOT the real guarantee (see savePayment). */
-  private async assertNoPaymentInFlight(bookingType: BookingType, bookingId: string): Promise<void> {
-    const inFlight = await this.payments
-      .exists({
-        bookingType,
-        bookingId: new Types.ObjectId(bookingId),
-        status: { $in: [PaymentStatus.REQUIRES_PAYMENT, PaymentStatus.PROCESSING] },
-      })
+  private async markCancelled(stripePaymentIntentId: string): Promise<void> {
+    await this.payments
+      .updateOne(
+        {
+          stripePaymentIntentId,
+          status: { $in: [PaymentStatus.REQUIRES_PAYMENT, PaymentStatus.PROCESSING, PaymentStatus.FAILED] },
+        },
+        { $set: { status: PaymentStatus.CANCELLED } },
+      )
       .exec();
-    if (inFlight) throw new ConflictException('A payment is already in progress for this booking');
   }
 
   /**
@@ -513,7 +556,7 @@ export class PaymentsService {
   /**
    * The actual atomic "only one in flight per booking" guarantee: `payment.schema.ts`'s unique
    * partial index rejects a second concurrent insert with Mongo error 11000, which becomes a 409
-   * here. `assertNoPaymentInFlight` above is only a friendlier fast path for the common case —
+   * here. `resumeUnfinishedPayment` above is only a friendlier fast path for the common case —
    * two requests racing past it and both reaching this insert is exactly what the index prevents.
    * The losing request has already created a REAL Stripe PaymentIntent before reaching here (the
    * intent has to exist to even attempt this insert) — on a loss, cancel it so it isn't left
@@ -556,6 +599,24 @@ export class PaymentsService {
     const payable = await provider.getPayable(bookingId, userId);
     if (!payable) throw new NotFoundException(`${bookingType} booking not found`);
     return payable;
+  }
+
+  /**
+   * The backend's own deadline (row 4 of the payment flow): once the hold time has passed, no payment is started or
+   * resumed. The booking is expired at once (lazy expiry: an open intent is cancelled at Stripe and the seats or rooms
+   * are released), not only at the next minute's sweep, so an old client secret can no longer be paid either.
+   */
+  private async assertPayableOrExpire(bookingType: BookingType, bookingId: string, payable: Payable): Promise<void> {
+    try {
+      this.assertPayable(payable);
+    } catch (refusal) {
+      if (payable.status === BookingStatus.PENDING_PAYMENT) {
+        await this.lifecycle.expireIfDue(bookingType, bookingId).catch((error: unknown) => {
+          this.logger.warn(`Lazy expiry of ${bookingType} ${bookingId} failed: ${error instanceof Error ? error.message : String(error)}`);
+        });
+      }
+      throw refusal;
+    }
   }
 
   private assertPayable(payable: Payable): void {

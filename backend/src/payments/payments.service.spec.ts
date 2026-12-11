@@ -201,13 +201,79 @@ describe('PaymentsService', () => {
       expect(stripe.intents.size).toBe(1);
     });
 
-    it('rejects with 409 when Stripe is already processing the payment in flight', async () => {
+    it.each(['processing', 'succeeded'])(
+      'reports PROCESSING (no client secret, no new intent) when Stripe already %s the payment and its webhook has not landed',
+      async (stripeStatus) => {
+        acceptPolicies();
+        const first = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+        stripe.setStatus([...stripe.intents.keys()][0], stripeStatus);
+        const again = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+        expect(again.id).toBe(first.id);
+        expect(again.status).toBe(PaymentStatus.PROCESSING);
+        expect(again.clientSecret).toBeUndefined();
+        expect(stripe.intents.size).toBe(1);
+      },
+    );
+
+    it('reports PROCESSING while our own record says the payment is processing', async () => {
       acceptPolicies();
       await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
-      stripe.setStatus([...stripe.intents.keys()][0], 'processing');
+      const intentId = [...stripe.intents.keys()][0];
+      await service.handleWebhookEvent(paymentIntentEvent('payment_intent.processing', intentId));
+      const again = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      expect(again.status).toBe(PaymentStatus.PROCESSING);
+      expect(again.clientSecret).toBeUndefined();
+    });
+
+    it('reopens the SAME intent after a declined card instead of creating a second one', async () => {
+      acceptPolicies();
+      const first = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      const intentId = [...stripe.intents.keys()][0];
+      // A decline leaves the Stripe intent waiting for another card; the webhook marks our record FAILED.
+      await service.handleWebhookEvent(paymentIntentEvent('payment_intent.payment_failed', intentId));
+      expect((await service.getById(user(OWNER_ID), first.id)).status).toBe(PaymentStatus.FAILED);
+
+      const again = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      expect(again).toMatchObject({ id: first.id, clientSecret: first.clientSecret, status: PaymentStatus.REQUIRES_PAYMENT });
+      expect(stripe.intents.size).toBe(1);
+      expect((await service.getById(user(OWNER_ID), first.id)).status).toBe(PaymentStatus.REQUIRES_PAYMENT);
+
+      // The second card on the same intent succeeds: the booking is confirmed once, from that one payment.
+      stripe.setStatus(intentId, 'succeeded');
+      await service.handleWebhookEvent(paymentIntentEvent('payment_intent.succeeded', intentId));
+      expect(flights.status(BOOKING_ID)).toBe(BookingStatus.CONFIRMED);
+      expect(refunds.issued).toHaveLength(0);
+    });
+
+    it('cancels a waiting intent whose amount no longer matches the booking and starts a new one', async () => {
+      acceptPolicies();
+      const first = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      const firstIntent = [...stripe.intents.keys()][0];
+      flights.setPayable(BOOKING_ID, OWNER_ID, 30_000, 'USD');
+      const again = await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      expect(again.id).not.toBe(first.id);
+      expect(again.amountCents).toBe(30_000);
+      expect(stripe.intents.get(firstIntent)?.status).toBe('canceled');
+    });
+
+    it('answers 503 (never a second intent) when Stripe cannot say what happened to the unfinished one', async () => {
+      acceptPolicies();
+      await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      stripe.retrievePaymentIntent = jest.fn().mockRejectedValue(new Error('Stripe is down'));
       await expect(
         service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID }),
-      ).rejects.toBeInstanceOf(ConflictException);
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      expect(stripe.intents.size).toBe(1);
+    });
+
+    it('refuses to start or resume a payment once the hold time has passed', async () => {
+      acceptPolicies();
+      await service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID });
+      flights.add(BOOKING_ID, BookingStatus.PENDING_PAYMENT, new Date(Date.now() - 1_000));
+      await expect(
+        service.create(user(OWNER_ID), { bookingType: BookingType.FLIGHT, bookingId: BOOKING_ID }),
+      ).rejects.toThrow(/hold has expired/);
+      expect(stripe.intents.size).toBe(1);
     });
 
     it('starts a new payment when Stripe already cancelled the unfinished one but its webhook never arrived (row 16)', async () => {
