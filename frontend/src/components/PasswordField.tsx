@@ -1,5 +1,6 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import type { InputHTMLAttributes, Ref } from 'react';
@@ -27,6 +28,7 @@ export interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputEl
  */
 export function PasswordField({ label, hint, error, required, className, rulesFor, ...input }: PasswordFieldProps) {
   const t = useTranslations('passwordField');
+  const p = usePhrase();
   const id = useId();
   const [visible, setVisible] = useState(false);
   const hintId = `${id}-hint`;
@@ -47,7 +49,7 @@ export function PasswordField({ label, hint, error, required, className, rulesFo
       </label>
       {hint ? (
         <p id={hintId} className="field-hint">
-          {hint}
+          {p(hint)}
         </p>
       ) : null}
       <div className="password-field">
@@ -85,7 +87,7 @@ export function PasswordField({ label, hint, error, required, className, rulesFo
       ) : null}
       {error ? (
         <p id={errorId} className="field-error">
-          {error}
+          {p(error)}
         </p>
       ) : null}
     </div>

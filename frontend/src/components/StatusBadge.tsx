@@ -1,3 +1,6 @@
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
+
 export type BadgeTone = 'success' | 'warning' | 'error' | 'info' | 'neutral';
 
 const KNOWN: Record<string, { label: string; tone: BadgeTone }> = {
@@ -36,8 +39,10 @@ export interface StatusBadgeProps {
  * colour never carries the meaning alone. An unknown status is shown as plain words in the neutral tone.
  */
 export function StatusBadge({ status }: StatusBadgeProps) {
+  const t = useTranslations('statusBadge');
+  const p = usePhrase();
   const known = status ? KNOWN[status] : undefined;
-  const label = known?.label ?? (status ? humanize(status) : 'Unknown');
+  const label = known?.label ?? (status ? humanize(status) : t('unknown'));
   const tone = known?.tone ?? 'neutral';
-  return <span className={`status-badge status-badge-${tone}`}>{label}</span>;
+  return <span className={`status-badge status-badge-${tone}`}>{p(label)}</span>;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 
@@ -26,12 +27,13 @@ export interface AlertProps {
  */
 export function Alert({ variant = 'info', title, children, hint, onRetry, retryLabel, onClose }: AlertProps) {
   const t = useTranslations('common');
+  const p = usePhrase();
   return (
     <div role={variant === 'error' ? 'alert' : 'status'} className={`alert alert-${variant}`}>
       <div className="alert-body">
-        {title ? <p className="alert-title">{title}</p> : null}
-        <div className="alert-message">{children}</div>
-        {hint ? <p className="alert-hint">{hint}</p> : null}
+        {title ? <p className="alert-title">{p(title)}</p> : null}
+        <div className="alert-message">{p(children)}</div>
+        {hint ? <p className="alert-hint">{p(hint)}</p> : null}
         {onRetry ? (
           <button type="button" className="btn btn-sm alert-action" onClick={onRetry}>
             {retryLabel ?? t('tryAgain')}

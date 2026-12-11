@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import type { StripeCardElementOptions } from '@stripe/stripe-js';
 import Link from 'next/link';
@@ -9,7 +12,6 @@ import type { Schema } from '@/api/types';
 import { useApi } from '@/api/useApi';
 import { usePollBooking, type BookingType } from '@/api/usePollBooking';
 import { ApiError, api } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import {
   PaymentStillSettlingError,
   apiBookingType,
@@ -68,12 +70,13 @@ export function readCardOptions(): StripeCardElementOptions {
  * successful payment the traveller is sent to the booking's status page.
  */
 export function Checkout({ type, bookingId }: CheckoutProps) {
+  const t = useTranslations('checkout');
   const stripePromise = getStripe();
   // The page's one h1 is shown in every state (loading, expired, errors), not only once the booking has loaded.
   const header = (
     <PageHeader
-      title="Checkout"
-      description={type === 'flight' ? 'Read the policies, then pay to confirm your flight.' : 'Read the policies, then pay to confirm your stay.'}
+      title={t('checkout')}
+      description={type === 'flight' ? t('readThePoliciesThenPayTo') : t('readThePoliciesThenPayTo2')}
     />
   );
   if (!stripePromise) {
@@ -81,8 +84,8 @@ export function Checkout({ type, bookingId }: CheckoutProps) {
     return (
       <>
         {header}
-        <Alert variant="error" hint="Please try again later. Nothing was charged.">
-          Card payments are unavailable right now.
+        <Alert variant="error" hint={t('pleaseTryAgainLaterNothingWas')}>
+          {t('cardPaymentsAreUnavailableRightNow')}
         </Alert>
       </>
     );
@@ -98,6 +101,9 @@ export function Checkout({ type, bookingId }: CheckoutProps) {
 }
 
 function CheckoutBody({ type, bookingId }: CheckoutProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('checkout');
   const router = useRouter();
   const confirm = useConfirm();
   const stripe = useStripe();
@@ -143,7 +149,7 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
     if (holdIsOverNow()) {
       // Never confirm a card (even on a payment made earlier) after the hold ran out: the backend would refuse the booking and refund.
       setHoldOver(true);
-      setProblem({ message: 'The time to pay this booking has run out.', hint: 'Nothing was charged. Checking your booking now.' });
+      setProblem({ message: t('theTimeToPayThisBooking'), hint: t('nothingWasChargedCheckingYourBooking') });
       refresh();
       return;
     }
@@ -185,13 +191,13 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
       router.push(statusPath);
     } catch (error) {
       if (error instanceof PaymentStillSettlingError) {
-        setProblem({ message: 'Your bank is still settling the previous attempt.', hint: 'Wait a few seconds and press Pay again. You have not been charged twice.' });
+        setProblem({ message: t('yourBankIsStillSettlingThe'), hint: t('waitAFewSecondsAndPress') });
         return;
       }
       const kind = classifyPaymentRefusal(error);
       if (kind === 'hold-expired') {
         // The backend says "not awaiting payment or expired": it may also have just been paid. Ask again and let the page decide.
-        setProblem({ message: 'This booking can no longer be paid.', hint: 'Its time may have run out, or it may already be paid. Checking your booking now.' });
+        setProblem({ message: t('thisBookingCanNoLongerBe'), hint: t('itsTimeMayHaveRunOut') });
         refresh();
         return;
       }
@@ -199,8 +205,8 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
         // A payment still waiting for the card is handed back by the backend, and one Stripe cancelled is replaced,
         // so a 409 here means the bank is already processing (or has taken) the payment.
         setProblem({
-          message: 'A payment for this booking is already being processed.',
-          hint: 'Check your booking status: it changes to confirmed once your bank approves the payment. You will not be charged twice.',
+          message: t('aPaymentForThisBookingIs'),
+          hint: t('checkYourBookingStatusItChanges'),
           statusLink: true,
         });
         return;
@@ -218,10 +224,10 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
     const what = type === 'flight' ? 'seats' : 'room';
     try {
       const done = await confirm({
-        title: 'Cancel this booking?',
-        message: `Your ${what} will be released now and nothing will be charged. This cannot be undone.`,
-        confirmLabel: 'Cancel booking',
-        cancelLabel: 'Keep booking',
+        title: t('cancelThisBooking'),
+        message: t('yourWhatWillBeReleasedNow', { what: p(what) }),
+        confirmLabel: t('cancelBooking'),
+        cancelLabel: t('keepBooking'),
         destructive: true,
         onConfirm: async () => {
           await api(`/api/bookings/${apiBookingType(type)}/${encodeURIComponent(bookingId)}/release-hold`, { method: 'POST' });
@@ -232,8 +238,8 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
       const conflict = error instanceof ApiError && error.statusCode === 409;
       if (conflict && error.message.toLowerCase().includes('already being processed')) {
         setProblem({
-          message: 'Your payment is already being processed, so this booking can no longer be cancelled here.',
-          hint: 'Check your booking status. Once it is confirmed you can cancel it from your bookings, under the cancellation policy.',
+          message: t('yourPaymentIsAlreadyBeingProcessed'),
+          hint: t('checkYourBookingStatusOnceIt'),
           statusLink: true,
         });
         return;
@@ -256,12 +262,12 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
   if (released) {
     return (
       <>
-        <Alert variant="success" title="Booking cancelled" hint={`Nothing was charged. The ${type === 'flight' ? 'seats are' : 'room is'} free again.`}>
-          <p>This booking has been cancelled and can no longer be paid.</p>
+        <Alert variant="success" title={t('bookingCancelled')} hint={t('nothingWasChargedTheValueFree', { value: type === 'flight' ? t('seatsAre') : t('roomIs') })}>
+          <p>{t('thisBookingHasBeenCancelledAnd')}</p>
         </Alert>
         <p>
           <Link className="btn btn-primary" href={backPath}>
-            {type === 'flight' ? 'Search flights again' : 'Search hotels again'}
+            {type === 'flight' ? t('searchFlightsAgain') : t('searchHotelsAgain')}
           </Link>
         </p>
       </>
@@ -271,7 +277,7 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
   if (phase === 'loading' || phase === 'confirmed') {
     return (
       <div aria-busy="true">
-        <Spinner label={phase === 'confirmed' ? 'Taking you to your booking' : 'Loading checkout'} />
+        <Spinner label={phase === 'confirmed' ? t('takingYouToYourBooking') : t('loadingCheckout')} />
         <Skeleton lines={4} />
       </div>
     );
@@ -280,12 +286,12 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
   if (phase === 'unavailable') {
     return (
       <>
-        <Alert variant="warning" title="This booking is no longer open" hint="It has expired or been cancelled. Nothing was charged.">
-          <p>It can no longer be paid.</p>
+        <Alert variant="warning" title={t('thisBookingIsNoLongerOpen')} hint={t('itHasExpiredOrBeenCancelled')}>
+          <p>{t('itCanNoLongerBePaid')}</p>
         </Alert>
         <p>
           <Link className="btn btn-primary" href={backPath}>
-            {type === 'flight' ? 'Search flights again' : 'Search hotels again'}
+            {type === 'flight' ? t('searchFlightsAgain') : t('searchHotelsAgain')}
           </Link>
         </p>
       </>
@@ -304,12 +310,12 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
   if (phase === 'expired') {
     return (
       <>
-        <Alert variant="warning" title="Time to pay ran out" hint="Nothing was charged. The hold on this booking was released.">
-          <p>Start again to get a new hold.</p>
+        <Alert variant="warning" title={t('timeToPayRanOut')} hint={t('nothingWasChargedTheHoldOn')}>
+          <p>{t('startAgainToGetANew')}</p>
         </Alert>
         <p>
           <Link className="btn btn-primary" href={backPath}>
-            {type === 'flight' ? 'Search flights again' : 'Search hotels again'}
+            {type === 'flight' ? t('searchFlightsAgain') : t('searchHotelsAgain')}
           </Link>
         </p>
       </>
@@ -318,8 +324,8 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
 
   if (phase === 'cancelled') {
     return (
-      <Alert variant="warning" title="This booking was cancelled">
-        <p>It can no longer be paid.</p>
+      <Alert variant="warning" title={t('thisBookingWasCancelled')}>
+        <p>{t('itCanNoLongerBePaid')}</p>
       </Alert>
     );
   }
@@ -329,9 +335,9 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
 
   return (
     <div className="checkout">
-      <Card title="Amount due">
+      <Card title={t('amountDue')}>
         <p>
-          Total: <strong>{amount}</strong>
+          {t('total')} <strong>{amount}</strong>
         </p>
         {booking.holdExpiresAt ? (
           <p>
@@ -357,20 +363,19 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
       <form onSubmit={onSubmit} noValidate>
         <div className="field">
           <label className="field-label">
-            <input type="checkbox" checked={accepted} disabled={busy || !policies.data} onChange={(event) => setAccepted(event.target.checked)} /> I have read and accept
-            these policies
+            <input type="checkbox" checked={accepted} disabled={busy || !policies.data} onChange={(event) => setAccepted(event.target.checked)} /> {t('iHaveReadAndAcceptThese')}
           </label>
         </div>
 
         <div className="field">
           <span className="field-label" id="card-details-label">
-            Card details
+            {t('cardDetails')}
           </span>
           <div className="field-input" role="group" aria-labelledby="card-details-label">
             <CardElement options={cardOptions} onChange={(event) => setCardComplete(event.complete)} />
           </div>
-          {testMode ? <p className="field-hint">Test mode: use card 4242 4242 4242 4242, any future date and any 3-digit code.</p> : null}
-          <p className="field-hint">Your card details go straight to Stripe. They never reach this site or our servers.</p>
+          {testMode ? <p className="field-hint">{t('testModeUseCard42424242')}</p> : null}
+          <p className="field-hint">{t('yourCardDetailsGoStraightTo')}</p>
         </div>
 
         {problem ? (
@@ -379,28 +384,28 @@ function CheckoutBody({ type, bookingId }: CheckoutProps) {
             {problem.statusLink ? (
               <>
                 {' '}
-                <Link href={statusPath}>View booking status</Link>
+                <Link href={statusPath}>{t('viewBookingStatus')}</Link>
               </>
             ) : null}
           </Alert>
         ) : null}
 
-        {!busy && (!accepted || !cardComplete) ? <p className="field-hint">To pay: accept the policies and enter your card details.</p> : null}
+        {!busy && (!accepted || !cardComplete) ? <p className="field-hint">{t('toPayAcceptThePoliciesAnd')}</p> : null}
 
         <FormActions
-          primaryLabel={`Pay ${amount}`}
+          primaryLabel={t('payAmount', { amount })}
           submitting={busy}
-          submittingLabel="Processing payment…"
+          submittingLabel={t('processingPayment')}
           disabled={!accepted || !cardComplete || !stripe || !policies.data || holdOver}
           cancelHref={backPath}
-          cancelLabel="Back"
+          cancelLabel={t('back')}
         />
       </form>
 
-      <p className="field-hint">Changed your mind? Cancelling frees the {type === 'flight' ? 'seats' : 'room'} at once. Nothing is charged.</p>
+      <p className="field-hint">{t('changedYourMindCancellingFreesThe', { value: type === 'flight' ? 'seats' : 'room' })}</p>
       <p>
         <button type="button" className="btn btn-sm btn-quiet-danger" disabled={busy} onClick={() => void cancelBooking()}>
-          Cancel booking
+          {t('cancelBooking')}
         </button>
       </p>
     </div>

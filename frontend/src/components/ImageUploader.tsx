@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { UploadedImage } from './UploadedImage';
 import { useId, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError } from '@/lib/api';
@@ -46,6 +48,8 @@ function failureMessage(error: unknown) {
 export function ImageUploader({
   images, onChange, upload, remove, maxImages = 5, label = 'Images', disabled = false,
 }: ImageUploaderProps) {
+  const t = useTranslations('imageUploader');
+  const p = usePhrase();
   const inputId = useId();
   const confirm = useConfirm();
   const locked = useRef(false);
@@ -64,7 +68,7 @@ export function ImageUploader({
     locked.current = true;
     try {
       for (const [index, file] of files.entries()) {
-        setPending(`Uploading image ${index + 1} of ${files.length}…`);
+        setPending(t('uploadingImageIndexOfFilecount', { index: index + 1, fileCount: files.length }));
         const uploaded = await upload(file);
         onChange((current) => [...current, uploaded]);
       }
@@ -81,13 +85,13 @@ export function ImageUploader({
     locked.current = true;
     try {
       await confirm({
-        title: 'Delete this image?',
-        message: 'This removes the image from the item.',
-        confirmLabel: 'Delete image',
+        title: t('deleteThisImage'),
+        message: t('thisRemovesTheImageFromThe'),
+        confirmLabel: t('deleteImage'),
         destructive: true,
         onConfirm: async () => {
           setError(undefined);
-          setPending('Deleting image…');
+          setPending(t('deletingImage'));
           await remove(image);
           onChange((current) => current.filter(({ id }) => id !== image.id));
         },
@@ -103,9 +107,9 @@ export function ImageUploader({
   const controlsDisabled = disabled || Boolean(pending);
   return (
     <div className="image-uploader">
-      <label htmlFor={inputId}>{label}</label>
+      <label htmlFor={inputId}>{p(label)}</label>
       <p id={`${inputId}-instructions`} className="image-uploader-instructions">
-        JPG or PNG, up to 5 MB each. {images.length} of {maxImages} uploaded.
+        {t('jpgOrPngUpTo5', { imageCount: images.length, maxImages })}
       </p>
       <input
         id={inputId}
@@ -120,18 +124,18 @@ export function ImageUploader({
       {pending ? <p role="status">{pending}</p> : null}
       {error ? <Alert variant="error">{error}</Alert> : null}
       {images.length > 0 ? (
-        <ul className="image-uploader-grid" aria-label={`${label} previews`}>
+        <ul className="image-uploader-grid" aria-label={t('labelPreviews', { label: p(label) })}>
           {images.map((image, index) => (
             <li key={image.id}>
-              <UploadedImage src={image.url} alt={`${label} preview ${index + 1}`} width={320} height={240} unoptimized />
+              <UploadedImage src={image.url} alt={t('labelPreviewIndex', { label: p(label), index: index + 1 })} width={320} height={240} unoptimized />
               <button
                 type="button"
                 className="btn btn-sm"
-                aria-label={`Delete image ${index + 1} from ${label}`}
+                aria-label={t('deleteImageIndexFromLabel', { index: index + 1, label: p(label) })}
                 disabled={controlsDisabled}
                 onClick={() => void deleteImage(image)}
               >
-                Delete image
+                {t('deleteImage')}
               </button>
             </li>
           ))}
