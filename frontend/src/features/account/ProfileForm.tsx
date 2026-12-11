@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -11,7 +13,7 @@ import { CurrencyPicker } from '@/components/pickers';
 import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/ToastProvider';
 import { api } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 
 /** Spaces, dashes, dots and parentheses are typing aids; the backend strips them too (users/dto/phone.ts). */
@@ -37,6 +39,8 @@ const FIELDS = ['name', 'phone', 'preferredCurrency'] as const;
  * of the app sees the change. An empty phone removes the number.
  */
 export function ProfileForm() {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('profileForm');
   const { user, refresh } = useAuth();
   const toast = useToast();
   const hasCurrency = user?.role === 'USER';
@@ -67,7 +71,7 @@ export function ProfileForm() {
       return;
     }
     await refresh();
-    toast.success('Profile saved.');
+    toast.success(t('profileSaved'));
   });
 
   return (
@@ -77,12 +81,12 @@ export function ProfileForm() {
           {formError.message}
         </Alert>
       ) : null}
-      <TextField label="Full name" autoComplete="name" required error={errors.name?.message} {...register('name')} />
+      <TextField label={t('fullName')} autoComplete="name" required error={errors.name?.message} {...register('name')} />
       <TextField
-        label="Phone"
+        label={t('phone')}
         type="tel"
         autoComplete="tel"
-        hint="Optional. 7 to 15 digits, for example +20 100 123 4567. Leave empty to remove it."
+        hint={t('optional7To15DigitsFor')}
         error={errors.phone?.message}
         {...register('phone')}
       />
@@ -92,8 +96,8 @@ export function ProfileForm() {
         name="preferredCurrency"
         render={({ field }) => (
           <CurrencyPicker
-            label="Preferred currency"
-            hint="Itinerary budgets are shown in this currency."
+            label={t('preferredCurrency')}
+            hint={t('itineraryBudgetsAreShownInThis')}
             required
             name={field.name}
             value={field.value}
@@ -104,6 +108,7 @@ export function ProfileForm() {
       />
       ) : null}
       <FormActions primaryLabel="Save changes" submitting={isSubmitting} submittingLabel="Saving…" />
+      <FormActions primaryLabel={t('saveChanges')} submitting={isSubmitting} submittingLabel={t('saving')} />
     </form>
   );
 }

@@ -1,10 +1,12 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useApi } from '@/api/useApi';
 import type { Schema } from '@/api/types';
 import { formatMoney } from '@/lib/formatMoney';
 import { isNotFoundError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { Alert } from './Alert';
 import { Skeleton } from './Skeleton';
 import { Spinner } from './Spinner';
@@ -30,12 +32,15 @@ function describe(refund: Refund, amount: string): string {
  * has no retry, since asking again will not change it. Any other failure has a retry.
  */
 export function RefundStatus({ refundId }: RefundStatusProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('refundStatus');
   const { data, error, isLoading, mutate } = useApi<Refund>(`/api/refunds/${encodeURIComponent(refundId)}`);
 
   if (isLoading) {
     return (
       <div aria-busy="true">
-        <Spinner label="Loading your refund" />
+        <Spinner label={t('loadingYourRefund')} />
         <Skeleton lines={2} />
       </div>
     );
@@ -43,8 +48,8 @@ export function RefundStatus({ refundId }: RefundStatusProps) {
 
   if (isNotFoundError(error)) {
     return (
-      <Alert variant="warning" title="Refund not found">
-        <p>We cannot find a refund with this reference.</p>
+      <Alert variant="warning" title={t('refundNotFound')}>
+        <p>{t('weCannotFindARefundWith')}</p>
       </Alert>
     );
   }
@@ -61,12 +66,12 @@ export function RefundStatus({ refundId }: RefundStatusProps) {
   const amount = formatMoney(data.amountCents, data.currency);
 
   return (
-    <section aria-label="Refund">
+    <section aria-label={t('refund')}>
       <p>
         <StatusBadge status={data.status} />
       </p>
-      <p>{describe(data, amount)}</p>
-      {data.reason ? <p className="field-hint">Reason: {data.reason}</p> : null}
+      <p>{p(describe(data, amount))}</p>
+      {data.reason ? <p className="field-hint">{t('reasonReason', { reason: data.reason })}</p> : null}
     </section>
   );
 }

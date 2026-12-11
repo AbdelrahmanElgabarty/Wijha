@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
@@ -16,7 +19,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { emptyMessages } from '@/components/emptyMessages';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import { FlightResultCard } from './FlightResultCard';
@@ -137,14 +139,15 @@ function RoundTripSelection({
   onSelectionChange: (selection: FlightSelection) => void;
   cardExtra?: CardExtra;
 }) {
+  const t = useTranslations('tripResults');
   const clearReturn = { outboundId: selection.outboundId, outboundCabin: selection.outboundCabin };
 
   if (!selection.outboundId) {
     return (
       <>
         <FlightSection
-          title="Step 1 · Outbound flights"
-          description={`${query.departureAirport} to ${query.arrivalAirport} on ${formatTripDate(query.departureDate)}`}
+          title={t('step1OutboundFlights')}
+          description={t('departureairportToArrivalairportOnDate', { departureAirport: query.departureAirport, arrivalAirport: query.arrivalAirport, date: formatTripDate(query.departureDate) })}
           page={outbound}
           passengers={query.passengers}
           onSelectCabin={(flight, cabin) => onSelectionChange({ outboundId: flight.id, outboundCabin: cabin.cabinClass })}
@@ -152,7 +155,7 @@ function RoundTripSelection({
         />
         {outbound.items.length > 0 ? (
           <p className="flight-step-hint">
-            Choose your outbound flight first. Return options start from the outbound you pick.
+            {t('chooseYourOutboundFlightFirstReturn')}
           </p>
         ) : null}
       </>
@@ -160,36 +163,34 @@ function RoundTripSelection({
   }
 
   if (outboundLeg.error) {
-    return <FlightLegError title="Could not load your outbound flight" error={outboundLeg.error} onRetry={outboundLeg.retry} />;
+    return <FlightLegError title={t('couldNotLoadYourOutboundFlight')} error={outboundLeg.error} onRetry={outboundLeg.retry} />;
   }
-  if (outboundLeg.isLoading || !outboundLeg.summary) return <FlightLegLoading label="Loading your outbound flight" />;
+  if (outboundLeg.isLoading || !outboundLeg.summary) return <FlightLegLoading label={t('loadingYourOutboundFlight')} />;
   if (!outboundCabin) {
     return <LegUnavailable onChooseAgain={() => onSelectionChange({})} />;
   }
 
   return (
     <>
-      <section className="flight-selection" aria-label="Your outbound flight">
+      <section className="flight-selection" aria-label={t('yourOutboundFlight')}>
         <SelectionRow
-          label="Your outbound"
+          label={t('yourOutbound')}
           flight={outboundLeg.summary}
           cabin={outboundCabin}
           passengers={query.passengers}
-          changeLabel="Change flight"
+          changeLabel={t('changeFlight')}
           onChange={() => onSelectionChange({})}
         />
       </section>
 
       <FlightSection
-        title="Step 2 · Return flights"
-        description={`${outboundLeg.summary.arrivalAirport} to ${outboundLeg.summary.departureAirport} on ${formatTripDate(
+        title={t('step2ReturnFlights')}
+        description={t('arrivalairportToDepartureairportOnDate', { arrivalAirport: outboundLeg.summary.arrivalAirport, departureAirport: outboundLeg.summary.departureAirport, date: formatTripDate(
           query.returnDate ?? '',
-        )}`}
+        ) })}
         note={
           hiddenReturns > 0
-            ? `${hiddenReturns} ${hiddenReturns === 1 ? 'flight leaves' : 'flights leave'} before your outbound lands and ${
-                hiddenReturns === 1 ? 'is' : 'are'
-              } hidden.`
+            ? t('hiddenreturnsHiddenreturnsBeforeYourOutboundLands', { hiddenReturns })
             : undefined
         }
         page={returnPage}
@@ -204,9 +205,9 @@ function RoundTripSelection({
 
       {selection.returnId ? (
         returnLeg.error ? (
-          <FlightLegError title="Could not load your return flight" error={returnLeg.error} onRetry={returnLeg.retry} />
+          <FlightLegError title={t('couldNotLoadYourReturnFlight')} error={returnLeg.error} onRetry={returnLeg.retry} />
         ) : returnLeg.isLoading || !returnLeg.summary ? (
-          <FlightLegLoading label="Loading your return flight" />
+          <FlightLegLoading label={t('loadingYourReturnFlight')} />
         ) : !returnCabin ? (
           <LegUnavailable onChooseAgain={() => onSelectionChange(clearReturn)} />
         ) : (
@@ -222,7 +223,7 @@ function RoundTripSelection({
           />
         )
       ) : inbound.items.length === 0 ? null : (
-        <p className="flight-step-hint">Now choose your return flight to see the whole trip.</p>
+        <p className="flight-step-hint">{t('nowChooseYourReturnFlightTo')}</p>
       )}
     </>
   );
@@ -312,6 +313,8 @@ function SelectionRow({
   changeLabel: string;
   onChange: () => void;
 }) {
+  const p = usePhrase();
+  const t = useTranslations('tripResults');
   return (
     <div className="flight-selection-row">
       <div className="flight-selection-row-header">
@@ -323,17 +326,15 @@ function SelectionRow({
         </button>
       </div>
       <p className="flight-selection-route">
-        {flight.departureAirport} <span aria-hidden="true">&#8594;</span> {flight.arrivalAirport} ·{' '}
-        {CABIN_LABELS[cabin.cabinClass]}
+        {flight.departureAirport} <span className="direction-arrow" aria-hidden="true">&#8594;</span> {flight.arrivalAirport} ·{' '}
+        {p(CABIN_LABELS[cabin.cabinClass])}
       </p>
       <p className="flight-selection-times">
-        {formatInZone(flight.departureAt, flight.departureTimeZone, { showZone: true })} <span aria-hidden="true">&#8594;</span>{' '}
+        {formatInZone(flight.departureAt, flight.departureTimeZone, { showZone: true })} <span className="direction-arrow" aria-hidden="true">&#8594;</span>{' '}
         {formatInZone(flight.arrivalAt, flight.arrivalTimeZone, { showZone: true })}
       </p>
       <p className="flight-selection-fare">
-        <strong>{formatMoney(cabin.priceCents, flight.currency)}</strong> per adult ·{' '}
-        {formatMoney(cabin.priceCents * passengers, flight.currency)} for {passengers}{' '}
-        {passengers === 1 ? 'passenger' : 'passengers'} at the adult fare
+        <strong>{formatMoney(cabin.priceCents, flight.currency)}</strong> {t('perAdultAmountForPassengersPassengers', { amount: formatMoney(cabin.priceCents * passengers, flight.currency), passengers })}
       </p>
     </div>
   );
@@ -359,41 +360,42 @@ function TripSummary({
   onChangeOutbound: () => void;
   onChangeReturn: () => void;
 }) {
+  const t = useTranslations('tripResults');
   const total = tripTotalCents(outboundCabin.priceCents, inboundCabin.priceCents, passengers);
   return (
     <section className="flight-selection" aria-labelledby="flight-trip-heading">
       <h3 id="flight-trip-heading" className="flight-selection-title">
-        Your trip
+        {t('yourTrip')}
       </h3>
       <SelectionRow
-        label="Outbound"
+        label={t('outbound')}
         flight={outbound}
         cabin={outboundCabin}
         passengers={passengers}
-        changeLabel="Change outbound"
+        changeLabel={t('changeOutbound')}
         onChange={onChangeOutbound}
       />
       <SelectionRow
-        label="Return"
+        label={t('return')}
         flight={inbound}
         cabin={inboundCabin}
         passengers={passengers}
-        changeLabel="Change return"
+        changeLabel={t('changeReturn')}
         onChange={onChangeReturn}
       />
       <p className="flight-selection-total" role="status">
         <span>
-          Total for {passengers} {passengers === 1 ? 'passenger' : 'passengers'}
+          {t('totalForPassengersPassengers', { passengers })}
         </span>
         <span>{formatMoney(total, outbound.currency)}</span>
       </p>
       <p className="field-hint">
-        Fares are per adult: children 2–11 pay half and infants 10%. The final total is confirmed at booking, where passenger types are entered.
+        {t('faresArePerAdultChildren2')}
       </p>
       {bookingHref ? (
         <p className="flight-selection-actions">
           <Link className="btn btn-primary" href={bookingHref}>
-            Continue to booking
+            {t('continueToBooking')}
           </Link>
         </p>
       ) : null}
@@ -402,14 +404,15 @@ function TripSummary({
 }
 
 function LegUnavailable({ onChooseAgain }: { onChooseAgain: () => void }) {
+  const t = useTranslations('tripResults');
   return (
     <>
-      <Alert variant="warning" title="This fare is no longer available" hint="Choose another flight to continue.">
-        <p>The cabin you picked is no longer offered on this flight.</p>
+      <Alert variant="warning" title={t('thisFareIsNoLongerAvailable')} hint={t('chooseAnotherFlightToContinue')}>
+        <p>{t('theCabinYouPickedIsNo')}</p>
       </Alert>
       <p>
         <button type="button" className="btn" onClick={onChooseAgain}>
-          Choose another flight
+          {t('chooseAnotherFlight')}
         </button>
       </p>
     </>
@@ -426,6 +429,7 @@ function FlightLegLoading({ label }: { label: string }) {
 }
 
 export function FlightLegError({ title, error, onRetry }: { title: string; error: unknown; onRetry: () => void }) {
+  const toFriendlyError = useFriendlyError();
   const { message, hint } = toFriendlyError(error);
   return (
     <Alert variant="error" title={title} hint={hint} onRetry={onRetry}>

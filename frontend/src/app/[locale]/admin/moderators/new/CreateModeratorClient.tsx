@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
@@ -18,7 +21,6 @@ import { Pagination } from '@/components/Pagination';
 import { PasswordField } from '@/components/PasswordField';
 import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { ModeratorCreatedDialog } from './ModeratorCreatedDialog';
 import { moderatorFormSchema, moderatorRoles, type ModeratorForm } from './moderatorFormSchema';
@@ -40,6 +42,9 @@ export function CreateModeratorClient() {
 }
 
 function ModeratorFormView() {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('createModeratorClient');
   const router = useRouter();
   const { register, control, handleSubmit, setValue, setError, clearErrors, reset, resetField, formState } =
     useForm<ModeratorForm, unknown, z.output<typeof moderatorFormSchema>>({
@@ -102,14 +107,14 @@ function ModeratorFormView() {
           error.details.map(({ field, message }) => ({
             field: field === 'airlineId' || field === 'hotelId' ? 'provider' : field,
             message: apiFields.includes(field) && !message.includes(temporaryPassword)
-              ? message : 'Some details could not be accepted. Review the form.',
+              ? message : t('someDetailsCouldNotBeAccepted'),
           })));
         const rest = applyApiErrors(safeError, setError, [...apiFields, 'provider']);
         if (rest) setBanner(rest);
       } else if (error instanceof ApiError && error.message === auditFailure) {
         setBanner(auditFailure);
       } else if (!(error instanceof ApiError) || error.status >= 500) {
-        setBanner('The moderator account may have been created. Check whether this email is registered before trying again.');
+        setBanner(t('theModeratorAccountMayHaveBeen'));
       } else {
         if (error.status === 401 || error.status === 403) resetField('temporaryPassword');
         setBanner(toFriendlyError({ status: error.status }).message);
@@ -121,82 +126,82 @@ function ModeratorFormView() {
   }
 
   const columns: TableColumn<Provider>[] = [
-    { id: 'select', header: 'Select', cell: (provider) => (
+    { id: 'select', header: t('select'), cell: (provider) => (
       <label className={styles.choice}>
         <input type="radio" name="provider-choice" checked={selected?.kind === type && selected?.id === provider.id}
-          aria-label={`Select ${provider.name}`}
+          aria-label={t('selectName', { name: provider.name })}
           onChange={() => {
             if (type) setValue('provider', { ...provider, kind: type }, { shouldValidate: true });
           }} />
       </label>
     ) },
-    { id: 'name', header: 'Provider name', cell: ({ name }) => name },
-    { id: 'status', header: 'Status', cell: ({ isActive }) => (
-      <span className={`status-badge status-badge-${isActive ? 'success' : 'neutral'}`}>{isActive ? 'Active' : 'Inactive'}</span>
+    { id: 'name', header: t('providerName'), cell: ({ name }) => name },
+    { id: 'status', header: t('status'), cell: ({ isActive }) => (
+      <span className={`status-badge status-badge-${isActive ? 'success' : 'neutral'}`}>{isActive ? t('active') : t('inactive')}</span>
     ) },
   ];
 
   return (
     <div className={styles.page}>
-      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Create moderator' }]} />
-      <PageHeader title="Create moderator" description="Create an account and assign it to an airline or hotel." />
+      <Breadcrumbs items={[{ label: t('admin'), href: '/admin' }, { label: t('createModerator') }]} />
+      <PageHeader title={t('createModerator')} description={t('createAnAccountAndAssignIt')} />
       <Card>
         <form noValidate onSubmit={(event) => void handleSubmit(submit)(event)}>
           <fieldset className={styles.form} disabled={submitting || Boolean(disclosure)}>
             <section className={styles.section} aria-labelledby="moderator-account">
-              <h2 id="moderator-account">Account details</h2>
+              <h2 id="moderator-account">{t('accountDetails')}</h2>
               <div className={styles.details}>
-                <TextField label="Full name" required autoComplete="name" maxLength={100}
+                <TextField label={t('fullName')} required autoComplete="name" maxLength={100}
                   error={errors.name?.message} {...register('name')} />
-                <TextField label="Email address" type="email" required autoComplete="email" maxLength={254}
+                <TextField label={t('emailAddress')} type="email" required autoComplete="email" maxLength={254}
                   error={errors.email?.message} {...register('email')} />
               </div>
             </section>
             <section className={styles.section} aria-labelledby="moderator-role">
-              <h2 id="moderator-role">Role and provider</h2>
+              <h2 id="moderator-role">{t('roleAndProvider')}</h2>
               <div className="field">
-                <label className="field-label" htmlFor={roleId}>Moderator role</label>
+                <label className="field-label" htmlFor={roleId}>{t('moderatorRole')}</label>
                 <select className="field-input" id={roleId} required aria-invalid={Boolean(errors.role)}
                   aria-describedby={errors.role ? `${roleId}-error` : undefined}
                   {...register('role', { onChange: () => {
                     setValue('provider', null);
                     clearErrors('provider');
                   } })}>
-                  <option value="">Choose a role</option>
+                  <option value="">{t('chooseARole')}</option>
                   {Object.entries(moderatorRoles).map(([value, option]) => (
-                    <option key={value} value={value}>{option.label}</option>
+                    <option key={value} value={value}>{p(option.label)}</option>
                   ))}
                 </select>
-                {errors.role && <p className="field-error" id={`${roleId}-error`}>{errors.role.message}</p>}
+                {errors.role && <p className="field-error" id={`${roleId}-error`}>{p(errors.role.message)}</p>}
               </div>
               {type ? (
                 <fieldset className={styles.providers} aria-describedby={providerError ? providerErrorId : undefined}>
-                  <legend className="field-label">Select {type === 'airline' ? 'an airline' : 'a hotel'}</legend>
-                  {selected?.kind === type && <p className="field-hint">Selected provider: {selected.name}</p>}
+                  <legend className="field-label">{t('selectValue', { value: type === 'airline' ? t('anAirline') : t('aHotel') })}</legend>
+                  {selected?.kind === type && <p className="field-hint">{t('selectedProviderName', { name: selected.name })}</p>}
                   {providerError && <p id={providerErrorId} className="field-error" role="alert">{providerError}</p>}
                   {errors.provider?.type === 'server' && !providers.error && (
                     <div><button type="button" className="btn" onClick={() => void providers.revalidate()}>
-                      Refresh providers
+                      {t('refreshProviders')}
                     </button></div>
                   )}
-                  <DataTable caption="Providers" rows={providers.items} columns={columns} rowKey={(provider) => provider.id}
+                  <DataTable caption={t('providers')} rows={providers.items} columns={columns} rowKey={(provider) => provider.id}
                     isLoading={providers.isLoading} error={providers.error} onRetry={() => void providers.revalidate()}
-                    emptyTitle={type === 'airline' ? 'No airlines found' : 'No hotels found'} />
+                    emptyTitle={type === 'airline' ? t('noAirlinesFound') : t('noHotelsFound')} />
                   {providers.data && providers.data.total > 0 && !providers.error &&
                     <Pagination {...providers.data} onPageChange={providers.setPage} />}
                 </fieldset>
-              ) : <p className="field-hint">Select a moderator role to load its providers.</p>}
+              ) : <p className="field-hint">{t('selectAModeratorRoleToLoad')}</p>}
             </section>
             <section className={styles.section} aria-labelledby="moderator-password">
-              <h2 id="moderator-password">Temporary password</h2>
+              <h2 id="moderator-password">{t('temporaryPassword')}</h2>
               {/* Final test B3: Show/Hide, so the admin can check the password before giving it out in person. */}
-              <PasswordField label="Password" autoComplete="new-password" required
-                hint="Use at least eight characters, including a letter and a digit. Maximum 72 UTF-8 bytes."
+              <PasswordField label={t('password')} autoComplete="new-password" required
+                hint={t('useAtLeastEightCharactersIncluding')}
                 error={errors.temporaryPassword?.message} {...register('temporaryPassword')} />
-              <p className="field-hint">The moderator can sign in once within 24 hours and must change the password after signing in.</p>
+              <p className="field-hint">{t('theModeratorCanSignInOnce')}</p>
             </section>
             {banner && <Alert variant="error">{banner}</Alert>}
-            <FormActions primaryLabel="Create moderator" submitting={submitting} submittingLabel="Creating moderator…"
+            <FormActions primaryLabel={t('createModerator')} submitting={submitting} submittingLabel={t('creatingModerator')}
               disabled={listUnavailable || Boolean(disclosure)} onCancel={leave} />
           </fieldset>
         </form>

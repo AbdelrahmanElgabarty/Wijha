@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { UploadedImage } from '@/components/UploadedImage';
 import Link from 'next/link';
 import { authorHref, tagHref, type PostDetail } from '@/api/blog';
@@ -20,17 +21,18 @@ function paragraphs(body: string): string[] {
  * Rendered on the server; the text is plain text (React escapes it), never HTML from the author.
  */
 export function PostView({ post }: { post: PostDetail }) {
+  const t = useTranslations('postView');
   const date = post.publishedAt ?? post.createdAt;
   return (
     <article>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Blog', href: '/blog' }, { label: post.title }]} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('blog'), href: '/blog' }, { label: post.title }]} />
       <PageHeader title={post.title} />
       <p className={styles.meta}>
         {/* Row 35 (BLG-12): the author's name opens their page. */}
-        By <Link href={authorHref(post.author.id)}>{post.author.name}</Link> · <time dateTime={date}>{day(date)}</time>
+        {t('by')} <Link href={authorHref(post.author.id)}>{post.author.name}</Link> · <time dateTime={date}>{day(date)}</time>
       </p>
       {post.tags.length > 0 ? (
-        <ul className={styles.tags} aria-label="Tags">
+        <ul className={styles.tags} aria-label={t('tags')}>
           {post.tags.map((tag) => (
             <li key={tag}><Link className={styles.tag} href={tagHref(tag)}>#{tag}</Link></li>
           ))}
@@ -42,10 +44,10 @@ export function PostView({ post }: { post: PostDetail }) {
       </div>
 
       {post.images.length > 0 ? (
-        <ul className={styles.gallery} aria-label="Images">
+        <ul className={styles.gallery} aria-label={t('images')}>
           {post.images.map((image, index) => (
             <li key={image.id}>
-              <UploadedImage src={image.url} alt={`Image ${index + 1} of ${post.images.length} from "${post.title}"`}
+              <UploadedImage src={image.url} alt={t('imageIndexOfImagecountFromTitle', { index: index + 1, imageCount: post.images.length, title: post.title })}
                 width={800} height={600} unoptimized className={styles.galleryImage} />
             </li>
           ))}
@@ -58,7 +60,7 @@ export function PostView({ post }: { post: PostDetail }) {
       {/* BLG-05/06/07: like, comment and report run in the browser; the first page of comments still arrives in this HTML. */}
       <PostEngagement post={post} />
 
-      <p><Link href="/blog">Back to all posts</Link></p>
+      <p><Link href="/blog">{t('backToAllPosts')}</Link></p>
     </article>
   );
 }

@@ -1,10 +1,13 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { flightBookingETicketPath } from '@/api/flightBookings';
 import { Alert } from '@/components/Alert';
 import { Spinner } from '@/components/Spinner';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { downloadPdf, PRINTABLE_PDF_LABEL } from '@/lib/pdfDownload';
 import { shownTheme } from '@/lib/theme';
 import styles from './flight-bookings.module.css';
@@ -14,6 +17,9 @@ import styles from './flight-bookings.module.css';
  * e-ticket); the small link under it always asks for the light, printable one.
  */
 export function FlightETicketDownload({ id, bookingReference }: { id: string; bookingReference: string }) {
+  const toFriendlyError = useFriendlyError();
+  const p = usePhrase();
+  const t = useTranslations('flightETicketDownload');
   const [busy, setBusy] = useState<'shown' | 'light' | null>(null);
   const [error, setError] = useState<{ failure: FriendlyError; kind: 'shown' | 'light' } | null>(null);
 
@@ -40,9 +46,9 @@ export function FlightETicketDownload({ id, bookingReference }: { id: string; bo
       >
         {busy === 'shown' ? (
           <>
-            <Spinner size="sm" label="Downloading e-ticket" /> Preparing e-ticket…
+            <Spinner size="sm" label={t('downloadingETicket')} /> {t('preparingETicket')}
           </>
-        ) : 'Download e-ticket (PDF)'}
+        ) : t('downloadETicketPdf')}
       </button>
       <button
         type="button"
@@ -51,16 +57,16 @@ export function FlightETicketDownload({ id, bookingReference }: { id: string; bo
         disabled={busy !== null}
         aria-busy={busy === 'light' || undefined}
       >
-        {busy === 'light' ? <Spinner size="sm" label="Preparing printable e-ticket" /> : null}
-        {PRINTABLE_PDF_LABEL}
+        {busy === 'light' ? <Spinner size="sm" label={t('preparingPrintableETicket')} /> : null}
+        {p(PRINTABLE_PDF_LABEL)}
       </button>
       {error ? (
         <Alert
           variant="error"
-          title="We couldn’t download your e-ticket"
+          title={t('weCouldntDownloadYourETicket')}
           hint={error.failure.hint}
           onRetry={error.failure.retryable && busy === null ? () => void downloadETicket(error.kind) : undefined}
-          retryLabel="Retry download"
+          retryLabel={t('retryDownload')}
         >
           {error.failure.message}
         </Alert>

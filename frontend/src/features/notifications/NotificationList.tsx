@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useSWRConfig } from 'swr';
@@ -9,7 +11,6 @@ import { DataTable, type TableColumn } from '@/components/DataTable';
 import { Pagination } from '@/components/Pagination';
 import { useToast } from '@/components/ToastProvider';
 import { api } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { UNREAD_COUNT_KEY } from './NotificationBell';
 
@@ -25,6 +26,8 @@ function viewerZone(): string {
  * "Mark as read" button (there is no mark-all route); afterwards the list and the header count reload.
  */
 export function NotificationList() {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('notificationList');
   const list = usePaginated<Notification>('/api/notifications');
   const { mutate } = useSWRConfig();
   const toast = useToast();
@@ -46,37 +49,37 @@ export function NotificationList() {
   const columns: TableColumn<Notification>[] = [
     {
       id: 'notification',
-      header: 'Notification',
+      header: t('notification'),
       cell: (n) => (
         <div className="notification-text">
           <p className={n.isRead ? 'notification-title' : 'notification-title notification-title-unread'}>{n.title}</p>
           <p className="notification-message">{n.message}</p>
           {n.link ? (
-            <Link href={n.link} aria-label={`Open “${n.title}”`}>
-              Open
+            <Link href={n.link} aria-label={t('openTitle', { title: n.title })}>
+              {t('open')}
             </Link>
           ) : null}
         </div>
       ),
     },
-    { id: 'received', header: 'Received', cell: (n) => formatInZone(n.createdAt, viewerZone()) },
+    { id: 'received', header: t('received'), cell: (n) => formatInZone(n.createdAt, viewerZone()) },
     {
       id: 'status',
-      header: 'Status',
+      header: t('status'),
       cell: (n) =>
         n.isRead ? (
-          'Read'
+          t('read')
         ) : (
           <div className="notification-status">
-            <span>Unread</span>
+            <span>{t('unread')}</span>
             <button
               type="button"
               className="btn btn-sm"
-              aria-label={`Mark “${n.title}” as read`}
+              aria-label={t('markTitleAsRead', { title: n.title })}
               disabled={marking === n.id}
               onClick={() => void markRead(n)}
             >
-              {marking === n.id ? 'Marking…' : 'Mark as read'}
+              {marking === n.id ? t('marking') : t('markAsRead')}
             </button>
           </div>
         ),
@@ -86,14 +89,14 @@ export function NotificationList() {
   return (
     <>
       <DataTable
-        caption="Notifications"
+        caption={t('notifications')}
         columns={columns}
         rows={list.items}
         rowKey={(n) => n.id}
         isLoading={list.isLoading}
         error={list.error}
         onRetry={() => void list.revalidate()}
-        emptyTitle="No notifications yet"
+        emptyTitle={t('noNotificationsYet')}
       />
       {list.data && !list.error && list.data.totalPages > 1 ? <Pagination {...list.data} onPageChange={list.setPage} /> : null}
     </>

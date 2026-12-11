@@ -1,3 +1,4 @@
+import { usePhrase } from '@/i18n/phrases';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -27,6 +28,7 @@ export interface EmptyStateProps {
  * Announced politely to screen readers (role="status").
  */
 export function EmptyState({ title, description, icon, action, headingLevel = 2 }: EmptyStateProps) {
+  const p = usePhrase();
   const Heading = `h${headingLevel}` as const;
   return (
     <section role="status" className="empty-state">
@@ -35,16 +37,16 @@ export function EmptyState({ title, description, icon, action, headingLevel = 2 
           {icon}
         </div>
       ) : null}
-      <Heading className="empty-state-title">{title}</Heading>
-      {description ? <p className="empty-state-description">{description}</p> : null}
+      <Heading className="empty-state-title">{p(title)}</Heading>
+      {description ? <p className="empty-state-description">{p(description)}</p> : null}
       {action ? (
         action.href ? (
           <Link className="btn btn-primary" href={action.href}>
-            {action.label}
+            {p(action.label)}
           </Link>
         ) : (
           <button type="button" className="btn btn-primary" onClick={action.onClick}>
-            {action.label}
+            {p(action.label)}
           </button>
         )
       ) : null}

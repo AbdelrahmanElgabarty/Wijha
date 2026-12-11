@@ -1,12 +1,14 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { deleteContent, type AdminContentType } from '@/api/admin';
 import { useAuth } from '@/components/AuthProvider';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 
 const NOUNS: Record<AdminContentType, string> = {
   POST: 'post', COMMENT: 'comment', REVIEW: 'review', ITINERARY: 'itinerary',
@@ -42,6 +44,9 @@ export function AdminDeleteButton(props: AdminDeleteButtonProps) {
 function DeleteControl({ type, id, name, onDeleted, onUncertain, small = false, sessionSignal }: AdminDeleteButtonProps & {
   sessionSignal: AbortSignal;
 }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('adminDeleteButton');
   const confirm = useConfirm();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -78,29 +83,29 @@ function DeleteControl({ type, id, name, onDeleted, onUncertain, small = false, 
 
     try {
       const confirmed = await confirm({
-        title: `Delete this ${noun} as admin?`,
-        message: `${name ? `“${name}”: ` : ''}${CONSEQUENCES[type]} This cannot be undone and is recorded in the audit log.`,
-        confirmLabel: `Delete ${noun}`,
+        title: t('deleteThisNounAsAdmin', { noun: p(noun) }),
+        message: t('valueConsequencesThisCannotBeUndone', { value: name ? `“${name}”: ` : '', CONSEQUENCES: p(CONSEQUENCES[type]) }),
+        confirmLabel: t('deleteNoun', { noun: p(noun) }),
         destructive: true,
         onConfirm: () => (request ??= apply()),
       });
       if (!confirmed || signal.aborted) return;
-      toast.success(type === 'REVIEW' && alreadyDeleted ? 'The review was already gone.' : `The ${noun} was deleted.`);
+      toast.success(type === 'REVIEW' && alreadyDeleted ? t('theReviewWasAlreadyGone') : t('theNounWasDeleted', { noun: p(noun) }));
       try {
         await onDeleted();
       } catch {
         toast.error(alreadyDeleted
-          ? `The ${noun} is gone, but the page couldn’t refresh.`
-          : `The ${noun} was deleted, but the page couldn’t refresh.`);
+          ? t('theNounIsGoneButThe', { noun: p(noun) })
+          : t('theNounWasDeletedButThe', { noun: p(noun) }));
       }
     } catch (error) {
       if (signal.aborted) return;
       const failure = toFriendlyError(error);
       if (onUncertain && (!failure.status || failure.status >= 500)) {
-        toast.error(`${failure.message} We couldn’t confirm the deletion. Check the review list before trying again.`);
+        toast.error(t('messageWeCouldntConfirmTheDeletion', { message: failure.message }));
         await onUncertain().catch(() => undefined);
       } else {
-        toast.error(`We couldn’t delete the ${noun}. ${failure.message}`);
+        toast.error(t('weCouldntDeleteTheNounMessage', { noun: p(noun), message: failure.message }));
       }
     } finally {
       locked.current = false;
@@ -111,7 +116,7 @@ function DeleteControl({ type, id, name, onDeleted, onUncertain, small = false, 
   return (
     <button type="button" className={small ? 'btn btn-sm btn-danger' : 'btn btn-danger'} disabled={busy}
       aria-busy={busy || undefined} onClick={() => void remove()}>
-      Delete {noun} (admin)
+      {t('deleteNounAdmin', { noun: p(noun) })}
     </button>
   );
 }

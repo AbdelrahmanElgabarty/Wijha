@@ -1,5 +1,6 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface ConfirmDialogProps {
@@ -35,6 +36,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  const p = usePhrase();
   const panelRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -93,16 +95,16 @@ export function ConfirmDialog({
         onKeyDown={onKeyDown}
       >
         <h2 id={titleId} className="confirm-title">
-          {title}
+          {p(title)}
         </h2>
         {message ? (
           <div id={messageId} className="confirm-message">
-            {message}
+            {p(message)}
           </div>
         ) : null}
         <div className="confirm-actions">
           <button ref={cancelRef} type="button" className="btn" disabled={busy} onClick={onCancel}>
-            {cancelLabel}
+            {p(cancelLabel)}
           </button>
           <button
             type="button"
@@ -111,7 +113,7 @@ export function ConfirmDialog({
             aria-busy={busy || undefined}
             onClick={onConfirm}
           >
-            {confirmLabel}
+            {p(confirmLabel)}
           </button>
         </div>
       </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api } from '@/lib/api';
 import {
@@ -32,6 +34,8 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  * A modal dialog: focus starts in the reason box, stays inside, and goes back to the button that opened it.
  */
 export function ReportDialog({ targetType, targetId, onClose, onReported }: ReportDialogProps) {
+  const p = usePhrase();
+  const t = useTranslations('reportDialog');
   const noun = REPORT_TARGET_NOUN[targetType];
   const [reason, setReason] = useState('');
   const [fieldError, setFieldError] = useState<string | undefined>();
@@ -156,31 +160,31 @@ export function ReportDialog({ targetType, targetId, onClose, onReported }: Repo
     >
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="confirm-panel" onKeyDown={onKeyDown}>
         <h2 id={titleId} className="confirm-title">
-          Report this {noun}
+          {t('reportThisNoun', { noun: p(noun) })}
         </h2>
 
         {done ? (
           <>
             <div id={resultId}>
               {done === 'sent' ? (
-                <Alert variant="success" title="Thank you">
-                  <p>We received your report. Our team will review this {noun}.</p>
+                <Alert variant="success" title={t('thankYou')}>
+                  <p>{t('weReceivedYourReportOurTeam', { noun: p(noun) })}</p>
                 </Alert>
               ) : null}
               {done === 'already-reported' ? (
-                <Alert variant="info" title="Already reported">
-                  <p>You have already reported this {noun}. Our team will look at it.</p>
+                <Alert variant="info" title={t('alreadyReported')}>
+                  <p>{t('youHaveAlreadyReportedThisNoun', { noun: p(noun) })}</p>
                 </Alert>
               ) : null}
               {done === 'gone' ? (
-                <Alert variant="warning" title="Not available">
-                  <p>This {noun} is no longer available, so it cannot be reported.</p>
+                <Alert variant="warning" title={t('notAvailable')}>
+                  <p>{t('thisNounIsNoLongerAvailable', { noun: p(noun) })}</p>
                 </Alert>
               ) : null}
             </div>
             <div className="confirm-actions">
               <button ref={closeRef} type="button" className="btn btn-primary" aria-describedby={resultId} onClick={onClose}>
-                Close
+                {t('close')}
               </button>
             </div>
           </>
@@ -188,13 +192,13 @@ export function ReportDialog({ targetType, targetId, onClose, onReported }: Repo
           <form onSubmit={onSubmit} noValidate>
             <div className="field">
               <label className="field-label" htmlFor={reasonId}>
-                Why are you reporting this {noun}?
+                {t('whyAreYouReportingThisNoun', { noun: p(noun) })}
                 <span className="field-required" aria-hidden="true">
                   *
                 </span>
               </label>
               <p id={hintId} className="field-hint">
-                Up to {REPORT_REASON_MAX_LENGTH} characters. Only our moderators see your reason.
+                {t('upToReportReasonMaxLength', { REPORT_REASON_MAX_LENGTH })}
               </p>
               <textarea
                 ref={reasonRef}
@@ -224,7 +228,7 @@ export function ReportDialog({ targetType, targetId, onClose, onReported }: Repo
               </Alert>
             ) : null}
 
-            <FormActions primaryLabel="Send report" submitting={busy} submittingLabel="Sending report…" onCancel={busy ? undefined : onClose} />
+            <FormActions primaryLabel={t('sendReport')} submitting={busy} submittingLabel={t('sendingReport')} onCancel={busy ? undefined : onClose} />
           </form>
         )}
       </div>

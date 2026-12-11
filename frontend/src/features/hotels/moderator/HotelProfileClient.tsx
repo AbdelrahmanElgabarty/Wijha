@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 import { hotelProfileKey, type HotelProfile, type HotelProfileUpdateResponse } from '@/api/hotels';
 import { useApi } from '@/api/useApi';
@@ -9,7 +11,6 @@ import { Card } from '@/components/Card';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { useAuth } from '@/components/AuthProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import type { ImageReference } from '@/components/ImageUploader';
 import { HotelPhotoManager } from './HotelPhotoManager';
 import { HotelProfileForm } from './HotelProfileForm';
@@ -22,6 +23,8 @@ export function HotelProfileClient({
   initialHotelId: string | null;
   initialProfile?: HotelProfile;
 }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelProfileClient');
   const { user, loading } = useAuth();
   const hotelId =
     user?.role === 'HOTEL_MODERATOR' ? user.hotelId : loading ? initialHotelId ?? undefined : undefined;
@@ -43,13 +46,13 @@ export function HotelProfileClient({
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Profile' }]} />
-      <PageHeader title="Hotel profile" description="Keep your hotel details and photos up to date." />
+      <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('profile') }]} />
+      <PageHeader title={t('hotelProfile')} description={t('keepYourHotelDetailsAndPhotos')} />
       {!hotelId ? (
-        <Alert variant="error">Your moderator account is not linked to a hotel. Ask an admin to assign one.</Alert>
+        <Alert variant="error">{t('yourModeratorAccountIsNotLinked')}</Alert>
       ) : isLoading && !hotel ? (
         <div role="status" aria-busy="true">
-          Loading your hotel profile…
+          {t('loadingYourHotelProfile')}
           <Skeleton lines={3} />
         </div>
       ) : error ? (
@@ -63,7 +66,7 @@ export function HotelProfileClient({
       ) : hotel ? (
         <div className={styles.profileContent}>
           <Card>
-            <h2>Hotel details</h2>
+            <h2>{t('hotelDetails')}</h2>
             <HotelProfileForm
               key={hotel.id}
               hotel={hotel}
@@ -80,8 +83,8 @@ export function HotelProfileClient({
           />
         </div>
       ) : (
-        <Alert variant="error" hint="Try again, or ask an admin to check the hotel assignment.">
-          Your hotel profile could not be loaded.
+        <Alert variant="error" hint={t('tryAgainOrAskAnAdmin')}>
+          {t('yourHotelProfileCouldNotBe')}
         </Alert>
       )}
     </>

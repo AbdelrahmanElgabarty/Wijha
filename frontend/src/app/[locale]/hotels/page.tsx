@@ -1,26 +1,31 @@
+import { usePageLocale } from '@/i18n/pageLocale';
+import { pageMetadata } from '@/i18n/metadata';
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { Spinner } from '@/components/Spinner';
 import { HotelSearch } from '@/features/hotels/HotelSearchClient';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = {
-  title: `Hotels | ${SITE_NAME}`,
-  description: 'Search hotels by city or country and dates, then narrow the results by price and guest rating.',
-};
+export const dynamic = 'force-dynamic';
 
-export default function HotelsPage() {
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'hotels', 'searchHotelsByCityOrCountry');
+}
+
+export default function HotelsPage({ params }: { params?: Promise<{ locale?: string }> }) {
+  usePageLocale(params);
+  const t = useTranslations('hotelsPage');
   // HotelSearch reads the filters with useSearchParams, which needs a Suspense boundary in the App Router.
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Hotels' }]} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('hotels') }]} />
       <PageHeader
-        title="Find a hotel"
-        description="Search by city or country, then narrow the results by price and guest rating."
+        title={t('findAHotel')}
+        description={t('searchByCityOrCountryThen')}
       />
-      <Suspense fallback={<Spinner label="Loading hotel search" />}>
+      <Suspense fallback={<Spinner label={t('loadingHotelSearch')} />}>
         <HotelSearch />
       </Suspense>
     </>

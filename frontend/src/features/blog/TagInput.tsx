@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { POST_MAX_TAGS, TAG_MAX_LENGTH } from '@/api/blog';
 import { normalizeTag, tagProblem } from './postForm';
@@ -18,6 +19,7 @@ export interface TagInputProps {
  * lower-case like the backend does. At most 5 tags of 30 characters, and no duplicates.
  */
 export function TagInput({ tags, onChange, error, disabled }: TagInputProps) {
+  const tx = useTranslations('tagInput');
   const id = useId();
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -70,16 +72,16 @@ export function TagInput({ tags, onChange, error, disabled }: TagInputProps) {
   const message = problem ?? error;
   return (
     <div className="field">
-      <label className="field-label" htmlFor={id}>Tags</label>
+      <label className="field-label" htmlFor={id}>{tx('tags')}</label>
       <p id={`${id}-hint`} className="field-hint">
-        Press Enter or a comma after each tag. {tags.length}/{POST_MAX_TAGS} used.
+        {tx('pressEnterOrACommaAfter', { tagCount: tags.length, POST_MAX_TAGS })}
       </p>
       {tags.length > 0 ? (
-        <ul className={styles.tags} aria-label="Added tags">
+        <ul className={styles.tags} aria-label={tx('addedTags')}>
           {tags.map((tag) => (
             <li key={tag} className={`${styles.tag} ${styles.tagChip}`}>
               <span>#{tag}</span>
-              <button type="button" className={styles.tagRemove} aria-label={`Remove tag ${tag}`} disabled={disabled}
+              <button type="button" className={styles.tagRemove} aria-label={tx('removeTagTag', { tag })} disabled={disabled}
                 onClick={() => onChange(tags.filter((t) => t !== tag))}>
                 <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 3l6 6M9 3l-6 6" /></svg>
               </button>
@@ -89,7 +91,7 @@ export function TagInput({ tags, onChange, error, disabled }: TagInputProps) {
       ) : null}
       <div className={styles.tagRow}>
         <input id={id} className="field-input" value={draft} maxLength={TAG_MAX_LENGTH + 10} disabled={disabled || full}
-          placeholder={full ? 'Tag limit reached' : 'e.g. cairo'}
+          placeholder={full ? tx('tagLimitReached') : tx('eGCairo')}
           aria-invalid={message ? true : undefined}
           aria-describedby={[`${id}-hint`, message ? `${id}-error` : null].filter(Boolean).join(' ')}
           onChange={(event) => onType(event.target.value)}
@@ -97,7 +99,7 @@ export function TagInput({ tags, onChange, error, disabled }: TagInputProps) {
           // Row 34: a tag typed but not confirmed with Enter or a comma used to be dropped when the post was saved, so
           // the post never showed under that tag. Leaving the box (e.g. clicking Publish) now adds it.
           onBlur={() => { if (draft.trim()) addParts([draft], ''); }} />
-        <button type="button" className="btn" onClick={() => addParts([draft], '')} disabled={disabled || full || !draft.trim()}>Add tag</button>
+        <button type="button" className="btn" onClick={() => addParts([draft], '')} disabled={disabled || full || !draft.trim()}>{tx('addTag')}</button>
       </div>
       {message ? <p id={`${id}-error`} className="field-error">{message}</p> : null}
     </div>

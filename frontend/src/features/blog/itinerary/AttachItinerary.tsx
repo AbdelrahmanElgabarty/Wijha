@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, useState } from 'react';
 import { attachItinerary, type Post } from '@/api/blog';
@@ -8,7 +11,6 @@ import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
 import { Skeleton } from '@/components/Skeleton';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { ITINERARIES_PATH, type ItineraryRow } from '@/features/itineraries/api';
 import { formatCalendarDate, formatDayCount } from '@/features/itineraries/format';
 import styles from '../blog.module.css';
@@ -27,6 +29,9 @@ export interface AttachItineraryProps {
  * the author knows why readers no longer see it.
  */
 export function AttachItinerary({ postId, itineraryId, onSaved }: AttachItineraryProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('attachItinerary');
   const id = useId();
   const toast = useToast();
   const mine = useApi<AllItems<ItineraryRow>>(allKey(ITINERARIES_PATH), { fetcher: fetchAll });
@@ -46,7 +51,7 @@ export function AttachItinerary({ postId, itineraryId, onSaved }: AttachItinerar
       const post = await attachItinerary(postId, next);
       onSaved(post);
       setChoice(next ?? '');
-      toast.success(next ? 'Itinerary attached to the post.' : 'Itinerary removed from the post.');
+      toast.success(next ? t('itineraryAttachedToThePost') : t('itineraryRemovedFromThePost'));
     } catch (error) {
       setFailure(toFriendlyError(error).message);
     } finally {
@@ -59,24 +64,24 @@ export function AttachItinerary({ postId, itineraryId, onSaved }: AttachItinerar
     body = <Skeleton lines={2} />;
   } else if (mine.error) {
     const friendly = toFriendlyError(mine.error);
-    body = <Alert variant="error" hint={friendly.hint} onRetry={() => void mine.mutate()}>We couldn&apos;t load your itineraries.</Alert>;
+    body = <Alert variant="error" hint={friendly.hint} onRetry={() => void mine.mutate()}>{t('weCouldntLoadYourItineraries')}</Alert>;
   } else if (options.length === 0) {
     body = (
       <p className="field-hint">
-        You have no public itineraries yet. <Link href="/itineraries">Make one of your itineraries public</Link> to attach it.
+        {t('youHaveNoPublicItinerariesYet')} <Link href="/itineraries">{t('makeOneOfYourItinerariesPublic')}</Link> {t('toAttachIt')}
       </p>
     );
   } else {
     body = (
       <>
         <div className="field">
-          <label className="field-label" htmlFor={id}>Itinerary to show on this post</label>
+          <label className="field-label" htmlFor={id}>{t('itineraryToShowOnThisPost')}</label>
           <select id={id} className="field-input" value={choice} disabled={saving} onChange={(event) => setChoice(event.target.value)}>
-            <option value="">No itinerary</option>
+            <option value="">{t('noItinerary')}</option>
             {options.map((row) => (
               <option key={row.id} value={row.id}>
-                {row.title} · {formatCalendarDate(row.startDate)} · {formatDayCount(row.dayCount)}
-                {row.visibility !== 'PUBLIC' || row.isHidden ? ' (not public: readers do not see it)' : ''}
+                {row.title} · {formatCalendarDate(row.startDate)} · {p(formatDayCount(row.dayCount))}
+                {row.visibility !== 'PUBLIC' || row.isHidden ? ` ${t('notPublicReadersDoNotSee')}` : ''}
               </option>
             ))}
           </select>
@@ -84,10 +89,10 @@ export function AttachItinerary({ postId, itineraryId, onSaved }: AttachItinerar
         <div className={styles.commentActions}>
           <button type="button" className="btn btn-primary" disabled={saving || !choice || choice === (itineraryId ?? '')}
             onClick={() => void save(choice)}>
-            {itineraryId ? 'Change itinerary' : 'Attach itinerary'}
+            {itineraryId ? t('changeItinerary') : t('attachItinerary')}
           </button>
           {itineraryId ? (
-            <button type="button" className="btn" disabled={saving} onClick={() => void save(null)}>Remove itinerary</button>
+            <button type="button" className="btn" disabled={saving} onClick={() => void save(null)}>{t('removeItinerary')}</button>
           ) : null}
         </div>
       </>
@@ -96,7 +101,7 @@ export function AttachItinerary({ postId, itineraryId, onSaved }: AttachItinerar
 
   return (
     <section className={styles.attachItinerary} aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`} className="field-label">Trip itinerary (optional)</h2>
+      <h2 id={`${id}-heading`} className="field-label">{t('tripItineraryOptional')}</h2>
       {failure ? <Alert variant="error">{failure}</Alert> : null}
       {body}
     </section>

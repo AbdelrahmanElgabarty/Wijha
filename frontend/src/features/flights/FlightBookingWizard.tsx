@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
@@ -19,7 +22,7 @@ import { TextField } from '@/components/TextField';
 import { isNotFoundError } from '@/lib/api';
 import { bookingStatusPath } from '@/lib/checkout';
 import { VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { formatMoney } from '@/lib/formatMoney';
 import {
@@ -71,8 +74,10 @@ function flightTitle(flight: FlightDetails): string {
 }
 
 function StepList({ step }: { step: Step }) {
+  const p = usePhrase();
+  const t = useTranslations('flightBookingWizard');
   return (
-    <ol className="booking-steps" aria-label="Booking steps">
+    <ol className="booking-steps" aria-label={t('bookingSteps')}>
       {WIZARD_STEPS.map((label, index) => {
         const number = (index + 1) as Step;
         return (
@@ -86,7 +91,7 @@ function StepList({ step }: { step: Step }) {
             <span className="booking-step-number" aria-hidden="true">
               {number}
             </span>
-            <span>{label}</span>
+            <span>{p(label)}</span>
           </li>
         );
       })}
@@ -95,29 +100,31 @@ function StepList({ step }: { step: Step }) {
 }
 
 function FlightLine({ flight, cabinClass }: { flight: FlightDetails; cabinClass: FlightCabinClass }) {
+  const p = usePhrase();
+  const t = useTranslations('flightBookingWizard');
   const cabin = flight.cabins.find((candidate) => candidate.cabinClass === cabinClass);
   return (
     <div className="booking-flight">
-      <p className="flight-route" aria-label={`${flight.departureAirport.iataCode} to ${flight.arrivalAirport.iataCode}`}>
+      <p className="flight-route" aria-label={t('iatacodeToIatacode2', { iataCode: flight.departureAirport.iataCode, iataCode2: flight.arrivalAirport.iataCode })}>
         <span>{flight.departureAirport.iataCode}</span>
-        <span aria-hidden="true">&#8594;</span>
+        <span className="direction-arrow" aria-hidden="true">&#8594;</span>
         <span>{flight.arrivalAirport.iataCode}</span>
       </p>
       <p className="booking-flight-name">
-        {flightTitle(flight)} · {CABIN_LABELS[cabinClass]}
+        {flightTitle(flight)} · {p(CABIN_LABELS[cabinClass])}
       </p>
       <p className="booking-flight-times">
         <time dateTime={flight.departureAt}>
           {formatInZone(flight.departureAt, flight.departureAirport.timeZone, { showZone: true })}
         </time>{' '}
-        →{' '}
+        <span className="direction-arrow">→</span>{' '}
         <time dateTime={flight.arrivalAt}>
           {formatInZone(flight.arrivalAt, flight.arrivalAirport.timeZone, { showZone: true })}
         </time>
       </p>
       <p className="field-hint">
-        {formatDuration(flight.departureAt, flight.arrivalAt)}
-        {cabin ? ` · ${formatMoney(cabin.priceCents, flight.currency)} per adult, children 2–11 pay half` : ''}
+        {p(formatDuration(flight.departureAt, flight.arrivalAt))}
+        {cabin ? t('amountPerAdultChildren211', { amount: formatMoney(cabin.priceCents, flight.currency) }) : ''}
       </p>
     </div>
   );
@@ -138,6 +145,9 @@ export function FlightBookingWizard({
   initialFlight,
   initialReturnFlight,
 }: FlightBookingWizardProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('flightBookingWizard');
   const router = useRouter();
   const { user } = useAuth();
   const detail = useApi<FlightDetails>(
@@ -276,8 +286,8 @@ export function FlightBookingWizard({
       if (isEmailNotVerified(error)) {
         setServerUnverified(true);
         setProblem({
-          message: 'Verify your email before booking.',
-          hint: 'Open the verification link we sent you, then come back to this page.',
+          message: t('verifyYourEmailBeforeBooking'),
+          hint: t('openTheVerificationLinkWeSent'),
           fieldErrors: {},
           retryable: false,
           status: 403,
@@ -296,7 +306,7 @@ export function FlightBookingWizard({
 
   if (!flight && detail.isLoading) {
     return (
-      <div className="booking-loading" aria-busy="true" aria-label="Booking">
+      <div className="booking-loading" aria-busy="true" aria-label={t('booking')}>
         <Skeleton lines={5} />
         <Skeleton lines={4} />
       </div>
@@ -304,16 +314,16 @@ export function FlightBookingWizard({
   }
 
   // The early states below still get the page's one h1, like the full wizard.
-  const errorHeader = <PageHeader title="Book your flight" />;
+  const errorHeader = <PageHeader title={t('bookYourFlight')} />;
 
   if (!flight && notFound) {
     return (
       <>
         {errorHeader}
         <EmptyState
-          title="Flight not found"
-          description="This flight may have been removed, or the link is wrong. Search again to find another flight."
-          action={{ label: 'Search flights', href: '/flights' }}
+          title={t('flightNotFound')}
+          description={t('thisFlightMayHaveBeenRemoved')}
+          action={{ label: t('searchFlights'), href: '/flights' }}
         />
       </>
     );
@@ -325,11 +335,11 @@ export function FlightBookingWizard({
         {errorHeader}
         <Alert
           variant="error"
-          title="We couldn’t load this flight"
+          title={t('weCouldntLoadThisFlight')}
           hint={friendly?.hint}
           onRetry={friendly?.retryable ? () => void detail.mutate() : undefined}
         >
-          {friendly?.message ?? 'Please try again.'}
+          {friendly?.message ?? t('pleaseTryAgain')}
         </Alert>
       </>
     );
@@ -339,12 +349,12 @@ export function FlightBookingWizard({
     return (
       <>
         {errorHeader}
-        <Alert variant="error" title="This booking link is incomplete" hint="Choose a cabin on the flight page first.">
-          <p>The booking wizard needs a flight and a cabin.</p>
+        <Alert variant="error" title={t('thisBookingLinkIsIncomplete')} hint={t('chooseACabinOnTheFlight')}>
+          <p>{t('theBookingWizardNeedsAFlight')}</p>
         </Alert>
         <p>
           <Link className="btn btn-primary" href={`/flights/${encodeURIComponent(id)}`}>
-            Back to the flight
+            {t('backToTheFlight')}
           </Link>
         </p>
       </>
@@ -353,7 +363,7 @@ export function FlightBookingWizard({
 
   if (roundTrip && returnDetail.isLoading && !returnFlight) {
     return (
-      <div className="booking-loading" aria-busy="true" aria-label="Loading the return flight">
+      <div className="booking-loading" aria-busy="true" aria-label={t('loadingTheReturnFlight')}>
         <Skeleton lines={4} />
       </div>
     );
@@ -365,11 +375,11 @@ export function FlightBookingWizard({
         {errorHeader}
         <Alert
           variant="error"
-          title="We couldn’t load the return flight"
+          title={t('weCouldntLoadTheReturnFlight')}
           hint={returnFriendly?.hint}
           onRetry={returnFriendly?.retryable ? () => void returnDetail.mutate() : undefined}
         >
-          {returnFriendly?.message ?? 'Please try again.'}
+          {returnFriendly?.message ?? t('pleaseTryAgain')}
         </Alert>
       </>
     );
@@ -379,12 +389,12 @@ export function FlightBookingWizard({
     return (
       <>
         {errorHeader}
-        <Alert variant="error" title="This booking link is incomplete" hint="Choose a return cabin on the flight page first.">
-          <p>The return leg of this trip is missing its cabin.</p>
+        <Alert variant="error" title={t('thisBookingLinkIsIncomplete')} hint={t('chooseAReturnCabinOnThe')}>
+          <p>{t('theReturnLegOfThisTrip')}</p>
         </Alert>
         <p>
           <Link className="btn btn-primary" href={`/flights/${encodeURIComponent(id)}`}>
-            Back to the flight
+            {t('backToTheFlight')}
           </Link>
         </p>
       </>
@@ -392,39 +402,34 @@ export function FlightBookingWizard({
   }
 
   const baggageText = limits.offered
-    ? `${formatMoney(limits.pricePerBagCents, limits.currency)} per extra bag, per passenger${
-        roundTrip ? ', for the round trip' : ''
-      }. Up to ${limits.maxExtraBags} ${limits.maxExtraBags === 1 ? 'bag' : 'bags'} and ${limits.maxBagWeightKg} kg per bag.`
-    : 'This airline does not offer extra bags on this trip.';
+    ? t('amountPerExtraBagPerPassenger', { amount: formatMoney(limits.pricePerBagCents, limits.currency), value: roundTrip ? t('forTheRoundTrip') : '', maxExtraBags: limits.maxExtraBags, maxBagWeightKg: limits.maxBagWeightKg })
+    : t('thisAirlineDoesNotOfferExtra');
 
   return (
     <>
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
-          { label: 'Flights', href: '/flights' },
+          { label: t('home'), href: '/' },
+          { label: t('flights'), href: '/flights' },
           { label: flightTitle(flight), href: `/flights/${encodeURIComponent(id)}` },
-          { label: 'Book' },
+          { label: t('book') },
         ]}
       />
       <PageHeader
-        title="Book your flight"
-        description={`${flight.departureAirport.iataCode} to ${flight.arrivalAirport.iataCode} · ${CABIN_LABELS[cabinClass]}${
-          roundTrip && returnFlight && returnCabinClass ? ' · round trip' : ''
-        }`}
+        title={t('bookYourFlight')}
+        description={t('iatacodeToIatacode2CabinLabelsValue', { iataCode: flight.departureAirport.iataCode, iataCode2: flight.arrivalAirport.iataCode, CABIN_LABELS: p(CABIN_LABELS[cabinClass]), value: roundTrip && returnFlight && returnCabinClass ? ` ${t('roundTrip')}` : '' })}
       />
       <StepList step={step} />
-      {unverified ? <VerifyEmailWarning email={user?.email} reason="Seats can only be held for a verified traveller." /> : null}
+      {unverified ? <VerifyEmailWarning email={user?.email} reason={t('seatsCanOnlyBeHeldFor')} /> : null}
 
       {step === 1 ? (
         <form onSubmit={continueFromDetails} noValidate>
           <p className="field-hint">
-            Enter every traveller exactly as shown on their passport or ID. The date of birth sets the fare type on
-            the departure date.
+            {t('enterEveryTravellerExactlyAsShown')}
           </p>
           <div className="booking-party">
             <p className="field-hint" role="status">
-              {drafts.length} of {MAX_PASSENGERS} travellers
+              {t('draftcountOfMaxPassengersTravellers', { draftCount: drafts.length, MAX_PASSENGERS })}
             </p>
             <button
               type="button"
@@ -432,17 +437,17 @@ export function FlightBookingWizard({
               onClick={addPassenger}
               disabled={drafts.length >= MAX_PASSENGERS}
             >
-              Add passenger
+              {t('addPassenger')}
             </button>
           </div>
           {errors.passengers ? <Alert variant="error">{errors.passengers}</Alert> : null}
           {drafts.map((draft, index) => {
             const type = passengerTypeFor(draft.dateOfBirth.trim(), outboundDate);
             return (
-              <Card key={index} title={`Passenger ${index + 1}`}>
+              <Card key={index} title={t('passengerIndex', { index: index + 1 })}>
                 <div className="booking-passenger-grid">
                   <TextField
-                    label="Full name"
+                    label={t('fullName')}
                     value={draft.fullName}
                     onChange={(event: ChangeEvent<HTMLInputElement>) => setPassenger(index, 'fullName', event.target.value)}
                     error={errors[`passengers.${index}.fullName`]}
@@ -451,19 +456,19 @@ export function FlightBookingWizard({
                     required
                   />
                   <TextField
-                    label="Date of birth"
+                    label={t('dateOfBirth')}
                     type="date"
                     value={draft.dateOfBirth}
                     onChange={(event: ChangeEvent<HTMLInputElement>) =>
                       setPassenger(index, 'dateOfBirth', event.target.value)
                     }
                     error={errors[`passengers.${index}.dateOfBirth`]}
-                    hint="Adult 12+, child 2–11, infant under 2 on the departure date."
+                    hint={t('adult12Child211Infant')}
                     max={outboundDate || undefined}
                     required
                   />
                   <TextField
-                    label="Passport or ID number"
+                    label={t('passportOrIdNumber')}
                     value={draft.passportOrIdNumber}
                     onChange={(event: ChangeEvent<HTMLInputElement>) =>
                       setPassenger(index, 'passportOrIdNumber', event.target.value)
@@ -475,7 +480,7 @@ export function FlightBookingWizard({
                   />
                 </div>
                 <p className="field-hint" role="status">
-                  {passengerTypeLabel(type)}
+                  {p(passengerTypeLabel(type))}
                 </p>
                 <div className="booking-passenger-actions">
                   <button
@@ -483,15 +488,15 @@ export function FlightBookingWizard({
                     className="btn btn-sm"
                     onClick={() => removePassenger(index)}
                     disabled={drafts.length <= 1}
-                    aria-label={`Remove passenger ${index + 1}`}
+                    aria-label={t('removePassengerIndex', { index: index + 1 })}
                   >
-                    Remove passenger
+                    {t('removePassenger')}
                   </button>
                 </div>
               </Card>
             );
           })}
-          <FormActions primaryLabel="Continue to baggage" cancelHref={`/flights/${encodeURIComponent(id)}`} cancelLabel="Back to flight" />
+          <FormActions primaryLabel={t('continueToBaggage')} cancelHref={`/flights/${encodeURIComponent(id)}`} cancelLabel={t('backToFlight')} />
         </form>
       ) : null}
 
@@ -499,12 +504,12 @@ export function FlightBookingWizard({
         <form onSubmit={continueFromBaggage} noValidate>
           <p className="field-hint">{baggageText}</p>
           {drafts.map((draft, index) => (
-            <Card key={index} title={`Baggage for ${draft.fullName.trim() || `passenger ${index + 1}`}`}>
-              {draft.bagWeights.length === 0 ? <p className="field-hint">No extra bags.</p> : null}
+            <Card key={index} title={t('baggageForFullname', { fullName: draft.fullName.trim() || t('passengerIndex2', { index: index + 1 }) })}>
+              {draft.bagWeights.length === 0 ? <p className="field-hint">{t('noExtraBags')}</p> : null}
               {draft.bagWeights.map((weight, bagIndex) => (
                 <div className="booking-bag-row" key={bagIndex}>
                   <TextField
-                    label={`Extra bag ${bagIndex + 1} weight (kg)`}
+                    label={t('extraBagBagindexWeightKg', { bagIndex: bagIndex + 1 })}
                     type="number"
                     inputMode="decimal"
                     step="0.01"
@@ -517,7 +522,7 @@ export function FlightBookingWizard({
                     error={errors[`passengers.${index}.extraBags.${bagIndex}.weightKg`]}
                   />
                   <button type="button" className="btn btn-sm" onClick={() => removeBag(index, bagIndex)}>
-                    Remove bag
+                    {t('removeBag')}
                   </button>
                 </div>
               ))}
@@ -526,14 +531,14 @@ export function FlightBookingWizard({
               ) : null}
               {limits.offered && draft.bagWeights.length < limits.maxExtraBags ? (
                 <button type="button" className="btn btn-sm" onClick={() => addBag(index)}>
-                  Add extra bag
+                  {t('addExtraBag')}
                 </button>
               ) : null}
             </Card>
           ))}
           <FormActions
-            primaryLabel="Continue to checkout"
-            cancelLabel="Back to passengers"
+            primaryLabel={p('Continue to checkout')}
+            cancelLabel={p('Back to passengers')}
             onCancel={() => setStep(1)}
           />
         </form>
@@ -541,27 +546,27 @@ export function FlightBookingWizard({
 
       {step === 3 ? (
         <div className="booking-summary">
-          <Card title="Your flights">
+          <Card title={t('yourFlights')}>
             <FlightLine flight={flight} cabinClass={cabinClass} />
             {roundTrip && returnFlight && returnCabinClass ? (
               <FlightLine flight={returnFlight} cabinClass={returnCabinClass} />
             ) : null}
           </Card>
 
-          <Card title="Passengers">
+          <Card title={t('passengers')}>
             <ul className="booking-passenger-list">
               {drafts.map((draft, index) => {
                 const type = passengerTypeFor(draft.dateOfBirth.trim(), outboundDate);
                 return (
                   <li key={index}>
-                    <span className="booking-passenger-name">{draft.fullName.trim() || `Passenger ${index + 1}`}</span>
-                    <span className="field-hint">{passengerTypeLabel(type)}</span>
+                    <span className="booking-passenger-name">{draft.fullName.trim() || t('passengerIndex', { index: index + 1 })}</span>
+                    <span className="field-hint">{p(passengerTypeLabel(type))}</span>
                     <span className="field-hint">
                       {draft.bagWeights.length === 0
-                        ? 'No extra bags'
-                        : `${draft.bagWeights.length} extra ${draft.bagWeights.length === 1 ? 'bag' : 'bags'} (${draft.bagWeights
-                            .map((weight) => `${weight} kg`)
-                            .join(', ')})`}
+                        ? t('noExtraBags2')
+                        : t('bagweightcountExtraBagweightcountValue', { bagWeightCount: draft.bagWeights.length, value: draft.bagWeights
+                            .map((weight) => t('weightKg', { weight }))
+                            .join(', ') })}
                     </span>
                   </li>
                 );
@@ -569,40 +574,39 @@ export function FlightBookingWizard({
             </ul>
           </Card>
 
-          <Card title="Baggage">
+          <Card title={t('baggage')}>
             <p>
               {bags === 0
-                ? 'No extra bags.'
-                : `${bags} extra ${bags === 1 ? 'bag' : 'bags'} for the trip.`}
+                ? t('noExtraBags')
+                : t('bagsExtraBagsForTheTrip', { bags })}
             </p>
             <p className="field-hint">{baggageText}</p>
           </Card>
 
-          <Card title="Total">
+          <Card title={t('total')}>
             <dl className="booking-total">
               <div>
-                <dt>Fares</dt>
+                <dt>{t('fares')}</dt>
                 <dd>{formatMoney(fareTotal, flight.currency)}</dd>
               </div>
               <div>
-                <dt>Extra baggage</dt>
+                <dt>{t('extraBaggage')}</dt>
                 <dd>{formatMoney(bagFee, limits.currency)}</dd>
               </div>
               <div className="booking-total-row">
-                <dt>Total before payment</dt>
+                <dt>{t('totalBeforePayment')}</dt>
                 <dd>{formatMoney(totalCents, flight.currency)}</dd>
               </div>
             </dl>
             <p className="field-hint">
-              {counts.adults} {counts.adults === 1 ? 'adult' : 'adults'}, {counts.children}{' '}
-              {counts.children === 1 ? 'child' : 'children'} and {counts.infants}{' '}
-              {counts.infants === 1 ? 'infant' : 'infants'}. Children pay half the adult fare. Infants pay 10% of it and take no seat.
+              {t('adultsAdultsChildrenChildrenAndInfants', { adults: counts.adults, children: counts.children, infants: counts.infants })}
             </p>
           </Card>
 
-          <Alert variant="info" title="Seats are held for 10 minutes">
-            Checkout holds your seats and opens your booking, where you pay before the countdown ends. Nothing is charged
-            until you pay there.
+          <Alert variant="info" title={p('Seats are held for 10 minutes')}>
+            {p(
+              'Checkout holds your seats and opens your booking, where you pay before the countdown ends. Nothing is charged until you pay there.',
+            )}
           </Alert>
 
           {problem ? (
@@ -613,7 +617,7 @@ export function FlightBookingWizard({
 
           <div className="form-actions checkout-actions">
             <button type="button" className="btn" onClick={() => setStep(2)} disabled={submitting}>
-              Back
+              {p('Back')}
             </button>
             <button
               type="button"
@@ -622,7 +626,7 @@ export function FlightBookingWizard({
               aria-busy={submitting || undefined}
               onClick={() => void confirm()}
             >
-              {submitting ? <Spinner size="sm" label="Holding seats…" /> : null} Checkout
+              {submitting ? <Spinner size="sm" label={p('Holding seats…')} /> : null} {p('Checkout')}
             </button>
           </div>
         </div>

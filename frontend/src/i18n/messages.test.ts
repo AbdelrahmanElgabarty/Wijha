@@ -8,7 +8,27 @@ type Tree = { [key: string]: string | Tree };
 const keys = (tree: Tree, prefix = ''): string[] =>
   Object.entries(tree).flatMap(([key, value]) =>
     key.startsWith('_') ? [] : typeof value === 'string' ? [`${prefix}${key}`] : keys(value, `${prefix}${key}.`));
-const args = (text: string) => [...text.matchAll(/\{(\w+)/g)].map((m) => m[1]).filter((a) => a !== 'count' || true).sort();
+/** The placeholder names in a message. Text inside a plural or select branch is read too, but a branch is not a name. */
+const args = (text: string): string[] => {
+  const names: string[] = [];
+  let at = 0;
+  const read = (inBranch: boolean) => {
+    while (at < text.length) {
+      const char = text[at++];
+      if (char === '}' && inBranch) return;
+      if (char !== '{') continue;
+      const [, name, next] = /^\s*(\w+)\s*([,}])/.exec(text.slice(at)) ?? [];
+      names.push(name);
+      at = text.indexOf(next, at) + 1;
+      if (next === '}') continue;
+      // "{n, plural, one {...} other {...}}": read each branch until the brace that closes the whole thing.
+      while (at < text.length && text[at] !== '}') if (text[at++] === '{') read(true);
+      at++;
+    }
+  };
+  read(false);
+  return names.sort();
+};
 const lookup = (tree: Tree, path: string) => path.split('.').reduce<string | Tree>((node, part) => (node as Tree)[part], tree) as string;
 
 describe('language files (GEN language phase 1)', () => {
@@ -16,14 +36,13 @@ describe('language files (GEN language phase 1)', () => {
     expect(keys(messages as Tree).sort()).toEqual(keys(en as Tree).sort());
   });
 
-  it.each([['ar', ar], ['de', de]] as const)('%s keeps the same {placeholders} and <tags> as English', (_, messages) => {
+  it.each([['ar', ar], ['de', de]] as const)('%s keeps the same {placeholders} and <tags> as English, with nothing empty', (_, messages) => {
     for (const key of keys(en as Tree)) {
       const source = lookup(en as Tree, key);
       const target = lookup(messages as Tree, key);
-      // "" is "not translated yet": withFallback shows the English text, placeholders included.
-      if (target === '') continue;
+      expect([key, target.trim()]).not.toEqual([key, '']);
       expect([key, [...new Set(args(target))]]).toEqual([key, [...new Set(args(source))]]);
-      expect([key, target.match(/<\/?\w+>/g) ?? []]).toEqual([key, source.match(/<\/?\w+>/g) ?? []]);
+      expect([key, [...(target.match(/<\/?\w+>/g) ?? [])].sort()]).toEqual([key, [...(source.match(/<\/?\w+>/g) ?? [])].sort()]);
     }
   });
 

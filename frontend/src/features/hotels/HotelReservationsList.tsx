@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { usePaginated } from '@/api/usePaginated';
@@ -12,7 +15,6 @@ import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { StatusBadge } from '@/components/StatusBadge';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import { roomTitle } from './hotelDetails';
 import styles from './hotel-reservations.module.css';
@@ -54,6 +56,8 @@ function ReservationCard({
   booking: HotelBooking;
   onHoldExpire: () => void;
 }) {
+  const p = usePhrase();
+  const t = useTranslations('hotelReservationsList');
   const checkoutHref = `/bookings/hotels/${encodeURIComponent(booking.id)}`;
 
   return (
@@ -63,8 +67,8 @@ function ReservationCard({
           <h2 className={styles.hotelName}>{booking.hotel.name}</h2>
           <p className={styles.muted}>
             {booking.bookingReference
-              ? `Reference ${booking.bookingReference}`
-              : 'Reference will be assigned after payment'}
+              ? t('referenceBookingreference', { bookingReference: booking.bookingReference })
+              : t('referenceWillBeAssignedAfterPayment')}
           </p>
         </div>
         <StatusBadge status={booking.status} />
@@ -72,27 +76,27 @@ function ReservationCard({
 
       <dl className={styles.summary}>
         <div>
-          <dt>Stay</dt>
+          <dt>{t('stay')}</dt>
           <dd>
             <time dateTime={booking.checkIn}>{booking.checkIn}</time>
             {' – '}
             <time dateTime={booking.checkOut}>{booking.checkOut}</time>
             {' · '}
-            {booking.nights} {plural(booking.nights, 'night')}
+            {p(`${booking.nights} ${plural(booking.nights, 'night')}`)}
           </dd>
         </div>
         <div>
-          <dt>Guests</dt>
-          <dd>{guestSummary(booking)}</dd>
+          <dt>{t('guests')}</dt>
+          <dd>{p(guestSummary(booking))}</dd>
         </div>
         <div>
-          <dt>Rooms</dt>
+          <dt>{t('rooms')}</dt>
           <dd>
             {booking.rooms.map((room) => roomTitle(room)).join(', ')}
           </dd>
         </div>
         <div>
-          <dt>Total</dt>
+          <dt>{t('total')}</dt>
           <dd>{formatMoney(booking.totalCents, booking.currency)}</dd>
         </div>
       </dl>
@@ -102,17 +106,17 @@ function ReservationCard({
           {booking.holdExpiresAt ? (
             <Countdown expiresAt={booking.holdExpiresAt} onExpire={onHoldExpire} />
           ) : (
-            <p className={styles.muted}>Payment hold expiry is unavailable.</p>
+            <p className={styles.muted}>{t('paymentHoldExpiryIsUnavailable')}</p>
           )}
           <Link className="btn btn-primary" href={checkoutHref}>
-            Pay now
+            {p('Pay now')}
           </Link>
         </div>
       ) : null}
 
       <p className={styles.cardAction}>
         <Link href={`/bookings/hotels/${encodeURIComponent(booking.id)}`}>
-          View reservation details
+          {t('viewReservationDetails')}
         </Link>
       </p>
     </article>
@@ -120,6 +124,9 @@ function ReservationCard({
 }
 
 export function HotelReservationsList() {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelReservationsList');
   const [group, setGroup] = useState<HotelBookingGroup>('UPCOMING');
   const list = usePaginated<HotelBooking>(hotelBookingsEndpoint, { group });
   const friendly = list.error ? toFriendlyError(list.error) : null;
@@ -128,11 +135,11 @@ export function HotelReservationsList() {
   return (
     <div className={`page ${styles.page}`}>
       <PageHeader
-        title="My hotel reservations"
-        description="Review upcoming stays, past trips and cancelled reservations."
+        title={t('myHotelReservations')}
+        description={t('reviewUpcomingStaysPastTripsAnd')}
       />
 
-      <nav className={styles.groupTabs} aria-label="Reservation groups">
+      <nav className={styles.groupTabs} aria-label={t('reservationGroups')}>
         {GROUPS.map((item) => (
           <button
             key={item.value}
@@ -141,7 +148,7 @@ export function HotelReservationsList() {
             aria-pressed={group === item.value}
             onClick={() => setGroup(item.value)}
           >
-            {item.label}
+            {p(item.label)}
           </button>
         ))}
       </nav>
@@ -149,7 +156,7 @@ export function HotelReservationsList() {
       {friendly && !list.data ? (
         <Alert
           variant="error"
-          title="We couldn’t load your reservations"
+          title={t('weCouldntLoadYourReservations')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => void list.revalidate() : undefined}
         >
@@ -158,9 +165,9 @@ export function HotelReservationsList() {
       ) : null}
 
       {!list.data && list.isLoading ? (
-        <section className={styles.reservationList} aria-busy="true" aria-label={`${activeGroup.label} reservations`}>
+        <section className={styles.reservationList} aria-busy="true" aria-label={t('labelReservations', { label: p(activeGroup.label) })}>
           <p role="status">
-            <Spinner size="sm" label="Loading reservations" /> Loading reservations…
+            <Spinner size="sm" label={t('loadingReservations2')} /> {t('loadingReservations')}
           </p>
           {[0, 1, 2].map((item) => (
             <div className={`card ${styles.reservationCard}`} key={item}>
@@ -175,7 +182,7 @@ export function HotelReservationsList() {
           icon="🏨"
           title={activeGroup.emptyTitle}
           description={activeGroup.emptyDescription}
-          action={{ label: 'Search hotels', href: '/hotels' }}
+          action={{ label: t('searchHotels'), href: '/hotels' }}
         />
       ) : null}
 
@@ -184,20 +191,20 @@ export function HotelReservationsList() {
           {friendly ? (
             <Alert
               variant="error"
-              title="Your reservations may be out of date"
+              title={t('yourReservationsMayBeOutOf')}
               hint={friendly.hint}
               onRetry={friendly.retryable ? () => void list.revalidate() : undefined}
             >
               {friendly.message}
             </Alert>
           ) : null}
-          <section className={styles.reservationList} aria-busy={list.isValidating} aria-label={`${activeGroup.label} reservations`}>
+          <section className={styles.reservationList} aria-busy={list.isValidating} aria-label={t('labelReservations', { label: p(activeGroup.label) })}>
             {list.items.map((booking) => (
               <ReservationCard key={booking.id} booking={booking} onHoldExpire={() => void list.revalidate()} />
             ))}
             {list.isValidating && !list.isLoading ? (
               <p role="status">
-                <Spinner size="sm" label="Updating reservations" /> Updating reservations…
+                <Spinner size="sm" label={t('updatingReservations2')} /> {t('updatingReservations')}
               </p>
             ) : null}
           </section>

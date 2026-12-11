@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ImageUploader, type ImageReference } from '@/components/ImageUploader';
 import { removeImage, uploadImage } from '@/api/uploads';
 import styles from './hotelModerator.module.css';
@@ -13,12 +14,13 @@ export function HotelPhotoManager({
   images: readonly ImageReference[];
   onChange: (update: (images: readonly ImageReference[]) => ImageReference[]) => void;
 }) {
+  const t = useTranslations('hotelPhotoManager');
   return (
     <div className={styles.card}>
-      <h2>Hotel photos</h2>
-      <p className={styles.description}>Add up to five photos of your hotel. JPG or PNG, up to 5 MB each.</p>
+      <h2>{t('hotelPhotos')}</h2>
+      <p className={styles.description}>{t('addUpToFivePhotosOf')}</p>
       <ImageUploader
-        label="Hotel photos"
+        label={t('hotelPhotos')}
         images={images}
         onChange={onChange}
         upload={(file) => uploadImage({ kind: 'hotel', id: hotelId }, file)}

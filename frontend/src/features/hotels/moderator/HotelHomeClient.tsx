@@ -1,5 +1,6 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ActionTiles } from '@/components/ActionTiles';
@@ -11,7 +12,6 @@ import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { useApi } from '@/api/useApi';
 import { hotelProfileKey, type HotelProfile } from '@/api/hotels';
-import { toFriendlyError } from '@/lib/apiError';
 import { useCityNames } from '@/features/itineraries/useCities';
 import { useCountries } from '@/features/itineraries/useCountries';
 import styles from './hotelModerator.module.css';
@@ -23,6 +23,8 @@ export function HotelHomeClient({
   initialHotelId: string | null;
   initialProfile?: HotelProfile;
 }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelHomeClient');
   const tiles = useTranslations('hotelHome');
   const { user, loading } = useAuth();
   const cityName = useCityNames();
@@ -37,13 +39,13 @@ export function HotelHomeClient({
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel' }]} />
-      <PageHeader title="Hotel overview" description="Manage your hotel profile and day-to-day operations." />
+      <Breadcrumbs items={[{ label: t('hotel') }]} />
+      <PageHeader title={t('hotelOverview')} description={t('manageYourHotelProfileAndDay')} />
       {!hotelId ? (
-        <Alert variant="error">Your moderator account is not linked to a hotel. Ask an admin to assign one.</Alert>
+        <Alert variant="error">{t('yourModeratorAccountIsNotLinked')}</Alert>
       ) : isLoading && !hotel ? (
         <div role="status" aria-busy="true">
-          Loading your hotel…
+          {t('loadingYourHotel')}
           <Skeleton lines={3} />
         </div>
       ) : error ? (
@@ -58,7 +60,7 @@ export function HotelHomeClient({
         <Card>
           <div className={styles.hotelSummary}>
             <div>
-              <p className={styles.eyebrow}>Your hotel</p>
+              <p className={styles.eyebrow}>{t('yourHotel')}</p>
               <h2>{hotel.name}</h2>
               <p>{hotel.address}</p>
               <p>
@@ -66,18 +68,18 @@ export function HotelHomeClient({
               </p>
             </div>
             <Link className="btn btn-primary" href="/hotel/profile">
-              Edit profile
+              {t('editProfile')}
             </Link>
           </div>
           <p className={styles.description}>{hotel.description}</p>
         </Card>
       ) : (
-        <Alert variant="error" hint="Try loading the hotel profile again, or ask an admin to check the hotel assignment.">
-          Your hotel profile could not be loaded.
+        <Alert variant="error" hint={t('tryLoadingTheHotelProfileAgain')}>
+          {t('yourHotelProfileCouldNotBe')}
         </Alert>
       )}
       <section className={styles.destinationSection} aria-labelledby="hotel-pages-heading">
-        <h2 id="hotel-pages-heading">Hotel management</h2>
+        <h2 id="hotel-pages-heading">{t('hotelManagement')}</h2>
         <ActionTiles
           label={tiles('tilesLabel')}
           tiles={[

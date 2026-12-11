@@ -1,5 +1,7 @@
 'use client';
 
+import { Phrase } from '@/i18n/phrases';
+import { useFriendlyError } from '@/lib/useFriendlyError';
 import { useTranslations } from 'next-intl';
 import { ActionTiles } from '@/components/ActionTiles';
 import { Alert } from '@/components/Alert';
@@ -8,7 +10,6 @@ import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/components/AuthProvider';
 import { useApi } from '@/api/useApi';
-import { toFriendlyError } from '@/lib/apiError';
 import { airlineKey, FLIGHT_STATUSES, type Airline, type AirlineHomeData } from '../api';
 import { NewFlightAction } from './AirlineDeactivated';
 import styles from '../airline.module.css';
@@ -17,13 +18,14 @@ const LABELS: Record<string, string> = { SCHEDULED: 'Scheduled flights', DEPARTE
 
 /** FLT-01: the airline moderator's home. The server fills it in; if the server could not (expired session) the browser loads the airline. */
 export function AirlineHome({ initial }: { initial: AirlineHomeData }) {
+  const toFriendlyError = useFriendlyError();
   const tiles = useTranslations('airlineHome');
   const { user } = useAuth();
   const airlineId = initial.airlineId ?? user?.airlineId ?? null;
   const { data, error, isLoading, mutate } = useApi<Airline>(airlineId ? airlineKey(airlineId) : null, { fallbackData: initial.airline });
 
   if (!airlineId) {
-    return <Alert variant="warning">Your account is not linked to an airline yet. Ask an admin to link it.</Alert>;
+    return <Alert variant="warning">{tiles('yourAccountIsNotLinkedTo')}</Alert>;
   }
   if (isLoading && !data) return <Skeleton lines={4} />;
   if (error || !data) {
@@ -37,16 +39,16 @@ export function AirlineHome({ initial }: { initial: AirlineHomeData }) {
 
   return (
     <>
-      <PageHeader title={data.name} description={`Airline code ${data.code}`} action={<NewFlightAction deactivated={data.isActive === false} />} />
+      <PageHeader title={data.name} description={tiles('airlineCodeCode', { code: data.code })} action={<NewFlightAction deactivated={data.isActive === false} />} />
       <p>
         <StatusBadge status={data.isActive ? 'ACTIVE' : 'INACTIVE'} />
       </p>
       {initial.counts ? (
-        <ul className={styles.stats} aria-label="Your flights">
+        <ul className={styles.stats} aria-label={tiles('yourFlights')}>
           {FLIGHT_STATUSES.map((status) => (
             <li key={status} className={styles.stat}>
               <span className={styles.statValue}>{initial.counts?.[status] ?? 0}</span>
-              <span className={styles.statLabel}>{LABELS[status]}</span>
+              <span className={styles.statLabel}><Phrase>{LABELS[status]}</Phrase></span>
             </li>
           ))}
         </ul>

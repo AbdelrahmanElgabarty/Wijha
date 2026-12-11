@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { TextField } from '@/components/TextField';
 import {
@@ -28,6 +30,8 @@ export interface HotelFilterBarProps {
  * which keeps unsaved edits while the sort changes.
  */
 export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps) {
+  const p = usePhrase();
+  const t = useTranslations('hotelFilterBar');
   const [minPrice, setMinPrice] = useState(initial.minPrice);
   const [maxPrice, setMaxPrice] = useState(initial.maxPrice);
   const [minRating, setMinRating] = useState(initial.minRating);
@@ -50,16 +54,16 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
   return (
     <section className={`card ${styles.filterBar}`} aria-labelledby={`${sortId}-heading`}>
       <h2 id={`${sortId}-heading`} className={styles.filterTitle}>
-        Filter and sort
+        {t('filterAndSort')}
       </h2>
 
       <div className={styles.filterGrid}>
         <TextField
-          label="Minimum price per night"
+          label={t('minimumPricePerNight')}
           type="text"
           inputMode="decimal"
-          placeholder="No minimum"
-          hint="In the platform currency shown on each result."
+          placeholder={t('noMinimum')}
+          hint={t('inThePlatformCurrencyShownOn')}
           value={minPrice}
           onChange={(event) => {
             setMinPrice(event.target.value);
@@ -68,11 +72,11 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
           error={errors.minPrice}
         />
         <TextField
-          label="Maximum price per night"
+          label={t('maximumPricePerNight')}
           type="text"
           inputMode="decimal"
-          placeholder="No maximum"
-          hint="Leave either price empty for no limit."
+          placeholder={t('noMaximum')}
+          hint={t('leaveEitherPriceEmptyForNo')}
           value={maxPrice}
           onChange={(event) => {
             setMaxPrice(event.target.value);
@@ -83,7 +87,7 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
 
         <div className="field">
           <label className="field-label" htmlFor={ratingId}>
-            Minimum guest rating
+            {t('minimumGuestRating')}
           </label>
           <select
             id={ratingId}
@@ -96,15 +100,15 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
               setErrors((current) => ({ ...current, minRating: undefined }));
             }}
           >
-            <option value="">Any rating</option>
+            <option value="">{t('anyRating')}</option>
             {RATING_OPTIONS.map((rating) => (
               <option key={rating} value={rating}>
-                {rating} or more out of 5
+                {t('ratingOrMoreOutOf5', { rating })}
               </option>
             ))}
           </select>
           <p id={ratingHintId} className="field-hint">
-            Average of guest reviews, not the hotel’s star class. Hotels without reviews are hidden when you set it.
+            {t('averageOfGuestReviewsNotThe')}
           </p>
           {errors.minRating ? (
             <p id={ratingErrorId} className="field-error">
@@ -115,7 +119,7 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
 
         <div className="field">
           <label className="field-label" htmlFor={sortId}>
-            Sort by
+            {t('sortBy')}
           </label>
           <select
             id={sortId}
@@ -125,7 +129,7 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {p(option.label)}
               </option>
             ))}
           </select>
@@ -134,9 +138,9 @@ export function HotelFilterBar({ initial, onApply, onSort }: HotelFilterBarProps
 
       <div className={styles.filterActions}>
         <button type="button" className="btn" onClick={apply}>
-          Apply filters
+          {t('applyFilters')}
         </button>
-        <p className={styles.filterNote}>Sorting applies at once; price and rating wait for Apply filters.</p>
+        <p className={styles.filterNote}>{t('sortingAppliesAtOncePriceAnd')}</p>
       </div>
     </section>
   );

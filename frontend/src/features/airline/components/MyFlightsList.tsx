@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -9,7 +11,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { myFlightsKey, type MyFlight, type MyFlightsPage } from '../api';
 import { useOwnAirline } from '../useOwnAirline';
@@ -23,6 +24,8 @@ export function myFlightsHref(page: number): string {
 }
 
 export function MyFlightsList({ page, initialData }: { page: number; initialData?: MyFlightsPage }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('myFlightsList');
   const router = useRouter();
   const { deactivated } = useOwnAirline();
   const request = useApi<MyFlightsPage>(
@@ -41,13 +44,13 @@ export function MyFlightsList({ page, initialData }: { page: number; initialData
   return (
     <>
       <PageHeader
-        title="My flights"
-        description="View all flights operated by your airline and their current status."
+        title={t('myFlights')}
+        description={t('viewAllFlightsOperatedByYour')}
         action={<NewFlightAction deactivated={deactivated} />}
       />
 
       {!data && isLoading ? (
-        <div aria-busy="true" aria-label="My flights">
+        <div aria-busy="true" aria-label={t('myFlights')}>
           <Skeleton lines={5} />
           <Skeleton lines={4} />
         </div>
@@ -56,7 +59,7 @@ export function MyFlightsList({ page, initialData }: { page: number; initialData
       {!data && friendly ? (
         <Alert
           variant="error"
-          title="We couldn’t load your flights"
+          title={t('weCouldntLoadYourFlights')}
           hint={friendly.hint}
           onRetry={friendly.retryable ? () => void mutate() : undefined}
         >
@@ -67,7 +70,7 @@ export function MyFlightsList({ page, initialData }: { page: number; initialData
       {data && friendly ? (
         <Alert
           variant="warning"
-          title="Your flight list may be out of date"
+          title={t('yourFlightListMayBeOut')}
           hint={friendly.hint}
           onRetry={() => void mutate()}
         >
@@ -77,22 +80,22 @@ export function MyFlightsList({ page, initialData }: { page: number; initialData
 
       {data && data.items.length === 0 ? (
         <EmptyState
-          title="No flights yet"
-          description="Flights you create for your airline will appear here."
-          action={deactivated ? undefined : { label: 'Create a flight', href: '/airline/flights/new' }}
+          title={t('noFlightsYet')}
+          description={t('flightsYouCreateForYourAirline')}
+          action={deactivated ? undefined : { label: t('createAFlight'), href: '/airline/flights/new' }}
         />
       ) : null}
 
       {data && data.items.length > 0 ? (
         <>
-          <ul className={styles.flightsList} aria-label="My flights">
+          <ul className={styles.flightsList} aria-label={t('myFlights')}>
             {data.items.map((flight) => <li key={flight.id}><FlightCard flight={flight} /></li>)}
           </ul>
           {data.totalPages > 1 ? (
-            <nav className={styles.flightPagination} aria-label="Flight pages">
-              {page > 1 ? <Link className="btn" href={myFlightsHref(page - 1)} aria-label="Previous page">Previous</Link> : <span />}
-              <span>Page {data.page} of {data.totalPages}</span>
-              {page < data.totalPages ? <Link className="btn" href={myFlightsHref(page + 1)} aria-label="Next page">Next</Link> : <span />}
+            <nav className={styles.flightPagination} aria-label={t('flightPages')}>
+              {page > 1 ? <Link className="btn" href={myFlightsHref(page - 1)} aria-label={t('previousPage')}>{t('previous')}</Link> : <span />}
+              <span>{t('pagePageOfTotalpages', { page: data.page, totalPages: data.totalPages })}</span>
+              {page < data.totalPages ? <Link className="btn" href={myFlightsHref(page + 1)} aria-label={t('nextPage')}>{t('next')}</Link> : <span />}
             </nav>
           ) : null}
         </>
@@ -102,26 +105,27 @@ export function MyFlightsList({ page, initialData }: { page: number; initialData
 }
 
 function FlightCard({ flight }: { flight: MyFlight }) {
+  const t = useTranslations('myFlightsList');
   return (
     <article className={`card ${styles.flightCard}`}>
       <header className={styles.flightHeader}>
         <div>
           <h2 className={styles.flightTitle}>
-            <Link href={`/airline/flights/${encodeURIComponent(flight.id)}`} aria-label={`View flight ${flight.flightNumber}`}>
+            <Link href={`/airline/flights/${encodeURIComponent(flight.id)}`} aria-label={t('viewFlightFlightnumber', { flightNumber: flight.flightNumber })}>
               {flight.flightNumber}
             </Link>
           </h2>
-          <p className={styles.flightRoute}>{flight.departureAirport} to {flight.arrivalAirport}</p>
+          <p className={styles.flightRoute}>{t('departureairportToArrivalairport', { departureAirport: flight.departureAirport, arrivalAirport: flight.arrivalAirport })}</p>
         </div>
         <StatusBadge status={flight.status} />
       </header>
       <dl className={styles.flightSchedule}>
         <div>
-          <dt>Departure</dt>
+          <dt>{t('departure')}</dt>
           <dd><time dateTime={flight.departureAt}>{formatInZone(flight.departureAt, flight.departureTimeZone, { showZone: true })}</time></dd>
         </div>
         <div>
-          <dt>Arrival</dt>
+          <dt>{t('arrival')}</dt>
           <dd><time dateTime={flight.arrivalAt}>{formatInZone(flight.arrivalAt, flight.arrivalTimeZone, { showZone: true })}</time></dd>
         </div>
       </dl>
@@ -129,9 +133,9 @@ function FlightCard({ flight }: { flight: MyFlight }) {
         <Link
           className="btn btn-sm"
           href={`/airline/flights/${encodeURIComponent(flight.id)}/bookings`}
-          aria-label={`View bookings and passengers for flight ${flight.flightNumber}`}
+          aria-label={t('viewBookingsAndPassengersForFlight', { flightNumber: flight.flightNumber })}
         >
-          Bookings and passengers
+          {t('bookingsAndPassengers')}
         </Link>
       </div>
     </article>

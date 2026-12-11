@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
@@ -11,9 +12,12 @@ import { FlightBookingDetails } from '@/features/flights/bookings/FlightBookingD
 import { RequireRole } from '@/components/RequireRole';
 import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Flight booking details | ${SITE_NAME}` };
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'flightBookingDetails');
+}
 
 type BookingPageData = FlightBookingSummary | FlightBookingListItem;
 type ClosedBookingResult =

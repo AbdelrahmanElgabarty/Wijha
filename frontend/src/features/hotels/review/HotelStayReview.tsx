@@ -1,12 +1,13 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { createHotelReview, deleteHotelReview, updateHotelReview, type StayReview } from '@/api/hotelReviews';
 import { Alert } from '@/components/Alert';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { ReviewForm } from './ReviewForm';
 import { EMPTY_REVIEW, formToNewReview, formToReviewUpdate, reviewToForm, type ReviewFormValues } from './reviewFormRules';
@@ -25,6 +26,8 @@ export interface HotelStayReviewProps {
  * The page shows this section only for a COMPLETED reservation; the backend checks that again.
  */
 export function HotelStayReview({ bookingId, initialReview, onChanged }: HotelStayReviewProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelStayReview');
   const toast = useToast();
   const confirm = useConfirm();
   const [review, setReview] = useState<StayReview | null>(initialReview);
@@ -38,7 +41,7 @@ export function HotelStayReview({ bookingId, initialReview, onChanged }: HotelSt
     try {
       const created = await createHotelReview(bookingId, formToNewReview(values));
       setReview(created);
-      toast.success('Thank you. Your review is published.');
+      toast.success(t('thankYouYourReviewIsPublished'));
       onChanged?.();
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 409) {
@@ -54,16 +57,16 @@ export function HotelStayReview({ bookingId, initialReview, onChanged }: HotelSt
     const updated = await updateHotelReview(review.id, formToReviewUpdate(values));
     setReview(updated);
     setEditing(false);
-    toast.success('Your review is updated.');
+    toast.success(t('yourReviewIsUpdated'));
     onChanged?.();
   }
 
   async function remove() {
     if (!review) return;
     if (!(await confirm({
-      title: 'Delete your review?',
-      message: 'Your rating and review are removed from the hotel page. You can write a new one afterwards.',
-      confirmLabel: 'Delete review',
+      title: t('deleteYourReview'),
+      message: t('yourRatingAndReviewAreRemoved'),
+      confirmLabel: t('deleteReview'),
       destructive: true,
     }))) return;
     setDeleting(true);
@@ -71,7 +74,7 @@ export function HotelStayReview({ bookingId, initialReview, onChanged }: HotelSt
     try {
       await deleteHotelReview(review.id);
       setReview(null);
-      toast.success('Your review is deleted.');
+      toast.success(t('yourReviewIsDeleted'));
       onChanged?.();
     } catch (error) {
       setProblem(toFriendlyError(error).message);
@@ -86,33 +89,33 @@ export function HotelStayReview({ bookingId, initialReview, onChanged }: HotelSt
       <>
         <p className={styles.ownStars}>
           <span aria-hidden="true">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span>
-          <span className={styles.starLabel}>{review.rating} out of 5 stars</span>
+          <span className={styles.starLabel}>{t('ratingOutOf5Stars', { rating: review.rating })}</span>
         </p>
-        {review.comment ? <p className={styles.comment}>{review.comment}</p> : <p className={styles.muted}>No written review.</p>}
-        <p className={styles.muted}>Written <time dateTime={review.createdAt}>{formatInZone(review.createdAt, 'UTC', { dateOnly: true })}</time></p>
+        {review.comment ? <p className={styles.comment}>{review.comment}</p> : <p className={styles.muted}>{t('noWrittenReview')}</p>}
+        <p className={styles.muted}>{t('written')} <time dateTime={review.createdAt}>{formatInZone(review.createdAt, 'UTC', { dateOnly: true })}</time></p>
         <div className={styles.actions}>
-          <button type="button" className="btn" disabled={deleting} onClick={() => { setProblem(null); setEditing(true); }}>Edit review</button>
-          <button type="button" className="btn btn-danger" disabled={deleting} onClick={() => void remove()}>Delete review</button>
+          <button type="button" className="btn" disabled={deleting} onClick={() => { setProblem(null); setEditing(true); }}>{t('editReview')}</button>
+          <button type="button" className="btn btn-danger" disabled={deleting} onClick={() => void remove()}>{t('deleteReview')}</button>
         </div>
       </>
     );
   } else if (review) {
-    body = <ReviewForm key={`edit-${review.id}`} defaultValues={reviewToForm(review)} submitLabel="Save review"
+    body = <ReviewForm key={`edit-${review.id}`} defaultValues={reviewToForm(review)} submitLabel={t('saveReview')}
       onSave={update} onCancel={() => setEditing(false)} />;
   } else if (alreadyReviewed) {
-    body = <Alert variant="info">You have already reviewed this stay. Each stay can have one review.</Alert>;
+    body = <Alert variant="info">{t('youHaveAlreadyReviewedThisStay')}</Alert>;
   } else {
     body = (
       <>
-        <p className={styles.muted}>How was your stay? Your rating counts towards the hotel&apos;s average.</p>
-        <ReviewForm key="new" defaultValues={EMPTY_REVIEW} submitLabel="Submit review" onSave={create} />
+        <p className={styles.muted}>{t('howWasYourStayYourRating')}</p>
+        <ReviewForm key="new" defaultValues={EMPTY_REVIEW} submitLabel={t('submitReview')} onSave={create} />
       </>
     );
   }
 
   return (
     <section className={`card ${styles.section}`} aria-labelledby="stay-review-heading">
-      <h2 id="stay-review-heading">{review ? 'Your review' : 'Review your stay'}</h2>
+      <h2 id="stay-review-heading">{review ? t('yourReview') : t('reviewYourStay')}</h2>
       {problem ? <Alert variant="error">{problem}</Alert> : null}
       {body}
     </section>

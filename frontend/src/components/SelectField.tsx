@@ -1,3 +1,4 @@
+import { usePhrase } from '@/i18n/phrases';
 import { useId } from 'react';
 import type { SelectHTMLAttributes } from 'react';
 
@@ -12,6 +13,7 @@ export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectEl
 
 /** GEN-17: a labelled dropdown, styled and announced like TextField. */
 export function SelectField({ label, hint, error, required, className, children, ...select }: SelectFieldProps) {
+  const p = usePhrase();
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -28,7 +30,7 @@ export function SelectField({ label, hint, error, required, className, children,
       </label>
       {hint ? (
         <p id={hintId} className="field-hint">
-          {hint}
+          {p(hint)}
         </p>
       ) : null}
       <select
@@ -43,7 +45,7 @@ export function SelectField({ label, hint, error, required, className, children,
       </select>
       {error ? (
         <p id={errorId} className="field-error">
-          {error}
+          {p(error)}
         </p>
       ) : null}
     </div>

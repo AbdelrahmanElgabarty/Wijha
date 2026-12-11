@@ -1,7 +1,10 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import {
   MAX_TIERS,
   describeTier,
@@ -38,6 +41,9 @@ interface Row {
  * calculated by the server, never here.
  */
 export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save tiers' }: TierEditorProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('tierEditor');
   const nextKey = useRef(tiers.length);
   const [rows, setRows] = useState<Row[]>(() =>
     [...tiers]
@@ -111,10 +117,9 @@ export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save t
   return (
     <form ref={formRef} className="tier-editor" onSubmit={onSubmit} noValidate>
       <fieldset className="tier-editor-fieldset" disabled={submitting}>
-        <legend className="tier-editor-legend">Cancellation refund tiers</legend>
+        <legend className="tier-editor-legend">{t('cancellationRefundTiers')}</legend>
         <p className="field-hint">
-          Each tier says how much of the booking total is refunded when a traveler cancels at least that many whole days before {event}
-          {' '}(0 to 365 days, refund 0 to 100 percent). The largest matching number of days applies.
+          {t('eachTierSaysHowMuchOf', { event: p(event) })}
         </p>
 
         {formError ? (
@@ -123,13 +128,13 @@ export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save t
           </Alert>
         ) : null}
 
-        {rows.length === 0 ? <p className="tier-editor-empty">No tiers. Nothing is refunded when a booking is cancelled.</p> : null}
+        {rows.length === 0 ? <p className="tier-editor-empty">{t('noTiersNothingIsRefundedWhen')}</p> : null}
 
         <ol className="tier-editor-rows">
           {rows.map((row, index) => (
             <li key={row.key} className="tier-editor-row">
               <TextField
-                label={`Tier ${index + 1}: days before ${event}`}
+                label={t('tierIndexDaysBeforeEvent', { index: index + 1, event: p(event) })}
                 inputMode="numeric"
                 autoComplete="off"
                 value={row.days}
@@ -137,15 +142,15 @@ export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save t
                 error={errors[index]?.days}
               />
               <TextField
-                label={`Tier ${index + 1}: refund percent`}
+                label={t('tierIndexRefundPercent', { index: index + 1 })}
                 inputMode="numeric"
                 autoComplete="off"
                 value={row.percent}
                 onChange={(changeEvent) => update(row.key, 'percent', changeEvent.target.value)}
                 error={errors[index]?.percent}
               />
-              <button type="button" className="btn btn-sm" onClick={() => remove(row.key)} aria-label={`Remove tier ${index + 1}`}>
-                Remove
+              <button type="button" className="btn btn-sm" onClick={() => remove(row.key)} aria-label={t('removeTierIndex', { index: index + 1 })}>
+                {t('remove')}
               </button>
             </li>
           ))}
@@ -158,23 +163,23 @@ export function TierEditor({ tiers, event, onSave, onCancel, saveLabel = 'Save t
         ) : null}
 
         <button type="button" className="btn btn-sm" onClick={add} disabled={rows.length >= MAX_TIERS}>
-          Add a tier
+          {t('addATier')}
         </button>
-        {rows.length >= MAX_TIERS ? <p className="field-hint">You can have at most {MAX_TIERS} tiers.</p> : null}
+        {rows.length >= MAX_TIERS ? <p className="field-hint">{t('youCanHaveAtMostMax', { MAX_TIERS })}</p> : null}
 
         {previewable && rows.length > 0 ? (
           <div className="tier-editor-preview">
-            <h3>How it will work</h3>
+            <h3>{t('howItWillWork')}</h3>
             <ul>
               {preview.tiers.map((tier) => (
-                <li key={tier.daysBeforeThreshold}>{describeTier(tier, event)}</li>
+                <li key={tier.daysBeforeThreshold}>{p(describeTier(tier, event))}</li>
               ))}
             </ul>
           </div>
         ) : null}
       </fieldset>
 
-      <FormActions primaryLabel={saveLabel} submitting={submitting} submittingLabel="Saving tiers…" onCancel={onCancel} />
+      <FormActions primaryLabel={p(saveLabel)} submitting={submitting} submittingLabel={t('savingTiers')} onCancel={onCancel} />
     </form>
   );
 }

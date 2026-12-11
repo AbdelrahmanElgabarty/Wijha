@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import type { PostListRow } from '@/api/blog';
 import type { Page } from '@/api/types';
 import { EmptyState, type EmptyStateProps } from '@/components/EmptyState';
@@ -20,16 +21,17 @@ export interface BlogResultsProps {
 
 /** The list part of /blog and /blog/tag/[tag]: posts + pager, an empty state, or an error. */
 export function BlogResults({ result, basePath, query, empty }: BlogResultsProps) {
+  const t = useTranslations('blogResults');
   if (!result.ok) {
-    return <RetryAlert message={result.error.message} hint={result.error.hint} />;
+    return <RetryAlert error={result.error} />;
   }
   const { items, page, totalPages, total, limit } = result.page;
   if (items.length === 0) {
     // A page past the end (e.g. an old link to ?page=9) is not the same as "no posts".
     const pastTheEnd = total > 0;
     return pastTheEnd
-      ? <EmptyState title="There are no posts on this page" description={`This list has ${totalPages} page${totalPages === 1 ? '' : 's'}.`}
-          action={{ label: 'Go to the first page', href: `${basePath}${firstPageQuery(query)}` }} />
+      ? <EmptyState title={t('thereAreNoPostsOnThis')} description={t('thisListHasTotalpagesTotalpages', { totalPages })}
+          action={{ label: t('goToTheFirstPage'), href: `${basePath}${firstPageQuery(query)}` }} />
       : <EmptyState {...empty} />;
   }
   return (
