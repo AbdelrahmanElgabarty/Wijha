@@ -11,6 +11,8 @@ import { useAuth } from '@/components/AuthProvider';
 import { EmptyState } from '@/components/EmptyState';
 import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/Skeleton';
+import { Spinner } from '@/components/Spinner';
+import { bookingStatusPath } from '@/lib/checkout';
 import { formatMoney } from '@/lib/formatMoney';
 import { toFriendlyError } from '@/lib/apiError';
 import { isEmailNotVerified, VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
@@ -26,6 +28,8 @@ interface RoomOccupants {
 interface SelectedRoom extends RoomOccupants {
   totalCents: number;
   currency: string;
+  /** Shown on the Checkout summary. */
+  title: string;
 }
 
 type RoomField = keyof RoomOccupants | 'roomId';
@@ -67,6 +71,8 @@ export function HotelRoomSelection({
   const [selected, setSelected] = useState<Record<string, SelectedRoom>>({});
   const [bookingError, setBookingError] = useState<ReturnType<typeof toFriendlyError>>();
   const [isBooking, setIsBooking] = useState(false);
+  /** Payment flow: the summary-only Checkout step. Its Checkout button starts the hold and opens the reservation. */
+  const [reviewing, setReviewing] = useState(false);
   const { user } = useAuth();
   // ACC-02: say it before the form is filled in; the 403 below covers a session that is not up to date yet.
   const [serverUnverified, setServerUnverified] = useState(false);
@@ -103,6 +109,7 @@ export function HotelRoomSelection({
           children: 0,
           totalCents: room.totalCents,
           currency: room.currency,
+          title: roomTitle(room),
         },
       };
     });
@@ -135,16 +142,19 @@ export function HotelRoomSelection({
           children: occupants.children,
         })),
       });
-      router.push(`/checkout/hotel/${encodeURIComponent(booking.id)}`);
+      router.push(bookingStatusPath('hotel', booking.id));
     } catch (error) {
       if (isEmailNotVerified(error)) {
         setServerUnverified(true);
+        setReviewing(false);
         return;
       }
       const friendly = toFriendlyError(error);
       setBookingError(friendly);
       onFieldErrors?.(friendly.fieldErrors);
       if (friendly.status === 409) void list.revalidate();
+      // A room or date problem is fixed on the selection, so go back to it with the error shown there.
+      if (friendly.status !== 409 && Object.keys(friendly.fieldErrors).length > 0) setReviewing(false);
     } finally {
       setIsBooking(false);
     }
@@ -174,6 +184,53 @@ export function HotelRoomSelection({
   }
 
   if (!list.data) return null;
+
+  if (mode === 'booking' && reviewing && selectedRooms.length > 0) {
+    return (
+      <section className={`card ${styles.bookingPanel}`} aria-labelledby="hotel-checkout-title">
+        <h2 id="hotel-checkout-title">Checkout</h2>
+        <p>
+          Stay: <time dateTime={checkIn}>{checkIn}</time> – <time dateTime={checkOut}>{checkOut}</time>
+        </p>
+        <ul>
+          {selectedRooms.map(([roomId, room]) => (
+            <li key={roomId}>
+              <strong>{room.title}</strong> · {room.adults} {room.adults === 1 ? 'adult' : 'adults'}, {room.children}{' '}
+              {room.children === 1 ? 'child' : 'children'} · {formatMoney(room.totalCents, room.currency)}
+            </li>
+          ))}
+        </ul>
+        {selectedCurrency ? (
+          <p>
+            Total for stay: <strong>{formatMoney(selectedTotalCents, selectedCurrency)}</strong>
+          </p>
+        ) : null}
+        <p className={styles.formHint}>
+          Checkout holds these rooms for 10 minutes and opens your reservation, where you pay before the countdown ends.
+          Nothing is charged until you pay there.
+        </p>
+        {bookingError ? (
+          <Alert variant="error" title="We couldn’t start your booking" hint={bookingError.hint}>
+            {bookingError.message}
+          </Alert>
+        ) : null}
+        <div className="form-actions checkout-actions">
+          <button type="button" className="btn" disabled={isBooking} onClick={() => setReviewing(false)}>
+            Back
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!canBook || isBooking || unverified}
+            aria-busy={isBooking || undefined}
+            onClick={() => void bookSelectedRooms()}
+          >
+            {isBooking ? <Spinner size="sm" label="Holding your rooms…" /> : null} Checkout
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   const partlyFree = <PartlyFreeRooms hotelId={hotelId} checkIn={checkIn} checkOut={checkOut} mode={mode} />;
 
@@ -321,7 +378,7 @@ export function HotelRoomSelection({
             <p>Total for stay: <strong>{formatMoney(selectedTotalCents, selectedCurrency)}</strong></p>
           ) : null}
           {!canBook ? <p className={styles.formHint}>Assign at least one guest to each room and include an adult.</p> : null}
-          <p className={styles.formHint}>Confirming starts a 10-minute hold on all selected rooms. The countdown appears at checkout.</p>
+          <p className={styles.formHint}>Next you see a summary. Checkout there starts a 10-minute hold on all selected rooms.</p>
           {bookingError && nonDateFieldErrors.length > 0 ? (
             <Alert variant="error" title="We couldn’t start your booking" hint={bookingError.hint}>
               <p>{bookingError.message}</p>
@@ -340,8 +397,16 @@ export function HotelRoomSelection({
               {bookingError.message}
             </Alert>
           ) : null}
-          <button type="button" className="btn btn-primary" disabled={!canBook || isBooking || unverified} onClick={() => void bookSelectedRooms()}>
-            {isBooking ? 'Starting your 10-minute hold…' : 'Confirm rooms and continue'}
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!canBook || unverified}
+            onClick={() => {
+              clearBookingError();
+              setReviewing(true);
+            }}
+          >
+            Continue to checkout
           </button>
         </section>
       ) : null}

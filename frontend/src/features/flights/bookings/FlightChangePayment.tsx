@@ -3,7 +3,7 @@
 import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/Alert';
-import { readCardOptions } from '@/components/Checkout';
+import { readCardOptions } from '@/components/BookingPayment';
 import { Countdown } from '@/components/Countdown';
 import { FormActions } from '@/components/FormActions';
 import { describeCardFailure } from '@/lib/checkout';

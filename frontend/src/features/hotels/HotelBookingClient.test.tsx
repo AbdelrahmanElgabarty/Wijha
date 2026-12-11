@@ -169,7 +169,7 @@ describe('HotelBookingClient (HTL-16 / HTL-18)', () => {
     expect(adults.querySelector('option[value="2"]')).toBeNull();
 
     await user.selectOptions(adults, '0');
-    expect(screen.getByRole('button', { name: 'Confirm rooms and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Continue to checkout' })).toBeDisabled();
     expect(screen.getByText('Assign at least one guest to each room and include an adult.')).toBeInTheDocument();
   });
 
@@ -179,9 +179,15 @@ describe('HotelBookingClient (HTL-16 / HTL-18)', () => {
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select room 101' }));
     await user.click(screen.getByRole('checkbox', { name: 'Select room 102' }));
-    await user.click(screen.getByRole('button', { name: 'Confirm rooms and continue' }));
+    await user.click(screen.getByRole('button', { name: 'Continue to checkout' }));
+    // The Checkout step is a summary only: no card field, and no hold until Checkout is pressed.
+    expect(screen.getByRole('heading', { name: 'Checkout' })).toBeInTheDocument();
+    expect(screen.queryByText('Card details')).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([input]) => String(input) === '/api/hotel-bookings')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Checkout' }));
 
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/checkout/hotel/booking-1'));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/bookings/hotels/booking-1'));
     const request = fetchMock.mock.calls.find(([input]) => String(input) === '/api/hotel-bookings');
     expect(request?.[1]).toMatchObject({
       method: 'POST',
@@ -204,7 +210,7 @@ describe('HotelBookingClient (HTL-16 / HTL-18)', () => {
     expect(await screen.findByText('Verify your email before booking')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Verify your email' })).toHaveAttribute('href', '/verify-email');
     await user.click(await screen.findByRole('checkbox', { name: 'Select room 101' }));
-    expect(screen.getByRole('button', { name: 'Confirm rooms and continue' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Continue to checkout' })).toBeDisabled();
   });
 
   it('turns the backend 403 for an unverified email into the same warning, not a permission error', async () => {
@@ -216,7 +222,8 @@ describe('HotelBookingClient (HTL-16 / HTL-18)', () => {
     renderBooking();
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select room 101' }));
-    await user.click(screen.getByRole('button', { name: 'Confirm rooms and continue' }));
+    await user.click(screen.getByRole('button', { name: 'Continue to checkout' }));
+    await user.click(screen.getByRole('button', { name: 'Checkout' }));
     expect(await screen.findByText('Verify your email before booking')).toBeInTheDocument();
     expect(screen.queryByText('You don’t have permission to do that.')).not.toBeInTheDocument();
     expect(screen.queryByText('EMAIL_NOT_VERIFIED')).not.toBeInTheDocument();
@@ -237,7 +244,8 @@ describe('HotelBookingClient (HTL-16 / HTL-18)', () => {
     renderBooking();
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select room 101' }));
-    await user.click(screen.getByRole('button', { name: 'Confirm rooms and continue' }));
+    await user.click(screen.getByRole('button', { name: 'Continue to checkout' }));
+    await user.click(screen.getByRole('button', { name: 'Checkout' }));
 
     expect(await screen.findByText('Check-in must be today or later.')).toBeInTheDocument();
     expect(screen.getByText('Check-out must be after check-in.')).toBeInTheDocument();

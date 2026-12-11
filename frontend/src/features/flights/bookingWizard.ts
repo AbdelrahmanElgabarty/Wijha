@@ -9,7 +9,7 @@ import { MAX_PASSENGERS } from './searchParams';
  * traveller sees the problem on the field instead of after a round trip.
  */
 
-export const WIZARD_STEPS = ['Passenger details', 'Baggage', 'Summary'] as const;
+export const WIZARD_STEPS = ['Passenger details', 'Baggage', 'Checkout'] as const;
 
 /** The backend prices an infant at INFANT_FARE_PERCENT of the adult fare (backend/src/common/constants.ts). */
 export const INFANT_FARE_PERCENT = 10;

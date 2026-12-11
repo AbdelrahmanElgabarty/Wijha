@@ -14,8 +14,10 @@ import { EmptyState } from '@/components/EmptyState';
 import { FormActions } from '@/components/FormActions';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
+import { Spinner } from '@/components/Spinner';
 import { TextField } from '@/components/TextField';
 import { isNotFoundError } from '@/lib/api';
+import { bookingStatusPath } from '@/lib/checkout';
 import { VerifyEmailWarning } from '@/features/account/VerifyEmailWarning';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
@@ -269,7 +271,7 @@ export function FlightBookingWizard({
           toBookingPassengers(drafts),
         ),
       );
-      router.push(`/checkout/flight/${encodeURIComponent(booking.id)}`);
+      router.push(bookingStatusPath('flight', booking.id));
     } catch (error) {
       if (isEmailNotVerified(error)) {
         setServerUnverified(true);
@@ -530,7 +532,7 @@ export function FlightBookingWizard({
             </Card>
           ))}
           <FormActions
-            primaryLabel="Continue to summary"
+            primaryLabel="Continue to checkout"
             cancelLabel="Back to passengers"
             onCancel={() => setStep(1)}
           />
@@ -599,7 +601,8 @@ export function FlightBookingWizard({
           </Card>
 
           <Alert variant="info" title="Seats are held for 10 minutes">
-            Confirming holds your seats and takes you to checkout. Nothing is charged until you pay there.
+            Checkout holds your seats and opens your booking, where you pay before the countdown ends. Nothing is charged
+            until you pay there.
           </Alert>
 
           {problem ? (
@@ -608,16 +611,20 @@ export function FlightBookingWizard({
             </Alert>
           ) : null}
 
-          <FormActions
-            primaryLabel="Confirm and hold seats"
-            primaryType="button"
-            onPrimary={() => void confirm()}
-            submitting={submitting}
-            submittingLabel="Holding seats…"
-            disabled={unverified || submitting}
-            cancelLabel="Back to baggage"
-            onCancel={() => setStep(2)}
-          />
+          <div className="form-actions checkout-actions">
+            <button type="button" className="btn" onClick={() => setStep(2)} disabled={submitting}>
+              Back
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={unverified || submitting}
+              aria-busy={submitting || undefined}
+              onClick={() => void confirm()}
+            >
+              {submitting ? <Spinner size="sm" label="Holding seats…" /> : null} Checkout
+            </button>
+          </div>
         </div>
       ) : null}
     </>

@@ -2694,3 +2694,22 @@ textarea.field-input {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* Payment flow (2026-12-11): the summary-only Checkout step and the booking page's Pay now panel. */
+.checkout-actions .btn-primary,
+.booking-payment-actions .btn-primary {
+  min-width: 8rem;
+}
+.booking-payment {
+  display: grid;
+  gap: var(--space-3);
+}
+.booking-payment-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.booking-payment-form {
+  display: grid;
+  gap: var(--space-3);
+}
