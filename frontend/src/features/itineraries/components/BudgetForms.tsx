@@ -15,6 +15,8 @@ import { CATEGORY_LABELS, MODE_LABELS, parseAmount, splitSaveError } from '../bu
 export interface DayOption {
   id: string;
   label: string;
+  /** The day's city (final test G5: the transport form preselects From = this day, To = the next day). */
+  cityId?: string;
 }
 
 type Errors = Record<string, string>;
@@ -160,19 +162,35 @@ export function BudgetEntryForm({ entry, days, defaultCurrency, onSave, onCancel
 
 interface TransportCostFormProps {
   entry?: TransportCost;
+  /** In day order. */
   days: DayOption[];
+  /** The itinerary's countries, for the "In this trip's countries" group of the city pickers. */
+  countryCodes?: readonly string[];
   defaultCurrency: string;
   onSave: (body: TransportBody) => Promise<void>;
   onCancel: () => void;
 }
 
 /** ITN-16: add or edit one intercity transport cost. */
-export function TransportCostForm({ entry, days, defaultCurrency, onSave, onCancel }: TransportCostFormProps) {
+export function TransportCostForm({ entry, days, countryCodes = [], defaultCurrency, onSave, onCancel }: TransportCostFormProps) {
   const [mode, setMode] = useState<string>(entry?.mode ?? '');
-  const [pickedDay, setDayId] = useState(entry?.dayId ?? '');
+  const [pickedDay, setPickedDay] = useState(entry?.dayId ?? '');
   const dayId = existingDay(days, pickedDay);
   const [fromCityId, setFrom] = useState(entry?.fromCityId ?? '');
   const [toCityId, setTo] = useState(entry?.toCityId ?? '');
+  // Final test G5: the trip's own cities come first in both pickers, and choosing a day on a NEW entry fills
+  // From with that day's city and To with the next day's city (only while the person has not picked them).
+  const trip = { cityIds: days.flatMap((day) => (day.cityId ? [day.cityId] : [])), countryCodes };
+  const [touched, setTouched] = useState({ from: !!entry, to: !!entry });
+  function setDayId(id: string) {
+    setPickedDay(id);
+    const index = days.findIndex((day) => day.id === id);
+    if (index < 0) return;
+    const here = days[index].cityId;
+    const next = days.slice(index + 1).find((day) => day.cityId && day.cityId !== here)?.cityId;
+    if (!touched.from && here) setFrom(here);
+    if (!touched.to && next) setTo(next);
+  }
   const [amount, setAmount] = useState(entry ? centsToPrice(entry.amountCents) : '');
   const [pickedCurrency, setCurrency] = useState<string | null>(entry?.currency ?? null);
   const currency = pickedCurrency ?? defaultCurrency;
@@ -209,8 +227,10 @@ export function TransportCostForm({ entry, days, defaultCurrency, onSave, onCanc
         ))}
       </SelectField>
       <DaySelect days={days} value={dayId} onChange={setDayId} error={errors.dayId} />
-      <CityPicker label="From city" required value={fromCityId} onChange={setFrom} error={errors.fromCityId} />
-      <CityPicker label="To city" required value={toCityId} onChange={setTo} error={errors.toCityId} />
+      <CityPicker label="From city" required trip={trip} value={fromCityId}
+        onChange={(id) => { setTouched((t) => ({ ...t, from: true })); setFrom(id); }} error={errors.fromCityId} />
+      <CityPicker label="To city" required trip={trip} value={toCityId}
+        onChange={(id) => { setTouched((t) => ({ ...t, to: true })); setTo(id); }} error={errors.toCityId} />
       <AmountField value={amount} onChange={setAmount} error={errors.amountCents} />
       <CurrencyPicker required value={currency} onChange={setCurrency} error={errors.currency} />
     </EntryFormShell>

@@ -8,10 +8,11 @@ describe('formatMoney (GEN-06)', () => {
     expect(formatMoney(0, 'USD')).toBe('$0.00');
   });
 
-  it('divides by 100 for every currency, as the backend does; Intl only picks the decimals shown', () => {
+  it('divides by 100 for every currency and always shows two decimals, like the PDFs (final test G5)', () => {
     expect(formatMoney(250000, 'USD')).toBe('$2,500.00');
-    expect(formatMoney(250000, 'JPY')).toBe('¥2,500');
-    expect(formatMoney(250000, 'KWD')).toContain('2,500.000');
+    expect(formatMoney(250045, 'JPY')).toBe('¥2,500.45');
+    expect(formatMoney(250000, 'KWD')).toContain('2,500.00');
+    expect(formatMoney(250000, 'KWD')).not.toContain('2,500.000');
   });
 
   it('formats a negative amount (a refund adjustment)', () => {

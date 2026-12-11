@@ -2684,3 +2684,12 @@ textarea.field-input {
     transition: none;
   }
 }
+/* Final test G5: a heading inside a picker list ("In this trip"). */
+.picker-group {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

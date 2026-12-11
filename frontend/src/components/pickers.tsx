@@ -50,15 +50,41 @@ export function CityPicker({
   label = 'City',
   countryCode,
   countryCodes,
+  trip,
   ...props
-}: PickerProps & { countryCode?: string; countryCodes?: readonly string[] }) {
+}: PickerProps & {
+  countryCode?: string;
+  countryCodes?: readonly string[];
+  /** Final test G5: list the trip's own cities first (days in order), then its countries' cities, then the rest. */
+  trip?: { cityIds: readonly string[]; countryCodes: readonly string[] };
+}) {
   const list = useOptions<City>(allKey('/api/cities', { countryCode }), (c) => ({
     value: c.cityId,
     label: c.name,
     detail: c.countryCode,
   }));
-  const options = countryCodes ? list.options.filter((option) => countryCodes.includes(option.detail ?? '')) : list.options;
+  const filtered = countryCodes ? list.options.filter((option) => countryCodes.includes(option.detail ?? '')) : list.options;
+  const options = trip ? tripFirst(filtered, trip) : filtered;
   return <ReferencePicker label={label} {...list} options={options} {...props} />;
+}
+
+/** "In this trip" (the days' cities, in day order, each once), then "In this trip's countries", then "Other cities". */
+export function tripFirst(
+  options: PickerOption[],
+  trip: { cityIds: readonly string[]; countryCodes: readonly string[] },
+): PickerOption[] {
+  const byId = new Map(options.map((option) => [option.value, option]));
+  const inTrip = [...new Set(trip.cityIds)].flatMap((id) => {
+    const option = byId.get(id);
+    return option ? [{ ...option, group: 'In this trip' }] : [];
+  });
+  const taken = new Set(inTrip.map((option) => option.value));
+  const inCountries = options
+    .filter((option) => !taken.has(option.value) && trip.countryCodes.includes(option.detail ?? ''))
+    .map((option) => ({ ...option, group: "In this trip's countries" }));
+  inCountries.forEach((option) => taken.add(option.value));
+  const others = options.filter((option) => !taken.has(option.value)).map((option) => ({ ...option, group: 'Other cities' }));
+  return [...inTrip, ...inCountries, ...others];
 }
 
 /** GEN-12: choose a currency; the value is its official code. */

@@ -94,7 +94,9 @@ export function ItineraryBudget({ id }: { id: string }) {
     const day = dayById.get(dayId);
     return day ? `Day ${day.dayNumber} · ${formatCalendarDate(day.date)}` : '—';
   };
-  const dayOptions = data.days.map((day) => ({ id: day.id, label: `${dayLabel(day.id)} · ${cityName(day.cityId)}` }));
+  const dayOptions = [...data.days]
+    .sort((a, b) => a.dayNumber - b.dayNumber)
+    .map((day) => ({ id: day.id, label: `${dayLabel(day.id)} · ${cityName(day.cityId)}`, cityId: day.cityId }));
   const byDay = <T extends { dayId: string }>(rows: T[]) => [...rows].sort((a, b) => (dayById.get(a.dayId)?.dayNumber ?? 0) - (dayById.get(b.dayId)?.dayNumber ?? 0));
   const defaultCurrency = summary?.platformCurrency ?? '';
 
@@ -269,6 +271,7 @@ export function ItineraryBudget({ id }: { id: string }) {
                 key={open.entryId ?? 'new'}
                 entry={editedTransport}
                 days={dayOptions}
+                countryCodes={data.countryCodes}
                 defaultCurrency={defaultCurrency}
                 onCancel={() => cancelForm('transport', open.entryId)}
                 onSave={(body) =>

@@ -6974,3 +6974,12 @@ Related Requirement: GEN-07
 Prompt: Final test notes B1 and B11: the audit log shows database ids for the actor and target and raw JSON such as operationId status:6b16f8e5:... before {"status":"SUSPENDED"} after {"status":"ACTIVE"}. Show it human-readably: "Suspended → Active", who did it, the target by name, the time.
 How the output was used: GET /api/admin/audit-logs now adds the actor's name and email and a readable target label (account name and email, provider name, post or itinerary title, the start of a comment or review), read in one query per collection for the page, best effort (a deleted target keeps only its id). The page shows By and Target by name with the id small underneath, and a Change column that turns before/after into "Status: Suspended → Active", hides bookkeeping ids (operationId, reportId) and labels other keys in words. The OpenAPI snapshot and schema.d.ts were regenerated from the nest-built backend and kept in the committed order.
 Verification: describeDetails unit tests with the exact note's data; audit list page tests; tsc.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: ITN-16, ITN-18, GEN-06
+Prompt: Final test note G5: itinerary transport costs: cities out of bounds / city bug, and a currency mismatch between the web page and the PDF (the PDF is right). Fix both, and make the From/To pickers show the itinerary's own cities first ("In this trip": the days' cities in day order, then other cities in the itinerary's countries), with every other city still searchable below; preselect From = the chosen day's city and To = the next day's city.
+How the output was used: Mismatch cause: the backend counts 100 minor units for every currency and its PDFs print two decimals, but the page let Intl pick each currency's own decimals, so ¥123.45 showed as ¥123 (and KWD with 3 decimals). formatMoney now always shows two decimals. The city pickers in the transport form list "In this trip", "In this trip's countries" and "Other cities" groups (ReferencePicker gained an optional group heading), and on a new entry choosing a day fills From with that day's city and To with the next different city until the person picks them.
+Verification: formatMoney and RefundStatus tests updated to two decimals, tripFirst unit test, itinerary and picker suites, tsc.

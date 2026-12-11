@@ -10,6 +10,8 @@ export interface PickerOption {
   label: string;
   /** Optional second line, also searched (for example "CAI · Cairo, Egypt"). */
   detail?: string;
+  /** Optional heading the option is listed under (final test G5: "In this trip"); shown when it changes. */
+  group?: string;
 }
 
 export interface ReferencePickerProps {
@@ -180,7 +182,12 @@ export function ReferencePicker({
           <div className="picker-popup">
             {shown.length ? (
               <ul id={listId} role="listbox" aria-label={label} className="picker-list">
-                {shown.map((option, index) => (
+                {shown.map((option, index) => [
+                  option.group && option.group !== shown[index - 1]?.group ? (
+                    <li key={`group-${option.group}`} role="presentation" className="picker-group">
+                      {option.group}
+                    </li>
+                  ) : null,
                   <li
                     key={option.value}
                     id={`${id}-opt-${index}`}
@@ -195,8 +202,8 @@ export function ReferencePicker({
                   >
                     <span className="picker-option-label">{option.label}</span>
                     {option.detail ? <span className="picker-option-detail">{option.detail}</span> : null}
-                  </li>
-                ))}
+                  </li>,
+                ])}
               </ul>
             ) : (
               <p className="picker-empty" role="status">

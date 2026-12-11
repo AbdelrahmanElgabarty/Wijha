@@ -67,10 +67,10 @@ describe('RefundStatus (PAY-03 / SCRUM-181)', () => {
     expect(screen.getByText('The refund of $125.00 did not go through.')).toBeInTheDocument();
   });
 
-  it('formats the amount in the refund currency (JPY has no decimals)', async () => {
+  it('formats the amount in the refund currency (two decimals for every currency, like the PDFs)', async () => {
     fetchMock.mockImplementation(() => reply(refund('REFUNDED', { amountCents: 50000, currency: 'JPY' })));
     renderRefund();
-    expect(await screen.findByText(/¥500 has been refunded\./)).toBeInTheDocument();
+    expect(await screen.findByText(/¥500.00 has been refunded\./)).toBeInTheDocument();
   });
 
   it('shows the reason when the refund has one', async () => {
