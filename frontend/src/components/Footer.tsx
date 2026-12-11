@@ -14,16 +14,16 @@ const FOOTER_LINKS: NavLink[] = [
   { key: 'account', href: '/account' },
 ];
 
-/** The team, most commits first. Names are not translated; `github` is the profile username (none known yet = plain text). */
+/** The team, most commits first. Names are not translated; `github` is the profile username (optional). */
 const CONTRIBUTORS: { name: string; github?: string }[] = [
   { name: 'Ahmed Sanad', github: 'Sanad-Manga' },
   { name: 'Ziad Mohamed', github: 'ziadmohsen06' },
   { name: 'Abdelrahman Elgabarty', github: 'AbdelrahmanElgabarty' },
-  { name: 'Abdulrahman Mohamed' },
+  { name: 'Abdulrahman Mohamed', github: 'AbdulrahmanMohamad17005797' },
   { name: 'Yassin Ahmad', github: 'yassinyahya' },
   { name: 'Yusuf Eser', github: 'YusufUgurhan' },
   { name: 'Mohamed Walid', github: 'MohamedWalid16006402' },
-  { name: 'Hessain ElRefaey' },
+  { name: 'Hessain ElRefaey', github: 'Hussein-Elrefaey' },
 ];
 
 /** GEN-14: the site footer with the main destinations, so every page ends with a way on. */
