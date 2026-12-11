@@ -3112,7 +3112,10 @@
     "lowerAdult": "بالغ",
     "lowerChild": "طفل",
     "lowerInfant": "رضيع",
-    "PrintableVersionLight": "نسخة للطباعة (فاتحة)"
+    "PrintableVersionLight": "نسخة للطباعة (فاتحة)",
+    "Back": "رجوع",
+    "TotalForStay": "إجمالي الإقامة:",
+    "AssignAtLeastOneGuestToEachRoomAndIncludeAnAdult": "عيّن ضيفًا واحدًا على الأقل لكل غرفة وأضف بالغًا."
   },
   "phrasePatterns": {
     "seatsLeft": "{n, plural, one {بقي مقعد واحد} two {بقي مقعدان} few {بقيت # مقاعد} many {بقي # مقعدًا} other {بقي # مقعد}}",

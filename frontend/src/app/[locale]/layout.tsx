@@ -7,6 +7,7 @@ import { AppShell } from '@/components/AppShell';
 import { ConfirmProvider } from '@/components/ConfirmProvider';
 import { ToastProvider } from '@/components/ToastProvider';
 import { SWRProvider } from '@/api/SWRProvider';
+import { setServerFormatLocale } from '@/i18n/activeLocale';
 import { IntlProvider } from '@/i18n/IntlProvider';
 import { directionOf, isLocale, LOCALES } from '@/i18n/locales';
 import { messagesFor } from '@/i18n/messages';
@@ -35,6 +36,8 @@ export default async function RootLayout({ children, params }: LayoutProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
+  // Server components format dates and money before the client provider runs, so record the language here first.
+  setServerFormatLocale(locale);
   return (
     // suppressHydrationWarning: the inline script may set data-theme on <html> before React hydrates.
     <html lang={locale} dir={directionOf(locale)} suppressHydrationWarning>

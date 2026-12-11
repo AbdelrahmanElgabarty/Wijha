@@ -200,14 +200,15 @@ export function HotelRoomSelection({
         <ul>
           {selectedRooms.map(([roomId, room]) => (
             <li key={roomId}>
-              <strong>{room.title}</strong> · {room.adults} {room.adults === 1 ? 'adult' : 'adults'}, {room.children}{' '}
-              {room.children === 1 ? 'child' : 'children'} · {formatMoney(room.totalCents, room.currency)}
+              <strong>{room.title}</strong> ·{' '}
+              {p(`${room.adults} ${room.adults === 1 ? 'adult' : 'adults'}, ${room.children} ${room.children === 1 ? 'child' : 'children'}`)} ·{' '}
+              {formatMoney(room.totalCents, room.currency)}
             </li>
           ))}
         </ul>
         {selectedCurrency ? (
           <p>
-            Total for stay: <strong>{formatMoney(selectedTotalCents, selectedCurrency)}</strong>
+            {p('Total for stay:')} <strong>{formatMoney(selectedTotalCents, selectedCurrency)}</strong>
           </p>
         ) : null}
         <p className={styles.formHint}>
@@ -222,7 +223,7 @@ export function HotelRoomSelection({
         ) : null}
         <div className="form-actions checkout-actions">
           <button type="button" className="btn" disabled={isBooking} onClick={() => setReviewing(false)}>
-            Back
+            {p('Back')}
           </button>
           <button
             type="button"
@@ -382,7 +383,7 @@ export function HotelRoomSelection({
           {selectedCurrency ? (
             <p>{t('totalForStay')} <strong>{formatMoney(selectedTotalCents, selectedCurrency)}</strong></p>
           ) : null}
-          {!canBook ? <p className={styles.formHint}>Assign at least one guest to each room and include an adult.</p> : null}
+          {!canBook ? <p className={styles.formHint}>{p('Assign at least one guest to each room and include an adult.')}</p> : null}
           <p className={styles.formHint}>{p('Next you see a summary. Checkout there starts a 10-minute hold on all selected rooms.')}</p>
           {bookingError && nonDateFieldErrors.length > 0 ? (
             <Alert variant="error" title={t('weCouldntStartYourBooking')} hint={bookingError.hint}>

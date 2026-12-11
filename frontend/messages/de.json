@@ -3112,7 +3112,10 @@
     "lowerAdult": "Erwachsener",
     "lowerChild": "Kind",
     "lowerInfant": "Kleinkind",
-    "PrintableVersionLight": "Druckversion (hell)"
+    "PrintableVersionLight": "Druckversion (hell)",
+    "Back": "Zurück",
+    "TotalForStay": "Gesamt für den Aufenthalt:",
+    "AssignAtLeastOneGuestToEachRoomAndIncludeAnAdult": "Weisen Sie jedem Zimmer mindestens einen Gast zu und geben Sie einen Erwachsenen an."
   },
   "phrasePatterns": {
     "seatsLeft": "{n, plural, one {# Sitzplatz frei} other {# Sitzplätze frei}}",

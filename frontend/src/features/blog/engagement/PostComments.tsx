@@ -3,6 +3,7 @@
 import { useFriendlyError } from '@/lib/useFriendlyError';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { usePhrase } from '@/i18n/phrases';
 import { useState } from 'react';
 import {
   addComment, COMMENTS_PER_PAGE, deleteComment, editComment, postCommentsPageKey, postHref,
@@ -38,6 +39,7 @@ export function PostComments({ post }: { post: PostDetail }) {
   const toFriendlyError = useFriendlyError();
   const t = useTranslations('adminHide');
   const tc = useTranslations('postComments');
+  const p = usePhrase();
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
@@ -96,7 +98,7 @@ export function PostComments({ post }: { post: PostDetail }) {
           {tc('weCouldntLoadTheComments')}
         </Alert>
       ) : (data?.comments ?? []).length === 0 ? (
-        <p className={styles.meta}>{emptyMessages.comments.title}.</p>
+        <p className={styles.meta}>{p(emptyMessages.comments.title)}.</p>
       ) : (
         <ol className={styles.commentList} aria-busy={comments.isValidating || undefined}>
           {data!.comments.map((comment) => {

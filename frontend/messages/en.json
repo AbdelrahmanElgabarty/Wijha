@@ -3111,7 +3111,10 @@
     "lowerAdult": "adult",
     "lowerChild": "child",
     "lowerInfant": "infant",
-    "PrintableVersionLight": "Printable version (light)"
+    "PrintableVersionLight": "Printable version (light)",
+    "Back": "Back",
+    "TotalForStay": "Total for stay:",
+    "AssignAtLeastOneGuestToEachRoomAndIncludeAnAdult": "Assign at least one guest to each room and include an adult."
   },
   "phrasePatterns": {
     "seatsLeft": "{n, plural, one {# seat left} other {# seats left}}",

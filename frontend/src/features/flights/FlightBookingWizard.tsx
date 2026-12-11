@@ -617,7 +617,7 @@ export function FlightBookingWizard({
 
           <div className="form-actions checkout-actions">
             <button type="button" className="btn" onClick={() => setStep(2)} disabled={submitting}>
-              Back
+              {p('Back')}
             </button>
             <button
               type="button"
