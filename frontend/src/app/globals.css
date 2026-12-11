@@ -1305,25 +1305,31 @@ a.btn {
   list-style: none;
 }
 .site-footer-contributors {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xs, 0.75rem);
 }
 .site-footer-contributors h2 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--font-size-sm);
+  display: inline;
+  margin: 0;
+  font-size: inherit;
   color: var(--foreground);
 }
 .site-footer-contributors ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  display: inline;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.site-footer-contributors li {
+  display: inline;
+}
+.site-footer-contributors li::before {
+  content: ' · ';
+}
+.site-footer-contributors li:first-child::before {
+  content: ': ';
+}
 .site-footer-contributors a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target);
   color: var(--foreground);
 }
 .site-footer-links a {
