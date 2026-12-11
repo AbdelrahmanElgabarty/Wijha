@@ -40,10 +40,16 @@ export class HttpExchangeRateProvider implements ExchangeRateProvider {
   private static readonly TIMEOUT_MS = 5000;
 
   async fetchLatest(base: string): Promise<FetchedRates> {
+    // FXF (evaluation): FX_FORCE_FAIL=true makes every call fail like an unreachable API, without touching the key.
+    if (process.env.FX_FORCE_FAIL === 'true') {
+      throw new Error('FX API call disabled by FX_FORCE_FAIL');
+    }
     const apiKey = process.env.FX_API_KEY;
-    const url = new URL(HttpExchangeRateProvider.BASE_URL);
+    // FX_API_BASE_URL overrides the endpoint (FXF in the evaluation: point it at an unreachable URL to make the call fail).
+    const url = new URL(process.env.FX_API_BASE_URL || HttpExchangeRateProvider.BASE_URL);
     url.searchParams.set('base', base);
-    if (apiKey) url.searchParams.set('api_key', apiKey);
+    // The key only ever goes to the real FXRatesAPI host, never to an overridden URL.
+    if (apiKey && !process.env.FX_API_BASE_URL) url.searchParams.set('api_key', apiKey);
 
     // The request itself carries FX_API_KEY in its query string. A network-level failure from
     // `fetch` (DNS, connection reset, timeout) can embed the request URL in its own message, so
