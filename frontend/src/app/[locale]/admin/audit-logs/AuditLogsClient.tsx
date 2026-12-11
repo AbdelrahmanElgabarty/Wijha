@@ -17,25 +17,70 @@ function actionWords(action: string) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** Ids and bookkeeping keys an admin never needs to read (final test B1: "operationId status:6b16…"). */
+const HIDDEN_KEYS = new Set(['operationId', 'reportId', 'idempotencyKey']);
+
+/** "SUSPENDED" -> "Suspended", "camelCase" -> "Camel case"; anything else as readable text. */
+function words(value: string) {
+  const spaced = value.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+function show(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'string') return /^[A-Z][A-Z_]+$/.test(value) ? words(value) : value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (Array.isArray(value)) return value.map(show).join(', ');
+  return Object.entries(value as Record<string, unknown>).map(([key, inner]) => `${words(key)}: ${show(inner)}`).join(', ');
+}
+
+/**
+ * Final test B1/B11: details as sentences, not JSON. A before/after pair becomes one row per changed field
+ * ("Status: Suspended → Active"); bookkeeping ids are left out; other keys are labelled in words.
+ */
+export function describeDetails(details: AuditLogEntry['details']): { label: string; value: string }[] {
+  const source = (details ?? {}) as Record<string, unknown>;
+  const rows: { label: string; value: string }[] = [];
+  const before = source.before && typeof source.before === 'object' ? (source.before as Record<string, unknown>) : null;
+  const after = source.after && typeof source.after === 'object' ? (source.after as Record<string, unknown>) : null;
+  if (before || after) {
+    const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])];
+    for (const key of keys) rows.push({ label: words(key), value: `${show(before?.[key])} → ${show(after?.[key])}` });
+  }
+  for (const [key, value] of Object.entries(source)) {
+    if (key === 'before' || key === 'after' || HIDDEN_KEYS.has(key)) continue;
+    rows.push({ label: words(key), value: show(value) });
+  }
+  return rows;
+}
+
 function Details({ details }: { details: AuditLogEntry['details'] }) {
-  const entries = Object.entries(details ?? {});
-  if (!entries.length) return <>—</>;
+  const rows = describeDetails(details);
+  if (!rows.length) return <>—</>;
   return <dl className={styles.details}>
-    {entries.map(([key, value]) => <div key={key}>
-      <dt className="field-hint">{key}</dt>
-      <dd>{typeof value === 'string' ? value : JSON.stringify(value)}</dd>
+    {rows.map(({ label, value }) => <div key={label} className={styles.detailRow}>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
     </div>)}
   </dl>;
+}
+
+/** Final test B11: a person or item by name, with the database id kept small for support questions. */
+function Named({ name, sub, id }: { name?: string; sub?: string; id: string }) {
+  return <div className={styles.named}>
+    <span className={styles.name}>{name ?? <span className={styles.gone}>No longer exists</span>}</span>
+    {sub ? <span className={styles.sub}>{sub}</span> : null}
+    <span className={styles.id} title="Database id">{id}</span>
+  </div>;
 }
 
 const columns: TableColumn<AuditLogEntry>[] = [
   { id: 'created', header: 'When', cell: ({ createdAt }) =>
     <time dateTime={createdAt}>{formatInZone(createdAt, 'UTC', { showZone: true })}</time> },
-  { id: 'action', header: 'Action', cell: (entry) => actionWords(entry.action) },
-  { id: 'actor', header: 'Actor ID', cell: (entry) => entry.actorId },
-  { id: 'type', header: 'Target type', cell: (entry) => entry.targetType },
-  { id: 'target', header: 'Target ID', cell: (entry) => entry.targetId },
-  { id: 'details', header: 'Details', cell: (entry) => <Details details={entry.details} /> },
+  { id: 'action', header: 'Action', cell: (entry) => <span className={styles.action}>{actionWords(entry.action)}</span> },
+  { id: 'actor', header: 'By', cell: (entry) => <Named name={entry.actorName} sub={entry.actorEmail} id={entry.actorId} /> },
+  { id: 'target', header: 'Target', cell: (entry) => <Named name={entry.targetLabel} sub={words(entry.targetType)} id={entry.targetId} /> },
+  { id: 'details', header: 'Change', cell: (entry) => <Details details={entry.details} /> },
 ];
 
 export function AuditLogsClient() {

@@ -6965,3 +6965,12 @@ Related Requirement: ACC-13, FLT-01, HTL-01
 Prompt: Final test note B3: the temporary password field on /admin/moderators/new needs Show/Hide; the airline moderator home's two plain links look bad: make proper tiles (icon, title, short description, whole tile clickable, light/dark, RTL, 375 px) with the existing tokens, and the same for /hotel and /admin if they use plain links.
 How the output was used: The temporary password uses the shared PasswordField (Show/Hide). A new ActionTiles component (whole tile is one link, stroke icons in currentColor, logical properties, auto-fill grid that becomes one column on a phone) replaces the plain link lists on /airline (My flights, Policies, Airline profile) and /hotel (six pages). /admin already used tiles and was left as is.
 Verification: Airline, hotel moderator and admin page suites; tsc.
+
+================================================
+Date: 2026-12-11
+Student: Ahmed Sanad
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN-07
+Prompt: Final test notes B1 and B11: the audit log shows database ids for the actor and target and raw JSON such as operationId status:6b16f8e5:... before {"status":"SUSPENDED"} after {"status":"ACTIVE"}. Show it human-readably: "Suspended → Active", who did it, the target by name, the time.
+How the output was used: GET /api/admin/audit-logs now adds the actor's name and email and a readable target label (account name and email, provider name, post or itinerary title, the start of a comment or review), read in one query per collection for the page, best effort (a deleted target keeps only its id). The page shows By and Target by name with the id small underneath, and a Change column that turns before/after into "Status: Suspended → Active", hides bookkeeping ids (operationId, reportId) and labels other keys in words. The OpenAPI snapshot and schema.d.ts were regenerated from the nest-built backend and kept in the committed order.
+Verification: describeDetails unit tests with the exact note's data; audit list page tests; tsc.

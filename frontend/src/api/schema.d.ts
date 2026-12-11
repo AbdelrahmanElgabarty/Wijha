@@ -540,6 +540,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/reset-password/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tell whether a password-reset link still works, without using it.
+         * @description valid=false for an unknown, expired, already used or replaced link (one answer for all). Nothing is consumed.
+         */
+        post: operations["AuthController_checkResetToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/register": {
         parameters: {
             query?: never;
@@ -3060,6 +3080,17 @@ export interface components {
              */
             newPassword: string;
         };
+        CheckResetTokenDto: {
+            /**
+             * @description The `token` query parameter of the link in the email.
+             * @example k3J...base64url...
+             */
+            token: string;
+        };
+        CheckResetTokenResponseDto: {
+            /** @description false when the link is unknown, expired, already used or replaced by a newer request (one answer for all). */
+            valid: boolean;
+        };
         RegisterDto: {
             /** @example Ali Hassan */
             name: string;
@@ -3094,10 +3125,10 @@ export interface components {
         };
         ChangePasswordDto: {
             /**
-             * @description The password the user has now.
+             * @description The password the user has now. Required unless the account must change a temporary password.
              * @example Passw0rdOK
              */
-            currentPassword: string;
+            currentPassword?: string;
             /**
              * @description At least 8 characters, with at least one letter and one digit. At most 72 bytes in UTF-8.
              * @example N3wPassw0rd
@@ -4670,16 +4701,16 @@ export interface components {
              */
             infantFareCents: number;
             /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
+            /**
              * @description Extra-baggage fees for this segment in cents
              * @example 3000
              */
             baggageFeeCents: number;
             flight: components["schemas"]["FlightResponseDto"];
-            /**
-             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
-             * @example 22500
-             */
-            childFareCents: number;
         };
         PassengerCountsDto: {
             /** @example 2 */
@@ -5052,15 +5083,15 @@ export interface components {
              */
             infantFareCents: number;
             /**
-             * @description Extra-baggage fees for this segment in cents
-             * @example 3000
-             */
-            baggageFeeCents: number;
-            /**
              * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
              * @example 22500
              */
             childFareCents: number;
+            /**
+             * @description Extra-baggage fees for this segment in cents
+             * @example 3000
+             */
+            baggageFeeCents: number;
         };
         FlightBookingResponseDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0f */
@@ -5092,6 +5123,11 @@ export interface components {
              */
             infantFareCents: number;
             /**
+             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
+             * @example 22500
+             */
+            childFareCents: number;
+            /**
              * @description Total to pay in cents
              * @example 139500
              */
@@ -5120,11 +5156,6 @@ export interface components {
             holdExpiresAt: string | null;
             /** @example 2026-11-07T12:00:00.000Z */
             createdAt: string;
-            /**
-             * @description Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid.
-             * @example 22500
-             */
-            childFareCents: number;
         };
         CabinResponseDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0f */
@@ -5920,6 +5951,16 @@ export interface components {
             id: string;
             /** @description Authenticated actor identifier supplied by the trusted action service. */
             actorId: string;
+            /**
+             * @description Final test B11: the actor account name, when it still exists.
+             * @example Platform Admin
+             */
+            actorName?: string;
+            /**
+             * @description Final test B11: the actor account email, when it still exists.
+             * @example admin@example.com
+             */
+            actorEmail?: string;
             /** @example USER_SUSPENDED */
             action: string;
             /** @example User */
@@ -5929,6 +5970,11 @@ export interface components {
              * @example CAI
              */
             targetId: string;
+            /**
+             * @description Final test B11: a readable name for the target (account name and email, provider name, post or itinerary title, the start of a comment or review). Absent when the target no longer exists.
+             * @example Mona Hassan (mona@example.com)
+             */
+            targetLabel?: string;
             /**
              * @description Safe administrative JSON context; never credentials, cookies, tokens or card data.
              * @example {
@@ -8435,6 +8481,47 @@ export interface operations {
                 content?: never;
             };
             /** @description Field-level errors: newPassword breaks the rules or is one of the last 5 passwords (token not consumed), or token is invalid, expired, already used or replaced (one message for all of them). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+            /** @description More than 10 requests from this IP in 15 minutes. Retry-After header gives the seconds to wait. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_checkResetToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckResetTokenDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckResetTokenResponseDto"];
+                };
+            };
+            /** @description Missing or malformed token */
             400: {
                 headers: {
                     [name: string]: unknown;

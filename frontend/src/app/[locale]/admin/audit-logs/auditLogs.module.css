@@ -17,3 +17,51 @@
 .details dd {
   margin: 0;
 }
+
+.detailRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
+
+.detailRow dt {
+  color: var(--muted);
+}
+
+.detailRow dt::after {
+  content: ':';
+}
+
+.action {
+  font-weight: 600;
+}
+
+.named {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  color: var(--muted);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.id {
+  color: var(--muted);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.gone {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 400;
+}

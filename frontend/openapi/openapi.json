@@ -3059,6 +3059,59 @@
         ]
       }
     },
+    "/api/auth/reset-password/check": {
+      "post": {
+        "description": "valid=false for an unknown, expired, already used or replaced link (one answer for all). Nothing is consumed.",
+        "operationId": "AuthController_checkResetToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckResetTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResetTokenResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or malformed token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "More than 10 requests from this IP in 15 minutes. Retry-After header gives the seconds to wait.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Tell whether a password-reset link still works, without using it.",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/register": {
       "post": {
         "description": "Also emails a verification link (ACC-02, sent in the background; a send failure never fails registration). The account starts with emailVerified=false; GET /api/auth/verify-email verifies it.",
@@ -16186,6 +16239,32 @@
           "newPassword"
         ]
       },
+      "CheckResetTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The `token` query parameter of the link in the email.",
+            "example": "k3J...base64url..."
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "CheckResetTokenResponseDto": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "false when the link is unknown, expired, already used or replaced by a newer request (one answer for all)."
+          }
+        },
+        "required": [
+          "valid"
+        ]
+      },
       "RegisterDto": {
         "type": "object",
         "properties": {
@@ -16255,7 +16334,7 @@
           "currentPassword": {
             "type": "string",
             "example": "Passw0rdOK",
-            "description": "The password the user has now."
+            "description": "The password the user has now. Required unless the account must change a temporary password."
           },
           "newPassword": {
             "type": "string",
@@ -16265,7 +16344,6 @@
           }
         },
         "required": [
-          "currentPassword",
           "newPassword"
         ]
       },
@@ -19494,6 +19572,11 @@
             "example": 4500,
             "description": "Fare per infant in cents"
           },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
+          },
           "baggageFeeCents": {
             "type": "number",
             "example": 3000,
@@ -19501,11 +19584,6 @@
           },
           "flight": {
             "$ref": "#/components/schemas/FlightResponseDto"
-          },
-          "childFareCents": {
-            "type": "number",
-            "example": 22500,
-            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -20282,15 +20360,15 @@
             "example": 4500,
             "description": "Fare per infant in cents"
           },
-          "baggageFeeCents": {
-            "type": "number",
-            "example": 3000,
-            "description": "Extra-baggage fees for this segment in cents"
-          },
           "childFareCents": {
             "type": "number",
             "example": 22500,
             "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
+          },
+          "baggageFeeCents": {
+            "type": "number",
+            "example": 3000,
+            "description": "Extra-baggage fees for this segment in cents"
           }
         },
         "required": [
@@ -20355,6 +20433,11 @@
             "example": 4500,
             "description": "Fare per infant in cents"
           },
+          "childFareCents": {
+            "type": "number",
+            "example": 22500,
+            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
+          },
           "totalCents": {
             "type": "number",
             "example": 139500,
@@ -20394,11 +20477,6 @@
           "createdAt": {
             "type": "string",
             "example": "2026-11-07T12:00:00.000Z"
-          },
-          "childFareCents": {
-            "type": "number",
-            "example": 22500,
-            "description": "Fare per child (2-11) in cents: half the cabin fare. Bookings made before that rule show the full fare their children paid."
           }
         },
         "required": [
@@ -21897,6 +21975,16 @@
             "type": "string",
             "description": "Authenticated actor identifier supplied by the trusted action service."
           },
+          "actorName": {
+            "type": "string",
+            "description": "Final test B11: the actor account name, when it still exists.",
+            "example": "Platform Admin"
+          },
+          "actorEmail": {
+            "type": "string",
+            "description": "Final test B11: the actor account email, when it still exists.",
+            "example": "admin@example.com"
+          },
           "action": {
             "type": "string",
             "example": "USER_SUSPENDED"
@@ -21909,6 +21997,11 @@
             "type": "string",
             "description": "Original target identifier; not restricted to MongoDB ObjectIds.",
             "example": "CAI"
+          },
+          "targetLabel": {
+            "type": "string",
+            "description": "Final test B11: a readable name for the target (account name and email, provider name, post or itinerary title, the start of a comment or review). Absent when the target no longer exists.",
+            "example": "Mona Hassan (mona@example.com)"
           },
           "details": {
             "type": "object",
@@ -22643,11 +22736,11 @@
             "example": "674a1b2c3d4e5f6a7b8c9d0e"
           },
           "kind": {
-            "type": "string",
             "enum": [
               "HOTEL",
               "FLIGHT"
             ],
+            "type": "string",
             "example": "HOTEL"
           },
           "refId": {
@@ -22662,26 +22755,26 @@
           },
           "checkIn": {
             "type": "string",
-            "example": "2027-03-01",
             "nullable": true,
+            "example": "2027-03-01",
             "description": "Hotels: check-in of the saved stay. null for a flight."
           },
           "checkOut": {
             "type": "string",
-            "example": "2027-03-04",
             "nullable": true,
+            "example": "2027-03-04",
             "description": "Hotels: check-out of the saved stay. null for a flight."
           },
           "departureAt": {
             "type": "string",
-            "example": "2027-03-01T08:30:00.000Z",
             "nullable": true,
+            "example": "2027-03-01T08:30:00.000Z",
             "description": "Flights: departure time (UTC). null for a hotel."
           },
           "departureTimeZone": {
             "type": "string",
-            "example": "Europe/London",
             "nullable": true,
+            "example": "Europe/London",
             "description": "Flights: IANA time zone of the departure airport, to show departureAt in local time. null for a hotel, and for a flight saved before this field existed."
           }
         },

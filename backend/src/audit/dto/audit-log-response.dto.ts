@@ -12,6 +12,12 @@ export class AuditLogResponseDto {
   })
   actorId: string;
 
+  @ApiPropertyOptional({ description: 'Final test B11: the actor account name, when it still exists.', example: 'Platform Admin' })
+  actorName?: string;
+
+  @ApiPropertyOptional({ description: 'Final test B11: the actor account email, when it still exists.', example: 'admin@example.com' })
+  actorEmail?: string;
+
   @ApiProperty({ example: 'USER_SUSPENDED' })
   action: string;
 
@@ -24,6 +30,13 @@ export class AuditLogResponseDto {
     example: 'CAI',
   })
   targetId: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Final test B11: a readable name for the target (account name and email, provider name, post or itinerary title, the start of a comment or review). Absent when the target no longer exists.',
+    example: 'Mona Hassan (mona@example.com)',
+  })
+  targetLabel?: string;
 
   @ApiPropertyOptional({
     type: 'object',

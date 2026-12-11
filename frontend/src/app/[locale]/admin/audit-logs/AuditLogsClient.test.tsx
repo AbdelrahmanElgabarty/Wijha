@@ -41,11 +41,11 @@ it('sends no privileged request for a non-admin outside the route guard', () => 
   expect(http).not.toHaveBeenCalled();
 });
 
-it('lists entries read-only, with action words and details', async () => {
+it('lists entries read-only, with action words and details in words (the report id is bookkeeping and hidden, final test B1)', async () => {
   mount();
   const table = await screen.findByRole('table', { name: 'Audit log entries' });
   expect(http).toHaveBeenCalledExactlyOnceWith('/api/admin/audit-logs?page=1&limit=10', expect.objectContaining({ method: 'GET' }));
-  for (const text of ['Report resolved hidden', 'admin-1', 'post-1', 'report-1', '{"a":1}']) {
+  for (const text of ['Report resolved hidden', 'admin-1', 'post-1', 'A: 1']) {
     expect(within(table).getByText(text)).toBeVisible();
   }
   expect(within(table).queryByRole('button')).toBeNull();
