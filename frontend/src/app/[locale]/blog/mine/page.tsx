@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/PageHeader';
 import { RequireAuth } from '@/components/RequireAuth';
 import { MyPosts } from '@/features/blog/MyPosts';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
   return { ...(await pageMetadata(params, 'myPostsBlog')), robots: { index: false } };
 }

@@ -9,12 +9,20 @@
 ✓ Compiled successfully in 8.9s
   Running TypeScript ...
   Finished TypeScript in 19.1s ...
+- Environments: .env.local
+✓ Running next.config.ts took 73ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.0s
+  Running TypeScript ...
+  Finished TypeScript in 10.4s ...
   Collecting page data using 19 workers ...
   Generating static pages using 19 workers (0/134) ...
   Generating static pages using 19 workers (33/134) 
   Generating static pages using 19 workers (66/134) 
   Generating static pages using 19 workers (100/134) 
 ✓ Generating static pages using 19 workers (134/134) in 1218ms
+✓ Generating static pages using 19 workers (134/134) in 943ms
   Finalizing page optimization ...
 
 Route (app)
@@ -28,6 +36,7 @@ Route (app)
 │ ├ ● /en/account
 │ ├ ● /ar/account
 │ └ ● /de/account
+├ ƒ /[locale]/account
 ├ ƒ /[locale]/admin
 ├ ƒ /[locale]/admin/accounts
 ├ ƒ /[locale]/admin/analytics
@@ -51,6 +60,7 @@ Route (app)
 │ ├ ● /en/blog/mine
 │ ├ ● /ar/blog/mine
 │ └ ● /de/blog/mine
+├ ƒ /[locale]/blog/mine
 ├   /[locale]/blog/new
 │ ├ ● /en/blog/new
 │ ├ ● /ar/blog/new
@@ -66,6 +76,10 @@ Route (app)
 │ ├ ● /en/bookings/hotels
 │ ├ ● /ar/bookings/hotels
 │ └ ● /de/bookings/hotels
+├ ƒ /[locale]/bookings
+├ ƒ /[locale]/bookings/flights
+├ ƒ /[locale]/bookings/flights/[id]
+├ ƒ /[locale]/bookings/hotels
 ├ ƒ /[locale]/bookings/hotels/[id]
 ├   /[locale]/change-password
 │ ├ ● /en/change-password
@@ -91,6 +105,8 @@ Route (app)
 │ ├ ● /en/flights
 │ ├ ● /ar/flights
 │ └ ● /de/flights
+├ ƒ /[locale]/favourites
+├ ƒ /[locale]/flights
 ├ ƒ /[locale]/flights/[id]
 ├ ƒ /[locale]/flights/[id]/book
 ├   /[locale]/forgot-password
@@ -115,6 +131,10 @@ Route (app)
 │ ├ ● /en/itineraries
 │ ├ ● /ar/itineraries
 │ └ ● /de/itineraries
+├ ƒ /[locale]/hotels
+├ ƒ /[locale]/hotels/[id]
+├ ƒ /[locale]/hotels/[id]/book
+├ ƒ /[locale]/itineraries
 ├ ƒ /[locale]/itineraries/[id]
 ├ ƒ /[locale]/itineraries/[id]/bookings
 ├ ƒ /[locale]/itineraries/[id]/budget
@@ -125,6 +145,7 @@ Route (app)
 │ ├ ● /en/itineraries/new
 │ ├ ● /ar/itineraries/new
 │ └ ● /de/itineraries/new
+├ ƒ /[locale]/itineraries/new
 ├   /[locale]/login
 │ ├ ● /en/login
 │ ├ ● /ar/login
@@ -133,6 +154,7 @@ Route (app)
 │ ├ ● /en/notifications
 │ ├ ● /ar/notifications
 │ └ ● /de/notifications
+├ ƒ /[locale]/notifications
 ├   /[locale]/register
 │ ├ ● /en/register
 │ ├ ● /ar/register
