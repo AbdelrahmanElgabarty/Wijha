@@ -80,8 +80,8 @@ export interface FlightTimeSummary {
   minutes: number;
   /** Calendar days between the local departure date and the local arrival date (0 = same day, 1 = next day). */
   dayOffset: number;
-  /** Set when the times look wrong: not after departure, or longer than 20 hours. */
-  warning?: string;
+  /** Set when the times look wrong: not after departure, or longer than 20 hours (the text is in en.json). */
+  warning?: 'NOT_AFTER' | 'TOO_LONG';
 }
 
 const LONGEST_FLIGHT_MINUTES = 20 * 60;
@@ -95,7 +95,6 @@ export function summarizeFlightTime(
   departureZone: string | undefined,
   arrivalLocal: string,
   arrivalZone: string | undefined,
-  arrivalAirport = 'the arrival airport',
 ): FlightTimeSummary | null {
   if (!departureZone || !arrivalZone || !LOCAL_DATE_TIME.test(departureLocal) || !LOCAL_DATE_TIME.test(arrivalLocal)) return null;
   const departure = localToUtcMs(departureLocal, departureZone);
@@ -104,8 +103,8 @@ export function summarizeFlightTime(
   const minutes = Math.round((arrival - departure) / 60_000);
   const dayOffset = Math.round((Date.UTC(...ymd(arrivalLocal)) - Date.UTC(...ymd(departureLocal))) / 86_400_000);
   const summary: FlightTimeSummary = { minutes, dayOffset };
-  if (minutes <= 0) summary.warning = `The arrival is not after the departure. Enter the arrival in ${arrivalAirport}'s local time.`;
-  else if (minutes > LONGEST_FLIGHT_MINUTES) summary.warning = `That is over 20 hours. Check that the arrival is in ${arrivalAirport}'s local time.`;
+  if (minutes <= 0) summary.warning = 'NOT_AFTER';
+  else if (minutes > LONGEST_FLIGHT_MINUTES) summary.warning = 'TOO_LONG';
   return summary;
 }
 
@@ -113,18 +112,10 @@ function ymd(local: string): [number, number, number] {
   return [Number(local.slice(0, 4)), Number(local.slice(5, 7)) - 1, Number(local.slice(8, 10))];
 }
 
-/** "7 h 5 min", "45 min", "-2 h 0 min". */
-export function formatFlightMinutes(minutes: number): string {
-  const sign = minutes < 0 ? '-' : '';
+/** Splits a (possibly negative) flight time into the parts the en.json texts take: 425 -> { sign: '', hours: 7, minutes: 5 }. */
+export function flightMinutesParts(minutes: number): { sign: string; hours: number; minutes: number } {
   const abs = Math.abs(minutes);
-  const hours = Math.floor(abs / 60);
-  return hours > 0 ? `${sign}${hours} h ${abs % 60} min` : `${sign}${abs} min`;
-}
-
-/** "lands same day", "lands +1 day", "lands -1 day". */
-export function describeDayOffset(dayOffset: number): string {
-  if (dayOffset === 0) return 'lands same day';
-  return `lands ${dayOffset > 0 ? '+' : ''}${dayOffset} day${Math.abs(dayOffset) === 1 ? '' : 's'}`;
+  return { sign: minutes < 0 ? '-' : '', hours: Math.floor(abs / 60), minutes: abs % 60 };
 }
 
 /** Final test B2: "Asia/Dubai (UTC+4)", so each airport's time zone reads clearly next to its time. */

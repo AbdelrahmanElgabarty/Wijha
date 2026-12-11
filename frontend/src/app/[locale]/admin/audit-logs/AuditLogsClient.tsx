@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { adminAuditLogsPath, type AuditLogEntry } from '@/api/admin';
 import { usePaginated } from '@/api/usePaginated';
 import { useAuth } from '@/components/AuthProvider';
@@ -67,21 +68,13 @@ function Details({ details }: { details: AuditLogEntry['details'] }) {
 
 /** Final test B11: a person or item by name, with the database id kept small for support questions. */
 function Named({ name, sub, id }: { name?: string; sub?: string; id: string }) {
+  const t = useTranslations('auditLogs');
   return <div className={styles.named}>
-    <span className={styles.name}>{name ?? <span className={styles.gone}>No longer exists</span>}</span>
+    <span className={styles.name}>{name ?? <span className={styles.gone}>{t('gone')}</span>}</span>
     {sub ? <span className={styles.sub}>{sub}</span> : null}
-    <span className={styles.id} title="Database id">{id}</span>
+    <span className={styles.id} title={t('databaseId')}>{id}</span>
   </div>;
 }
-
-const columns: TableColumn<AuditLogEntry>[] = [
-  { id: 'created', header: 'When', cell: ({ createdAt }) =>
-    <time dateTime={createdAt}>{formatInZone(createdAt, 'UTC', { showZone: true })}</time> },
-  { id: 'action', header: 'Action', cell: (entry) => <span className={styles.action}>{actionWords(entry.action)}</span> },
-  { id: 'actor', header: 'By', cell: (entry) => <Named name={entry.actorName} sub={entry.actorEmail} id={entry.actorId} /> },
-  { id: 'target', header: 'Target', cell: (entry) => <Named name={entry.targetLabel} sub={words(entry.targetType)} id={entry.targetId} /> },
-  { id: 'details', header: 'Change', cell: (entry) => <Details details={entry.details} /> },
-];
 
 export function AuditLogsClient() {
   const { user, loading } = useAuth();
@@ -90,15 +83,30 @@ export function AuditLogsClient() {
 }
 
 function AuditLogList() {
+  const t = useTranslations('auditLogs');
   const list = usePaginated<AuditLogEntry>(adminAuditLogsPath);
+  // Known actions and target types are in en.json; one the backend adds later still reads as words.
+  const actionLabel = (action: string) => (t.has(`action.${action}` as 'action.CONTENT_HIDDEN') ? t(`action.${action}` as 'action.CONTENT_HIDDEN') : actionWords(action));
+  const typeLabel = (type: string) => {
+    const key = type.toUpperCase();
+    return t.has(`targetType.${key}` as 'targetType.USER') ? t(`targetType.${key}` as 'targetType.USER') : words(type);
+  };
+  const columns: TableColumn<AuditLogEntry>[] = [
+    { id: 'created', header: t('column.when'), cell: ({ createdAt }) =>
+      <time dateTime={createdAt}>{formatInZone(createdAt, 'UTC', { showZone: true })}</time> },
+    { id: 'action', header: t('column.action'), cell: (entry) => <span className={styles.action}>{actionLabel(entry.action)}</span> },
+    { id: 'actor', header: t('column.by'), cell: (entry) => <Named name={entry.actorName} sub={entry.actorEmail} id={entry.actorId} /> },
+    { id: 'target', header: t('column.target'), cell: (entry) => <Named name={entry.targetLabel} sub={typeLabel(entry.targetType)} id={entry.targetId} /> },
+    { id: 'details', header: t('column.change'), cell: (entry) => <Details details={entry.details} /> },
+  ];
 
   return <div className={styles.page}>
-    <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Audit logs' }]} />
-    <PageHeader title="Audit logs" description="Administrator actions, newest first. This list is read-only." />
+    <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: t('title') }]} />
+    <PageHeader title={t('title')} description={t('description')} />
     <Card>
-      <DataTable caption="Audit log entries" columns={columns} rows={list.items} rowKey={(entry) => entry.id}
+      <DataTable caption={t('caption')} columns={columns} rows={list.items} rowKey={(entry) => entry.id}
         isLoading={list.isLoading} error={list.error} onRetry={() => void list.revalidate()}
-        emptyTitle="No audit log entries" />
+        emptyTitle={t('empty')} />
       {!list.error && list.data && list.data.total > 0 && <Pagination {...list.data} onPageChange={list.setPage} />}
     </Card>
   </div>;

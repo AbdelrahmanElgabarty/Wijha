@@ -322,7 +322,15 @@
   "airlineFlights": {
     "roundTripHint": "",
     "returnPrefilled": "",
-    "createReturn": ""
+    "createReturn": "",
+    "flightTime": "",
+    "durationHours": "",
+    "durationMinutes": "",
+    "landsSameDay": "",
+    "landsDayOffset": "",
+    "warningNotAfter": "",
+    "warningTooLong": "",
+    "theArrivalAirport": ""
   },
   "adminReports": {
     "title": "",
@@ -393,5 +401,74 @@
     },
     "uncertain": "",
     "loadFailed": ""
+  },
+  "airlineHome": {
+    "tilesLabel": "",
+    "flightsTitle": "",
+    "flightsText": "",
+    "policiesTitle": "",
+    "policiesText": "",
+    "profileTitle": "",
+    "profileText": ""
+  },
+  "hotelHome": {
+    "tilesLabel": "",
+    "profileTitle": "",
+    "profileText": "",
+    "roomsTitle": "",
+    "roomsText": "",
+    "statusTitle": "",
+    "statusText": "",
+    "policiesTitle": "",
+    "policiesText": "",
+    "reservationsTitle": "",
+    "reservationsText": "",
+    "reviewsTitle": "",
+    "reviewsText": ""
+  },
+  "postComments": {
+    "deletedUser": ""
+  },
+  "flightCancel": {
+    "days": "",
+    "noTier": "",
+    "tier": ""
+  },
+  "auditLogs": {
+    "title": "",
+    "description": "",
+    "caption": "",
+    "empty": "",
+    "column": {
+      "when": "",
+      "action": "",
+      "by": "",
+      "target": "",
+      "change": ""
+    },
+    "gone": "",
+    "databaseId": "",
+    "action": {
+      "ADMIN_PASSWORD_RESET": "",
+      "CONTENT_DELETED": "",
+      "CONTENT_HIDDEN": "",
+      "MODERATOR_CREATED": "",
+      "PROVIDER_DEACTIVATED": "",
+      "PROVIDER_REACTIVATED": "",
+      "REPORT_DISMISSED": "",
+      "REPORT_RESOLVED_DELETED": "",
+      "REPORT_RESOLVED_HIDDEN": "",
+      "USER_REACTIVATED": "",
+      "USER_SUSPENDED": ""
+    },
+    "targetType": {
+      "USER": "",
+      "HOTEL": "",
+      "AIRLINE": "",
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    }
   }
 }

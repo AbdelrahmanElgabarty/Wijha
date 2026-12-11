@@ -41,22 +41,21 @@ describe('final test B2: flight time line and 4-digit years', () => {
   });
 
   it('works out the flight time across zones and the local day change', async () => {
-    const { summarizeFlightTime, formatFlightMinutes, describeDayOffset } = await import('./flightForm');
+    const { summarizeFlightTime, flightMinutesParts } = await import('./flightForm');
     // Cairo (UTC+2 in December) 10:00 -> Dubai (UTC+4) 15:20 is 3 h 20 min.
-    const short = summarizeFlightTime('2026-12-20T10:00', 'Africa/Cairo', '2026-12-20T15:20', 'Asia/Dubai', 'DXB')!;
-    expect(formatFlightMinutes(short.minutes)).toBe('3 h 20 min');
-    expect(describeDayOffset(short.dayOffset)).toBe('lands same day');
-    expect(short.warning).toBeUndefined();
+    const short = summarizeFlightTime('2026-12-20T10:00', 'Africa/Cairo', '2026-12-20T15:20', 'Asia/Dubai')!;
+    expect(short).toEqual({ minutes: 200, dayOffset: 0 });
+    expect(flightMinutesParts(short.minutes)).toEqual({ sign: '', hours: 3, minutes: 20 });
     // Cairo 22:00 -> Tokyo (UTC+9) 15:30 next day is 10 h 30 min, +1 day.
-    const night = summarizeFlightTime('2026-12-20T22:00', 'Africa/Cairo', '2026-12-21T15:30', 'Asia/Tokyo', 'HND')!;
-    expect(formatFlightMinutes(night.minutes)).toBe('10 h 30 min');
-    expect(describeDayOffset(night.dayOffset)).toBe('lands +1 day');
+    const night = summarizeFlightTime('2026-12-20T22:00', 'Africa/Cairo', '2026-12-21T15:30', 'Asia/Tokyo')!;
+    expect(night).toEqual({ minutes: 630, dayOffset: 1 });
+    expect(flightMinutesParts(-125)).toEqual({ sign: '-', hours: 2, minutes: 5 });
   });
 
   it('warns when the arrival is not after the departure or over 20 hours, and waits for both zones', async () => {
     const { summarizeFlightTime } = await import('./flightForm');
-    expect(summarizeFlightTime('2026-12-20T10:00', 'Africa/Cairo', '2026-12-20T10:00', 'Asia/Dubai', 'DXB')!.warning).toMatch(/not after/);
-    expect(summarizeFlightTime('2026-12-20T10:00', 'Africa/Cairo', '2026-12-21T12:00', 'Asia/Dubai', 'DXB')!.warning).toMatch(/over 20 hours/);
+    expect(summarizeFlightTime('2026-12-20T10:00', 'Africa/Cairo', '2026-12-20T10:00', 'Asia/Dubai')!.warning).toBe('NOT_AFTER');
+    expect(summarizeFlightTime('2026-12-20T10:00', 'Africa/Cairo', '2026-12-21T12:00', 'Asia/Dubai')!.warning).toBe('TOO_LONG');
     expect(summarizeFlightTime('2026-12-20T10:00', undefined, '2026-12-20T12:00', 'Asia/Dubai')).toBeNull();
   });
 

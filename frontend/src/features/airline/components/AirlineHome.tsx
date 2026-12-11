@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { ActionTiles } from '@/components/ActionTiles';
 import { Alert } from '@/components/Alert';
 import { PageHeader } from '@/components/PageHeader';
@@ -16,6 +17,7 @@ const LABELS: Record<string, string> = { SCHEDULED: 'Scheduled flights', DEPARTE
 
 /** FLT-01: the airline moderator's home. The server fills it in; if the server could not (expired session) the browser loads the airline. */
 export function AirlineHome({ initial }: { initial: AirlineHomeData }) {
+  const tiles = useTranslations('airlineHome');
   const { user } = useAuth();
   const airlineId = initial.airlineId ?? user?.airlineId ?? null;
   const { data, error, isLoading, mutate } = useApi<Airline>(airlineId ? airlineKey(airlineId) : null, { fallbackData: initial.airline });
@@ -50,11 +52,11 @@ export function AirlineHome({ initial }: { initial: AirlineHomeData }) {
         </ul>
       ) : null}
       <ActionTiles
-        label="Manage your airline"
+        label={tiles('tilesLabel')}
         tiles={[
-          { href: '/airline/flights', icon: 'plane', title: 'My flights', description: 'See, edit and cancel your flights and their bookings.' },
-          { href: '/airline/policies', icon: 'policy', title: 'Policies', description: 'Set baggage rules and cancellation refund tiers.' },
-          { href: '/airline/profile', icon: 'profile', title: 'Airline profile', description: 'Edit the airline name and code, and upload the logo.' },
+          { href: '/airline/flights', icon: 'plane', title: tiles('flightsTitle'), description: tiles('flightsText') },
+          { href: '/airline/policies', icon: 'policy', title: tiles('policiesTitle'), description: tiles('policiesText') },
+          { href: '/airline/profile', icon: 'profile', title: tiles('profileTitle'), description: tiles('profileText') },
         ]}
       />
     </>

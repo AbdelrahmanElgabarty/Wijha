@@ -45,10 +45,18 @@ it('lists entries read-only, with action words and details in words (the report 
   mount();
   const table = await screen.findByRole('table', { name: 'Audit log entries' });
   expect(http).toHaveBeenCalledExactlyOnceWith('/api/admin/audit-logs?page=1&limit=10', expect.objectContaining({ method: 'GET' }));
-  for (const text of ['Report resolved hidden', 'admin-1', 'post-1', 'A: 1']) {
+  for (const text of ['Report resolved: content hidden', 'Post', 'admin-1', 'post-1', 'A: 1']) {
     expect(within(table).getByText(text)).toBeVisible();
   }
   expect(within(table).queryByRole('button')).toBeNull();
+});
+
+it('reads an action or target type it has no text for as words', async () => {
+  http.mockImplementation(async () => page([{ ...entry, action: 'HOTEL_MERGED', targetType: 'GIFT_CARD' }]));
+  mount();
+  const table = await screen.findByRole('table', { name: 'Audit log entries' });
+  expect(within(table).getByText('Hotel merged')).toBeVisible();
+  expect(within(table).getByText('Gift card')).toBeVisible();
 });
 
 it('shows a dash when an entry has no details', async () => {

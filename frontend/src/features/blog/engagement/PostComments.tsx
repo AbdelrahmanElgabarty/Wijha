@@ -36,6 +36,7 @@ const lastPageFor = (count: number) => Math.max(1, Math.ceil(count / COMMENTS_PE
  */
 export function PostComments({ post }: { post: PostDetail }) {
   const t = useTranslations('adminHide');
+  const tc = useTranslations('postComments');
   const { user } = useAuth();
   const toast = useToast();
   const confirm = useConfirm();
@@ -105,7 +106,7 @@ export function PostComments({ post }: { post: PostDetail }) {
                 {/* Final test A12: the author line is a header, and a deleted account (ACC-12) is a muted label. */}
                 <p className={styles.commentHead}>
                   {comment.author.name === DELETED_USER ? (
-                    <span className={styles.deletedAuthor}>{DELETED_USER}</span>
+                    <span className={styles.deletedAuthor}>{tc('deletedUser')}</span>
                   ) : (
                     <span className={styles.commentAuthor}>{comment.author.name}</span>
                   )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ActionTiles } from '@/components/ActionTiles';
 import { useAuth } from '@/components/AuthProvider';
@@ -22,6 +23,7 @@ export function HotelHomeClient({
   initialHotelId: string | null;
   initialProfile?: HotelProfile;
 }) {
+  const tiles = useTranslations('hotelHome');
   const { user, loading } = useAuth();
   const cityName = useCityNames();
   const { nameOf: countryName } = useCountries();
@@ -77,14 +79,14 @@ export function HotelHomeClient({
       <section className={styles.destinationSection} aria-labelledby="hotel-pages-heading">
         <h2 id="hotel-pages-heading">Hotel management</h2>
         <ActionTiles
-          label="Hotel management pages"
+          label={tiles('tilesLabel')}
           tiles={[
-            { href: '/hotel/profile', icon: 'profile', title: 'Hotel profile', description: 'Details, amenities and up to 5 photos.' },
-            { href: '/hotel/rooms', icon: 'rooms', title: 'Rooms', description: 'Add rooms, prices and bookable dates.' },
-            { href: '/hotel/status', icon: 'calendar', title: 'Availability', description: 'Which rooms are free, booked or blocked.' },
-            { href: '/hotel/policies', icon: 'policy', title: 'Policies', description: 'Check-in and check-out times, refund tiers.' },
-            { href: '/hotel/reservations', icon: 'list', title: 'Reservations', description: 'Your guests, their dates and status.' },
-            { href: '/hotel/reviews', icon: 'star', title: 'Reviews', description: 'Read guest reviews and reply once to each.' },
+            { href: '/hotel/profile', icon: 'profile', title: tiles('profileTitle'), description: tiles('profileText') },
+            { href: '/hotel/rooms', icon: 'rooms', title: tiles('roomsTitle'), description: tiles('roomsText') },
+            { href: '/hotel/status', icon: 'calendar', title: tiles('statusTitle'), description: tiles('statusText') },
+            { href: '/hotel/policies', icon: 'policy', title: tiles('policiesTitle'), description: tiles('policiesText') },
+            { href: '/hotel/reservations', icon: 'list', title: tiles('reservationsTitle'), description: tiles('reservationsText') },
+            { href: '/hotel/reviews', icon: 'star', title: tiles('reviewsTitle'), description: tiles('reviewsText') },
           ]}
         />
       </section>

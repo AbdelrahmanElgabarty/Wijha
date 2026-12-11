@@ -321,7 +321,15 @@
   "airlineFlights": {
     "roundTripHint": "A round trip is two flights: this one and a return flight on the reversed route. You don't link them. Travellers who search with a return date see your outbound and return flights together and book both as one booking, with one payment and one reference.",
     "returnPrefilled": "Return flight: the airports are already reversed. Enter its own flight number and times.",
-    "createReturn": "Create the return flight"
+    "createReturn": "Create the return flight",
+    "flightTime": "Flight time: {duration}",
+    "durationHours": "{hours} h {minutes} min",
+    "durationMinutes": "{minutes} min",
+    "landsSameDay": "lands same day",
+    "landsDayOffset": "lands {sign}{days, plural, one {# day} other {# days}}",
+    "warningNotAfter": "The arrival is not after the departure. Enter the arrival in {airport}'s local time.",
+    "warningTooLong": "That is over 20 hours. Check that the arrival is in {airport}'s local time.",
+    "theArrivalAirport": "the arrival airport"
   },
   "adminReports": {
     "title": "Reports",
@@ -392,5 +400,74 @@
     },
     "uncertain": "The report may or may not have been resolved. Check the refreshed list before trying again.",
     "loadFailed": "We couldn't load the reports."
+  },
+  "airlineHome": {
+    "tilesLabel": "Manage your airline",
+    "flightsTitle": "My flights",
+    "flightsText": "See, edit and cancel your flights and their bookings.",
+    "policiesTitle": "Policies",
+    "policiesText": "Set baggage rules and cancellation refund tiers.",
+    "profileTitle": "Airline profile",
+    "profileText": "Edit the airline name and code, and upload the logo."
+  },
+  "hotelHome": {
+    "tilesLabel": "Hotel management pages",
+    "profileTitle": "Hotel profile",
+    "profileText": "Details, amenities and up to 5 photos.",
+    "roomsTitle": "Rooms",
+    "roomsText": "Add rooms, prices and bookable dates.",
+    "statusTitle": "Availability",
+    "statusText": "Which rooms are free, booked or blocked.",
+    "policiesTitle": "Policies",
+    "policiesText": "Check-in and check-out times, refund tiers.",
+    "reservationsTitle": "Reservations",
+    "reservationsText": "Your guests, their dates and status.",
+    "reviewsTitle": "Reviews",
+    "reviewsText": "Read guest reviews and reply once to each."
+  },
+  "postComments": {
+    "deletedUser": "Deleted user"
+  },
+  "flightCancel": {
+    "days": "{days, plural, =0 {less than a day} one {# day} other {# days}}",
+    "noTier": "No airline cancellation tier applies {days} before departure, so this booking has no refund.",
+    "tier": "The airline’s tier for departures at least {threshold} away applies {percent}% refund. Departure is in {days}."
+  },
+  "auditLogs": {
+    "title": "Audit logs",
+    "description": "Administrator actions, newest first. This list is read-only.",
+    "caption": "Audit log entries",
+    "empty": "No audit log entries",
+    "column": {
+      "when": "When",
+      "action": "Action",
+      "by": "By",
+      "target": "Target",
+      "change": "Change"
+    },
+    "gone": "No longer exists",
+    "databaseId": "Database id",
+    "action": {
+      "ADMIN_PASSWORD_RESET": "Password reset by an admin",
+      "CONTENT_DELETED": "Content deleted",
+      "CONTENT_HIDDEN": "Content hidden",
+      "MODERATOR_CREATED": "Moderator created",
+      "PROVIDER_DEACTIVATED": "Provider deactivated",
+      "PROVIDER_REACTIVATED": "Provider reactivated",
+      "REPORT_DISMISSED": "Report dismissed",
+      "REPORT_RESOLVED_DELETED": "Report resolved: content deleted",
+      "REPORT_RESOLVED_HIDDEN": "Report resolved: content hidden",
+      "USER_REACTIVATED": "User reactivated",
+      "USER_SUSPENDED": "User suspended"
+    },
+    "targetType": {
+      "USER": "User",
+      "HOTEL": "Hotel",
+      "AIRLINE": "Airline",
+      "POST": "Post",
+      "COMMENT": "Comment",
+      "REVIEW": "Hotel review",
+      "ITINERARY": "Itinerary"
+    }
   }
 }

@@ -20,6 +20,8 @@ describe('language files (GEN language phase 1)', () => {
     for (const key of keys(en as Tree)) {
       const source = lookup(en as Tree, key);
       const target = lookup(messages as Tree, key);
+      // "" is "not translated yet": withFallback shows the English text, placeholders included.
+      if (target === '') continue;
       expect([key, [...new Set(args(target))]]).toEqual([key, [...new Set(args(source))]]);
       expect([key, target.match(/<\/?\w+>/g) ?? []]).toEqual([key, source.match(/<\/?\w+>/g) ?? []]);
     }

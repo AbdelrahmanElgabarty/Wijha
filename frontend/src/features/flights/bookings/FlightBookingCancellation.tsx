@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import useSWR from 'swr';
 import {
@@ -17,22 +18,17 @@ import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import styles from './flight-bookings.module.css';
 
+type CancelText = ReturnType<typeof useTranslations<'flightCancel'>>;
+
 /**
  * Final test C13: whole days only ("9 days", not "9.6 days"). Rounded down, because a tier needs at least that
- * many days; under one day reads "less than a day".
+ * many days; under one day reads "less than a day". The text is in en.json (flightCancel).
  */
-function daysBeforeDeparture(days: number): string {
-  const whole = Math.floor(days);
-  if (whole < 1) return 'less than a day';
-  return `${whole} ${whole === 1 ? 'day' : 'days'}`;
-}
-
-function cancellationReason(preview: FlightBookingCancellationResponse): string {
-  const days = daysBeforeDeparture(preview.daysBefore);
-  if (!preview.appliedTier) {
-    return `No airline cancellation tier applies ${days} before departure, so this booking has no refund.`;
-  }
-  return `The airline’s tier for departures at least ${daysBeforeDeparture(preview.appliedTier.daysBeforeThreshold)} away applies ${preview.refundPercent}% refund. Departure is in ${days}.`;
+function cancellationReason(preview: FlightBookingCancellationResponse, t: CancelText): string {
+  const days = t('days', { days: Math.max(0, Math.floor(preview.daysBefore)) });
+  if (!preview.appliedTier) return t('noTier', { days });
+  const threshold = t('days', { days: Math.max(0, Math.floor(preview.appliedTier.daysBeforeThreshold)) });
+  return t('tier', { threshold, percent: preview.refundPercent, days });
 }
 
 function refundFailure(): FriendlyError {
@@ -62,6 +58,7 @@ export function FlightBookingCancellation({
   refundDueCents?: number;
 }) {
   const due = (refundDueCents ?? 0) > 0 ? (refundDueCents as number) : null;
+  const t = useTranslations('flightCancel');
   const confirm = useConfirm();
   const [result, setResult] = useState<FlightBookingCancellationResponse | null>(null);
   const [actionError, setActionError] = useState<FriendlyError | null>(due === null ? null : refundFailure());
@@ -137,7 +134,7 @@ export function FlightBookingCancellation({
       title: 'Cancel this flight booking?',
       message: (
         <p>
-          {cancellationReason(previewData)} You will receive{' '}
+          {cancellationReason(previewData, t)} You will receive{' '}
           {formatMoney(previewedAmount, previewData.currency)} and{' '}
           {formatMoney(previewData.totalCents - previewedAmount, previewData.currency)} will not be refunded.
           {roundTrip ? 'Cancelling a round trip cancels both flights. ' : ''}This cannot be undone.
@@ -226,7 +223,7 @@ export function FlightBookingCancellation({
       ) : null}
       {previewData && canPreview ? (
         <>
-          <p>{cancellationReason(previewData)}</p>
+          <p>{cancellationReason(previewData, t)}</p>
           <dl className={styles.amounts}>
             <div>
               <dt>Booking total</dt>
