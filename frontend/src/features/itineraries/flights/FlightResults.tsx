@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { FlightSearchPage } from '@/api/flights';
 import type { Schema } from '@/api/types';
@@ -49,13 +50,14 @@ export function FlightResults({
   onPageChange: (page: number) => void;
   controls: FlightSaveControls;
 }) {
+  const t = useTranslations('flightResults');
   // One round trip at a time: picking an outbound at one airport clears a choice made at another.
   const [picking, setPicking] = useState<Picking | null>(null);
   const totalPages = Math.max(...data.destinations.flatMap((destination) => pagesOf(destination).map((leg) => leg.totalPages)), 0);
 
   const saveButton: CardExtra = (flight) => (
     <SaveToggle
-      subject={`flight ${flight.flightNumber}`}
+      subject={t('flightFlightnumber', { flightNumber: flight.flightNumber })}
       ready={controls.saved !== null}
       saved={controls.saved?.find((item) => item.refId === flight.id)}
       onSave={() => controls.save(flight.id)}
@@ -90,7 +92,7 @@ export function FlightResults({
                 cardExtra={saveButton}
               />
             ) : (
-              <FlightSection title="Flights" page={results} passengers={passengers} cardExtra={saveButton} />
+              <FlightSection title={t('flights')} page={results} passengers={passengers} cardExtra={saveButton} />
             )}
           </section>
         );

@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -7,7 +9,7 @@ import { Alert } from '@/components/Alert';
 import { FormActions } from '@/components/FormActions';
 import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { itineraryFormSchema, TITLE_MAX_LENGTH, type ItineraryFormValues } from '../itineraryForm';
 import { CountryMultiPicker } from './CountryMultiPicker';
@@ -39,6 +41,8 @@ function onFormFields(error: ApiError): ApiError {
 
 /** The title, countries and start date of an itinerary, shared by "new" and "edit" (ITN-01). */
 export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, cancelHref, startDateHint, minStartDate, onSave, leavesOnSave }: ItineraryFormProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('itineraryForm');
   const { register, control, handleSubmit, setError, formState } = useForm<ItineraryFormValues>({
     resolver: zodResolver(itineraryFormSchema),
     defaultValues,
@@ -50,7 +54,7 @@ export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, can
   const submit = handleSubmit(async (values) => {
     setBanner(null);
     if (minStartDate && values.startDate < minStartDate) {
-      setError('startDate', { message: 'Pick today or a later date.' });
+      setError('startDate', { message: t('pickTodayOrALaterDate') });
       return;
     }
     try {
@@ -59,7 +63,7 @@ export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, can
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 400 && error.details.length > 0) {
         const rest = applyApiErrors(onFormFields(error), setError, FIELDS);
-        if (rest) setBanner({ message: rest, hint: 'Check what you entered and try again.', fieldErrors: {}, retryable: false });
+        if (rest) setBanner({ message: rest, hint: t('checkWhatYouEnteredAndTry'), fieldErrors: {}, retryable: false });
       } else {
         setBanner(toFriendlyError(error));
       }
@@ -74,10 +78,10 @@ export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, can
         </Alert>
       ) : null}
       <TextField
-        label="Title"
+        label={t('title')}
         required
         maxLength={TITLE_MAX_LENGTH}
-        hint={`Up to ${TITLE_MAX_LENGTH} characters.`}
+        hint={t('upToTitleMaxLengthCharacters', { TITLE_MAX_LENGTH })}
         error={errors.title?.message}
         {...register('title')}
       />
@@ -88,7 +92,7 @@ export function ItineraryForm({ defaultValues, submitLabel, submittingLabel, can
           <CountryMultiPicker value={field.value} onChange={field.onChange} error={errors.countryCodes?.message} />
         )}
       />
-      <TextField label="Start date" type="date" required min={minStartDate} hint={startDateHint} error={errors.startDate?.message} {...register('startDate')} />
+      <TextField label={t('startDate')} type="date" required min={minStartDate} hint={startDateHint} error={errors.startDate?.message} {...register('startDate')} />
       <FormActions
         primaryLabel={submitLabel}
         submitting={isSubmitting}

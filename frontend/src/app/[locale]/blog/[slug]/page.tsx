@@ -1,10 +1,12 @@
+import { toLocale } from '@/i18n/locales';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { postDetailPath, postHref, type PostDetail } from '@/api/blog';
 import { describePost } from '@/features/blog/describePost';
 import { PostView } from '@/features/blog/PostView';
 import { publicGet } from '@/features/blog/publicFetch';
-import { SITE_NAME } from '@/lib/brand';
+import { siteNameFor } from '@/lib/brand';
 
 /**
  * BLG-02: a published post, statically generated on its first visit and then served from the cache
@@ -19,7 +21,7 @@ export function generateStaticParams(): Array<{ slug: string }> {
   return [];
 }
 
-type Params = Promise<{ slug: string }>;
+type Params = Promise<{ slug: string; locale?: string }>;
 
 
 /** Same request in generateMetadata and the page: Next.js runs it once per render. */
@@ -31,8 +33,10 @@ async function loadPost(slug: string): Promise<PostDetail> {
 
 /** Title, description and sharing cards (Open Graph, Twitter) built from the post. */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const locale = toLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: 'pageMeta' });
   const post = await loadPost((await params).slug);
-  const title = `${post.title} | Blog | ${SITE_NAME}`;
+  const title = `${post.title} | ${t('blog')} | ${siteNameFor(locale)}`;
   const description = describePost(post.body);
   const image = post.images[0];
   return {
@@ -45,7 +49,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       type: 'article',
       title: post.title,
       description,
-      siteName: SITE_NAME,
+      siteName: siteNameFor(locale),
       publishedTime: post.publishedAt ?? post.createdAt,
       authors: [post.author.name],
       tags: post.tags,
@@ -56,6 +60,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function PostPage({ params }: { params: Params }) {
+  setRequestLocale(toLocale((await params).locale));
   const post = await loadPost((await params).slug);
   return <PostView post={post} />;
 }

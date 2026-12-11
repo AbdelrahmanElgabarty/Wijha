@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useId } from 'react';
@@ -11,7 +13,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { isNotFoundError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { useCityNames } from '@/features/itineraries/useCities';
 import { useCountries } from '@/features/itineraries/useCountries';
 import { HotelReviews } from './HotelReviews';
@@ -34,6 +35,8 @@ function amenityLabel(value: string): string {
 }
 
 export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: HotelDetailsClientProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelDetailsClient');
   const dateId = useId();
   const cityName = useCityNames();
   const { nameOf: countryName } = useCountries();
@@ -53,20 +56,20 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
     <>
       <Breadcrumbs
         items={[
-          { label: 'Home', href: '/' },
-          { label: 'Hotels', href: '/hotels' },
-          { label: hotel?.name ?? 'Hotel details' },
+          { label: t('home'), href: '/' },
+          { label: t('hotels'), href: '/hotels' },
+          { label: hotel?.name ?? t('hotelDetails') },
         ]}
       />
       <PageHeader
-        title={hotel?.name ?? 'Hotel details'}
-        description={hotel?.address || 'View hotel photos, amenities, policies, rooms and guest reviews.'}
+        title={hotel?.name ?? t('hotelDetails')}
+        description={hotel?.address || t('viewHotelPhotosAmenitiesPoliciesRooms')}
         // BON-02: save the hotel to my favourites (a guest is sent to log in and back).
         action={hotel ? <FavouriteButton type="HOTEL" itemId={hotel.id} itemName={hotel.name} /> : undefined}
       />
 
       {!hotel && detail.isLoading ? (
-        <div className={styles.loading} aria-busy="true" aria-label="Hotel details">
+        <div className={styles.loading} aria-busy="true" aria-label={t('hotelDetails')}>
           <Skeleton lines={5} />
           <Skeleton lines={4} />
         </div>
@@ -74,16 +77,16 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
 
       {!hotel && detailError && notFound ? (
         <EmptyState
-          title="Hotel not found"
-          description="This hotel may have been removed or is no longer available."
-          action={{ label: 'Browse hotels', href: '/hotels' }}
+          title={t('hotelNotFound')}
+          description={t('thisHotelMayHaveBeenRemoved')}
+          action={{ label: t('browseHotels'), href: '/hotels' }}
         />
       ) : null}
 
       {!hotel && detailError && !notFound ? (
         <Alert
           variant="error"
-          title="We couldn’t load this hotel"
+          title={t('weCouldntLoadThisHotel')}
           hint={detailError.hint}
           onRetry={detailError.retryable ? () => void detail.mutate() : undefined}
         >
@@ -96,36 +99,36 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
           <section className={styles.section} aria-labelledby="hotel-overview-title">
             <div className={styles.overviewHeading}>
               <div>
-                <h2 id="hotel-overview-title">About this hotel</h2>
+                <h2 id="hotel-overview-title">{t('aboutThisHotel')}</h2>
                 <p className={styles.location}>{cityName(hotel.cityId)}, {countryName(hotel.countryCode)}</p>
               </div>
-              <p className={styles.hotelStars} aria-label={`${hotel.starRating} out of 5 hotel stars`}>
+              <p className={styles.hotelStars} aria-label={t('starratingOutOf5HotelStars', { starRating: hotel.starRating })}>
                 <span aria-hidden="true">{hotelStars(hotel.starRating)}</span>
-                <span>{hotel.starRating}-star hotel</span>
+                <span>{t('starratingStarHotel', { starRating: hotel.starRating })}</span>
               </p>
             </div>
             <p className={styles.description}>{hotel.description}</p>
             <p className={styles.address}>{hotel.address}</p>
 
-            <h3>Amenities</h3>
+            <h3>{t('amenities')}</h3>
             {hotel.amenities.length > 0 ? (
               <ul className={styles.amenities}>
                 {hotel.amenities.map((amenity) => <li key={amenity}>{amenityLabel(amenity)}</li>)}
               </ul>
             ) : (
-              <p className={styles.muted}>No amenities have been listed.</p>
+              <p className={styles.muted}>{t('noAmenitiesHaveBeenListed')}</p>
             )}
           </section>
 
           <section className={styles.section} aria-labelledby="hotel-photos-title">
-            <h2 id="hotel-photos-title">Photos</h2>
+            <h2 id="hotel-photos-title">{t('photos')}</h2>
             {hotel.photos.length > 0 ? (
               <ul className={styles.photos}>
                 {hotel.photos.map((photo, index) => (
                   <li key={photo.id}>
                     <Image
                       src={photo.url}
-                      alt={`${hotel.name}, photo ${index + 1}`}
+                      alt={t('namePhotoIndex', { name: hotel.name, index: index + 1 })}
                       width={720}
                       height={480}
                       sizes="(max-width: 40rem) 100vw, (max-width: 64rem) 50vw, 33vw"
@@ -135,44 +138,44 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
                 ))}
               </ul>
             ) : (
-              <p className={styles.muted}>No photos are available for this hotel.</p>
+              <p className={styles.muted}>{t('noPhotosAreAvailableForThis')}</p>
             )}
           </section>
 
           <section className={styles.section} aria-labelledby="hotel-policies-title">
-            <h2 id="hotel-policies-title">Hotel policies</h2>
+            <h2 id="hotel-policies-title">{t('hotelPolicies')}</h2>
             <dl className={styles.policyTimes}>
               <div>
-                <dt>Check-in</dt>
-                <dd>{hotel.policies.checkInTime ?? 'Not set by the hotel'}</dd>
+                <dt>{t('checkIn')}</dt>
+                <dd>{hotel.policies.checkInTime ?? t('notSetByTheHotel')}</dd>
               </div>
               <div>
-                <dt>Check-out</dt>
-                <dd>{hotel.policies.checkOutTime ?? 'Not set by the hotel'}</dd>
+                <dt>{t('checkOut')}</dt>
+                <dd>{hotel.policies.checkOutTime ?? t('notSetByTheHotel')}</dd>
               </div>
             </dl>
-            <h3>Cancellation policy</h3>
+            <h3>{t('cancellationPolicy')}</h3>
             {hotel.policies.cancellationTiers.length > 0 ? (
               <ul className={styles.policyList}>
                 {hotel.policies.cancellationTiers.map((tier) => (
                   <li key={tier.daysBeforeThreshold}>
                     {tier.daysBeforeThreshold === 0
-                      ? `On or before check-in: ${tier.refundPercent}% refund`
-                      : `At least ${tier.daysBeforeThreshold} ${tier.daysBeforeThreshold === 1 ? 'day' : 'days'} before check-in: ${tier.refundPercent}% refund`}
+                      ? t('onOrBeforeCheckInRefundpercent', { refundPercent: tier.refundPercent })
+                      : t('atLeastDaysbeforethresholdDaysbeforethresholdBeforeCheck', { daysBeforeThreshold: tier.daysBeforeThreshold, refundPercent: tier.refundPercent })}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className={styles.muted}>No cancellation refunds are available.</p>
+              <p className={styles.muted}>{t('noCancellationRefundsAreAvailable')}</p>
             )}
           </section>
 
           <section className={styles.section} aria-labelledby="hotel-availability-title">
-            <h2 id="hotel-availability-title">Rooms and dates</h2>
-            <p className={styles.muted}>Choose your stay dates to see rooms free for the whole visit.</p>
+            <h2 id="hotel-availability-title">{t('roomsAndDates')}</h2>
+            <p className={styles.muted}>{t('chooseYourStayDatesToSee')}</p>
             <form className={styles.dateForm} method="get" action={`/hotels/${encodeURIComponent(id)}`}>
               <div className={styles.dateField}>
-                <label htmlFor={`${dateId}-check-in`}>Check-in</label>
+                <label htmlFor={`${dateId}-check-in`}>{t('checkIn')}</label>
                 <input
                   id={`${dateId}-check-in`}
                   className="field-input"
@@ -184,7 +187,7 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
                 />
               </div>
               <div className={styles.dateField}>
-                <label htmlFor={`${dateId}-check-out`}>Check-out</label>
+                <label htmlFor={`${dateId}-check-out`}>{t('checkOut')}</label>
                 <input
                   id={`${dateId}-check-out`}
                   className="field-input"
@@ -195,11 +198,11 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
                   defaultValue={checkOut}
                 />
               </div>
-              <button type="submit" className="btn btn-primary">Show available rooms</button>
+              <button type="submit" className="btn btn-primary">{t('showAvailableRooms')}</button>
             </form>
 
             {dateError ? (
-              <Alert variant="warning" title="Check your stay dates">{dateError}</Alert>
+              <Alert variant="warning" title={t('checkYourStayDates')}>{dateError}</Alert>
             ) : validStay ? (
               <HotelRoomSelection
                 key={`${id}:${checkIn}:${checkOut}`}
@@ -211,8 +214,8 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
               />
             ) : (
               <EmptyState
-                title="Choose dates to see free rooms"
-                description="Enter check-in and check-out dates above to check availability."
+                title={t('chooseDatesToSeeFreeRooms')}
+                description={t('enterCheckInAndCheckOut')}
               />
             )}
           </section>
@@ -220,7 +223,7 @@ export function HotelDetailsClient({ id, checkIn, checkOut, initialHotel }: Hote
           <HotelReviews hotelId={id} hotel={hotel} />
 
           <p className={styles.backLink}>
-            <Link href="/hotels">Back to hotels</Link>
+            <Link href="/hotels">{t('backToHotels')}</Link>
           </p>
         </div>
       ) : null}

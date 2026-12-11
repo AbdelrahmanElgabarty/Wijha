@@ -7085,3 +7085,49 @@ Verification: Backend unit tests for resume, the declined-card reopen, PROCESSIN
 Prompt: A cancelled unpaid flight booking still shows under Upcoming in My bookings. Find why and fix it in its own PR.
 How the output was used: Cancelling an unpaid hold ends as EXPIRED, and the flight list grouping (flight-bookings.service.ts, bookingGroupStages) only treated CANCELLED as cancelled, so an EXPIRED booking with a future flight was Upcoming. Hotel reservations already group EXPIRED and lapsed holds as Cancelled; flights now do the same. Doc comments in the DTOs and the controller updated. New real-MongoDB spec flight-booking-groups.integration.spec.ts (7 cases).
 Verification: npx jest src/flights (12 suites, 86 tests) and tsc --noEmit on the backend. Not run: the full backend e2e suite.
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Translate every page of the frontend into Arabic with next-intl: fill every empty ar/de value, move every user-visible string of the traveller, account, blog, itinerary, airline moderator, hotel moderator and admin pages into the message files (labels, buttons, placeholders, errors, toasts, confirm dialogs, aria-label, title, alt, metadata, table headers, status names), write natural Modern Standard Arabic following glossary-ar.md, keep the English text word for word, make messages.test.ts fail on an empty ar/de value, and check RTL.
+How the output was used: A codemod moved the inline strings into one namespace per component with i18n_add.py; strings kept in module-level constants (status labels, table headers, zod errors, plural helpers) go through a small phrase lookup (src/i18n/phrases.tsx) that does nothing in English, so the English tests are unchanged. Pages stay static/ISR through setRequestLocale and usePageLocale. Page titles come from generateMetadata. Direction arrows are mirrored in RTL. German is English for the new keys (listed in the commit messages). I read the Arabic and fixed terms against the glossary; new terms were added to the glossary.
+Verification: npx tsc --noEmit, npx eslint . (the 4 old warnings), npx vitest run (all files), npm run build; messages.test.ts checks equal keys, ICU placeholders and no empty ar/de value; guest pages opened in Arabic at 375 px and desktop.
+
+
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Do the same for German in frontend/messages/de.json: find every de value that is empty or word for word the same as the English, and write natural short German in the formal Sie form (matching login, register and nav), with the fixed terms Buchung, Reiseplan, Flug, Fluggesellschaft, Zimmer, Erstattung, Favoriten, Bewertung, Beitrag, Anbieter and Prüfprotokoll. Keep placeholders and ICU plurals, change only de.json, and check the pages in German.
+How the output was used: A script listed the 2443 de values that were still English. I translated them in five batches, applied them to de.json by key (indent and line endings unchanged, so only the values changed) and checked placeholders with messages.test.ts. 89 values stay the same on purpose because the German word is the English word (Hotel, Blog, Admin, Name, Status, Text, Check-in, Check-out). The German column was added to glossary-ar.md.
+Verification: npx vitest run (219 files, 1886 tests), npm run build; guest pages opened in German (no English found by a script, nothing wider than 375 px on flights, hotels and register).
+
+
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Land the Arabic and German branch on the latest develop (a02d7cd): merge it, keep develop's side of the payment-flow conflicts, and translate the new payment text (Pay now, the card form, the 10-minute hold messages) into Arabic and German.
+How the output was used: Merged local/i18n-ar-all-pages into a branch from develop. In the 7 conflicting files the payment-flow side of every conflict block was kept and Checkout.tsx stays deleted. The English text in BookingPayment, the booking wizard, the room checkout and the booking pages now goes through the phrase system (usePhrase) with 33 new phrases in en, ar and de; card errors use useFriendlyError. Nothing was pushed.
+Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1868 tests), npm run build.
+
+
+Date: 2026-12-11
+Student: Ziad Mohamed
+Tool: Claude Code (Sonnet 5.5)
+Related Requirement: GEN language phase
+Prompt: Run the project locally against the test backend and test the Arabic and German pages as a guest, as traveller U1, airline moderator M1 and hotel moderator M3; fix the leftover English and formatting problems the walk-through finds.
+How the output was used: The pages were opened in the browser in both languages and read for English text. Fixed: booking-list heading, passenger types (adult, child, infant), the Arabic comma shown in German lists (new test in phrases.test.tsx), "1.7 days" in the hotel cancellation text (now a plural message with the locale's decimal sign), "Printable version (light)", "departure" and "Save tiers" on the airline policy page, and the hotel reservation status filter. Phrases added to en, ar and de.
+Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1869 tests). Not tested: real payments, admin pages.
+
+Prompt: Test the booking holds, itineraries and blog in Arabic and German against the local backend, and fix what shows up.
+How the output was used: Walked a flight hold, a hotel hold (both released afterwards), the itinerary and e-ticket PDFs (checked by fetch, not saved) and a blog post (published, then deleted). Fixed: dates on server-rendered pages came out in English on the server and Arabic in the browser (a hydration error), so the layout now records the page language before the page renders; the Back button on both checkout steps; room guest counts, "Total for stay:" and a guest hint on the hotel checkout; "No comments yet" on a blog post. Phrases added to en, ar and de.
+Verification: npx tsc --noEmit (0 errors), npx eslint . (0 errors, the 4 old warnings), npx vitest run (219 files, 1869 tests). Not tested: real payment confirmation, the Stripe card box (cannot be typed into from here), the airline pages after the change, the admin area.
+
+Prompt: Add the contributors to the site footer with their names, each linking to their GitHub profile, ordered by contributions.
+How the output was used: Footer.tsx now lists eight names (most commits first, counted from git log and merged per person) in a Contributors section; names are not translated, the heading is (en, ar, de). Profiles with a username seen in the git history are linked; two have no known username and are plain text.
+Verification: npx tsc --noEmit (0 errors), npx vitest run (219 files, 1869 tests). Not checked in the browser.
+
+Prompt: Several pages are served as prerendered static shells on the live site but must be dynamic (university guide REN1-REN3). Add force-dynamic to search, bookings, itineraries, dashboards, favourites, notifications, account and my posts; leave the ISR pages alone. Save the build output.
+How the output was used: export const dynamic = 'force-dynamic' added after the imports of 42 page.tsx files (flights, hotels, bookings and their detail pages, itineraries and sub-pages, admin, airline, hotel, favourites, notifications, account, blog/mine). Not touched: blog/[slug], authors/[id], explore/[id] (ISR), login and the other public pages. docs/next-build-output.txt is the saved build output.
+Verification: npm run lint (0 errors, 4 old warnings), npm run typecheck, npx vitest run (219 files, 1869 tests), npm run build (exit 0); in the route table every page above is ƒ Dynamic and blog/[slug], authors/[id], explore/[id] are ● SSG/ISR.

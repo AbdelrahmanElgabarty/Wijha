@@ -1304,6 +1304,33 @@ a.btn {
   padding: 0;
   list-style: none;
 }
+.site-footer-contributors {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xs, 0.75rem);
+}
+.site-footer-contributors h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--foreground);
+}
+.site-footer-contributors ul {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-footer-contributors li {
+  display: inline;
+}
+.site-footer-contributors li::before {
+  content: ' · ';
+}
+.site-footer-contributors li:first-child::before {
+  content: none;
+}
+.site-footer-contributors a {
+  color: var(--foreground);
+}
 .site-footer-links a {
   display: inline-flex;
   align-items: center;
@@ -1909,6 +1936,11 @@ a.btn {
   margin: 0;
   color: var(--muted);
   font-size: var(--font-size-sm);
+}
+/* "From -> to" and "start -> end": the arrow follows the reading direction. */
+[dir='rtl'] .direction-arrow {
+  display: inline-block;
+  transform: scaleX(-1);
 }
 .flight-route {
   display: flex;

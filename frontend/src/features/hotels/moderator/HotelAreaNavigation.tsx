@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styles from './hotelModerator.module.css';
@@ -15,10 +17,12 @@ const pages = [
 ];
 
 export function HotelAreaNavigation() {
+  const t = useTranslations('hotelAreaNavigation');
+  const p = usePhrase();
   const pathname = usePathname();
 
   return (
-    <nav className={styles.navigation} aria-label="Hotel management">
+    <nav className={styles.navigation} aria-label={t('hotelManagement')}>
       <ul className={styles.navigationList}>
         {pages.map(({ href, label }) => {
           const current = pathname === href || (href !== '/hotel' && pathname.startsWith(`${href}/`));
@@ -29,7 +33,7 @@ export function HotelAreaNavigation() {
                 href={href}
                 aria-current={current ? 'page' : undefined}
               >
-                {label}
+                {p(label)}
               </Link>
             </li>
           );

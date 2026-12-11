@@ -1,5 +1,8 @@
 'use client';
 
+import { Phrase, usePhrase } from '@/i18n/phrases';
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { hotelReservationsEndpoint, type HotelReservation } from '@/api/hotels';
 import { usePaginated } from '@/api/usePaginated';
@@ -10,7 +13,6 @@ import { Pagination } from '@/components/Pagination';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useAuth } from '@/components/AuthProvider';
 import { formatCalendarDate } from '@/features/itineraries/format';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import styles from './hotelModerator.module.css';
 
@@ -33,7 +35,7 @@ const columns: TableColumn<HotelReservation>[] = [
   {
     id: 'reference',
     header: 'Reference',
-    cell: (reservation) => <strong>{reservation.bookingReference ?? 'Pending payment'}</strong>,
+    cell: (reservation) => <strong>{reservation.bookingReference ?? <Phrase>Pending payment</Phrase>}</strong>,
   },
   { id: 'guest', header: 'Guest', cell: (reservation) => reservation.guest.name },
   {
@@ -41,8 +43,8 @@ const columns: TableColumn<HotelReservation>[] = [
     header: 'Stay dates',
     cell: (reservation) => (
       <div>
-        <div><span className="field-hint">Check-in: </span><time dateTime={reservation.checkIn}>{formatCalendarDate(reservation.checkIn)}</time></div>
-        <div><span className="field-hint">Check-out: </span><time dateTime={reservation.checkOut}>{formatCalendarDate(reservation.checkOut)}</time></div>
+        <div><span className="field-hint"><Phrase>Check-in</Phrase>: </span><time dateTime={reservation.checkIn}>{formatCalendarDate(reservation.checkIn)}</time></div>
+        <div><span className="field-hint"><Phrase>Check-out</Phrase>: </span><time dateTime={reservation.checkOut}>{formatCalendarDate(reservation.checkOut)}</time></div>
       </div>
     ),
   },
@@ -57,6 +59,9 @@ const columns: TableColumn<HotelReservation>[] = [
 ];
 
 export function HotelReservationsClient() {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelReservationsClient');
   const { user, loading } = useAuth();
   const hotelId = user?.role === 'HOTEL_MODERATOR' ? user.hotelId ?? null : null;
   const [status, setStatus] = useState<StatusFilter>('');
@@ -69,16 +74,16 @@ export function HotelReservationsClient() {
   const statusError = friendly?.fieldErrors.status;
 
   if (loading && !hotelId) {
-    return <p role="status" aria-busy="true">Loading your hotel reservations…</p>;
+    return <p role="status" aria-busy="true">{t('loadingYourHotelReservations')}</p>;
   }
 
   if (!hotelId) {
     return (
       <>
-        <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Reservations' }]} />
-        <PageHeader title="Reservations" description="Review guest stays at your hotel." />
+        <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('reservations') }]} />
+        <PageHeader title={t('reservations')} description={t('reviewGuestStaysAtYourHotel')} />
         <div className="alert alert-error" role="alert">
-          Your moderator account is not linked to a hotel. Ask an admin to assign one.
+          {t('yourModeratorAccountIsNotLinked')}
         </div>
       </>
     );
@@ -88,13 +93,13 @@ export function HotelReservationsClient() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Reservations' }]} />
-      <PageHeader title="Reservations" description="Review guest stays and reservation status for your hotel." />
+      <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('reservations') }]} />
+      <PageHeader title={t('reservations')} description={t('reviewGuestStaysAndReservationStatus')} />
 
       <section className={styles.card} aria-labelledby="reservation-filters-title">
-        <h2 id="reservation-filters-title">Filter reservations</h2>
+        <h2 id="reservation-filters-title">{t('filterReservations')}</h2>
         <div className="field">
-          <label className="field-label" htmlFor={filterId}>Reservation status</label>
+          <label className="field-label" htmlFor={filterId}>{t('reservationStatus')}</label>
           <select
             id={filterId}
             className="field-input"
@@ -103,26 +108,26 @@ export function HotelReservationsClient() {
             aria-describedby={statusError ? `${filterId}-error` : undefined}
             onChange={(event) => setStatus(isReservationStatus(event.target.value) ? event.target.value : '')}
           >
-            <option value="">All statuses</option>
-            {STATUSES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            <option value="">{t('allStatuses')}</option>
+            {STATUSES.map(({ value, label }) => <option key={value} value={value}>{p(label)}</option>)}
           </select>
           {statusError ? <span className="field-error" id={`${filterId}-error`}>{statusError}</span> : null}
         </div>
       </section>
 
-      <section className={styles.card} aria-label="Hotel reservations">
+      <section className={styles.card} aria-label={t('hotelReservations')}>
         {list.isValidating && !list.isLoading && !list.error ? (
-          <p className="field-hint" role="status">Updating reservations…</p>
+          <p className="field-hint" role="status">{t('updatingReservations')}</p>
         ) : null}
         <DataTable
-          caption="Hotel reservations"
+          caption={t('hotelReservations')}
           columns={columns}
           rows={list.items}
           rowKey={(reservation) => reservation.id}
           isLoading={list.isLoading}
           error={list.error}
           onRetry={friendly?.retryable ? () => void list.revalidate() : undefined}
-          emptyTitle={filtered ? 'No reservations match this status' : 'No reservations found'}
+          emptyTitle={filtered ? t('noReservationsMatchThisStatus') : t('noReservationsFound')}
         />
         {!list.error && list.data && list.data.total > 0 ? (
           <Pagination {...list.data} onPageChange={list.setPage} />

@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { RequireRole } from '@/components/RequireRole';
 import { itineraryPath, type Itinerary } from '@/features/itineraries/api';
@@ -6,9 +7,12 @@ import { ItineraryNotFound, isMissing } from '@/features/itineraries/components/
 import { ServerLoadedItinerary } from '@/features/itineraries/components/ServerLoadedItinerary';
 import { ApiError } from '@/lib/api';
 import { serverApi, type ServerResult } from '@/lib/serverApi';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Itinerary | ${SITE_NAME}` };
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'itinerary');
+}
 
 /**
  * A private itinerary, rendered on the server (dynamic SSR). With data, the server has already proved the

@@ -1,7 +1,9 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { usePollBooking, type BookingType } from '@/api/usePollBooking';
-import { toFriendlyError } from '@/lib/apiError';
 import { Alert } from './Alert';
 import { Countdown } from './Countdown';
 import { Skeleton } from './Skeleton';
@@ -19,13 +21,16 @@ export interface BookingStatusProps {
  * "taking longer than usual" message with a refresh button, or a load error with a retry.
  */
 export function BookingStatus({ type, bookingId }: BookingStatusProps) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('bookingStatus');
   const { phase, booking, error, refresh } = usePollBooking(type, bookingId);
   const noun = type === 'flight' ? 'booking' : 'reservation';
 
   if (phase === 'loading') {
     return (
       <div aria-busy="true">
-        <Spinner label={`Loading your ${noun}`} />
+        <Spinner label={t('loadingYourNoun', { noun: p(noun) })} />
         <Skeleton lines={3} />
       </div>
     );
@@ -33,8 +38,8 @@ export function BookingStatus({ type, bookingId }: BookingStatusProps) {
 
   if (phase === 'unavailable') {
     return (
-      <Alert variant="warning" title={`This ${noun} is no longer open`} hint="It has expired or been cancelled. Nothing is waiting for payment.">
-        <p>We cannot show its details any more.</p>
+      <Alert variant="warning" title={t('thisNounIsNoLongerOpen', { noun: p(noun) })} hint={t('itHasExpiredOrBeenCancelled')}>
+        <p>{t('weCannotShowItsDetailsAny')}</p>
       </Alert>
     );
   }
@@ -52,9 +57,9 @@ export function BookingStatus({ type, bookingId }: BookingStatusProps) {
 
   if (phase === 'confirmed') {
     return (
-      <Alert variant="success" title={`Your ${noun} is confirmed`}>
+      <Alert variant="success" title={t('yourNounIsConfirmed', { noun: p(noun) })}>
         <p>
-          {badge} Booking reference: <strong>{booking.bookingReference ?? '—'}</strong>
+          {badge} {t('bookingReference')} <strong>{booking.bookingReference ?? '—'}</strong>
         </p>
       </Alert>
     );
@@ -62,15 +67,15 @@ export function BookingStatus({ type, bookingId }: BookingStatusProps) {
 
   if (phase === 'expired') {
     return (
-      <Alert variant="warning" title="Time to pay ran out" hint={`Nothing was charged. Start a new ${noun} to try again.`}>
-        <p>{badge} The hold on this {noun} has expired and was released.</p>
+      <Alert variant="warning" title={t('timeToPayRanOut')} hint={t('nothingWasChargedStartANew', { noun: p(noun) })}>
+        <p>{badge} {t('theHoldOnThisNounHas', { noun: p(noun) })}</p>
       </Alert>
     );
   }
 
   if (phase === 'cancelled') {
     return (
-      <Alert variant="warning" title={`This ${noun} was cancelled`}>
+      <Alert variant="warning" title={t('thisNounWasCancelled', { noun: p(noun) })}>
         <p>{badge}</p>
       </Alert>
     );
@@ -80,20 +85,20 @@ export function BookingStatus({ type, bookingId }: BookingStatusProps) {
     return (
       <Alert
         variant="warning"
-        title="Still waiting for confirmation"
-        hint="Your payment may need a little longer. Refresh to check again."
+        title={t('stillWaitingForConfirmation')}
+        hint={t('yourPaymentMayNeedALittle')}
         onRetry={refresh}
-        retryLabel="Refresh status"
+        retryLabel={t('refreshStatus')}
       >
-        <p>{badge} We have not heard back from the payment yet.</p>
+        <p>{badge} {t('weHaveNotHeardBackFrom')}</p>
       </Alert>
     );
   }
 
   return (
-    <Alert variant="info" title="Confirming your payment">
+    <Alert variant="info" title={t('confirmingYourPayment')}>
       <p>
-        {badge} This usually takes a few seconds. Keep this page open.
+        {badge} {t('thisUsuallyTakesAFewSeconds')}
       </p>
       {booking.holdExpiresAt ? (
         <p>

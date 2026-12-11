@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -11,7 +14,6 @@ import { Pagination } from '@/components/Pagination';
 import { CityPicker, CountryPicker } from '@/components/pickers';
 import { Skeleton } from '@/components/Skeleton';
 import { TextField } from '@/components/TextField';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatCalendarDate, formatDayCount } from '../format';
 import { useCountries } from '../useCountries';
 import { exploreQuery, KEYWORD_MAX_LENGTH, parseExploreParams, validateExplore, type ExploreErrors, type ExploreValues } from './exploreFilters';
@@ -21,6 +23,7 @@ import { FavouriteButton } from '@/features/favourites/FavouriteButton';
 type PublicRow = Schema<'PublicItineraryRowDto'>;
 
 function ExploreForm({ initial, onSearch }: { initial: ExploreValues; onSearch: (values: ExploreValues) => void }) {
+  const t = useTranslations('exploreSearch');
   const [values, setValues] = useState(initial);
   const [errors, setErrors] = useState<ExploreErrors>({});
   const set = (change: Partial<ExploreValues>) => setValues((current) => ({ ...current, ...change }));
@@ -33,10 +36,10 @@ function ExploreForm({ initial, onSearch }: { initial: ExploreValues; onSearch: 
   }
 
   return (
-    <form className={styles.form} aria-label="Search public itineraries" noValidate onSubmit={submit}>
+    <form className={styles.form} aria-label={t('searchPublicItineraries')} noValidate onSubmit={submit}>
       <TextField
-        label="Keyword"
-        hint="A title, country or city."
+        label={t('keyword')}
+        hint={t('aTitleCountryOrCity')}
         maxLength={KEYWORD_MAX_LENGTH}
         value={values.q}
         onChange={(event) => set({ q: event.target.value })}
@@ -45,12 +48,12 @@ function ExploreForm({ initial, onSearch }: { initial: ExploreValues; onSearch: 
         {/* A city belongs to one country, so choosing another country clears it. */}
         <CountryPicker value={values.countryCode} onChange={(countryCode) => set({ countryCode, cityId: '' })} />
         <CityPicker value={values.cityId} countryCode={values.countryCode || undefined} onChange={(cityId) => set({ cityId })} />
-        <TextField label="Fewest days" inputMode="numeric" value={values.minDays} error={errors.minDays} onChange={(event) => set({ minDays: event.target.value })} />
-        <TextField label="Most days" inputMode="numeric" value={values.maxDays} error={errors.maxDays} onChange={(event) => set({ maxDays: event.target.value })} />
+        <TextField label={t('fewestDays')} inputMode="numeric" value={values.minDays} error={errors.minDays} onChange={(event) => set({ minDays: event.target.value })} />
+        <TextField label={t('mostDays')} inputMode="numeric" value={values.maxDays} error={errors.maxDays} onChange={(event) => set({ maxDays: event.target.value })} />
       </div>
       <div className="row-actions">
         <button type="submit" className="btn btn-primary">
-          Search
+          {t('search')}
         </button>
       </div>
     </form>
@@ -58,6 +61,9 @@ function ExploreForm({ initial, onSearch }: { initial: ExploreValues; onSearch: 
 }
 
 function ExploreResults({ filters }: { filters: ExploreValues }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('exploreSearch');
   const list = usePaginated<PublicRow>('/api/itineraries/public/search', { ...filters });
   const { nameOf } = useCountries();
   const filtered = exploreQuery(filters) !== '';
@@ -73,15 +79,15 @@ function ExploreResults({ filters }: { filters: ExploreValues }) {
   if (!list.data) return <Skeleton lines={5} />;
   if (list.data.total === 0) {
     return filtered ? (
-      <EmptyState title="No itineraries match" description="Try fewer filters or another keyword." action={{ label: 'Clear filters', href: '/explore' }} />
+      <EmptyState title={t('noItinerariesMatch')} description={t('tryFewerFiltersOrAnotherKeyword')} action={{ label: t('clearFilters'), href: '/explore' }} />
     ) : (
-      <EmptyState title="No public itineraries yet" description="When a traveller makes a trip public, it shows here." />
+      <EmptyState title={t('noPublicItinerariesYet')} description={t('whenATravellerMakesATrip')} />
     );
   }
 
   return (
     <>
-      <ul className={`grid-cards ${styles.results}`} aria-label="Public itineraries">
+      <ul className={`grid-cards ${styles.results}`} aria-label={t('publicItineraries')}>
         {list.items.map((trip) => (
           <li key={trip.id} className="card">
             <h2 className="card-title">
@@ -91,8 +97,8 @@ function ExploreResults({ filters }: { filters: ExploreValues }) {
             </h2>
             <p className={styles.countries}>{trip.countryCodes.map(nameOf).join(', ')}</p>
             <p className={styles.meta}>
-              <span>{formatDayCount(trip.dayCount)}</span>
-              <span>Starts {formatCalendarDate(trip.startDate)}</span>
+              <span>{p(formatDayCount(trip.dayCount))}</span>
+              <span>{t('startsDate', { date: formatCalendarDate(trip.startDate) })}</span>
             </p>
             <p className="row-actions">
               <FavouriteButton type="ITINERARY" itemId={trip.id} itemName={trip.title} />

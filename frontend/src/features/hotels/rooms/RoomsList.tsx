@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -31,6 +32,7 @@ const columns: TableColumn<Room>[] = [
 
 /** HTL-03: the rooms of my hotel, and a form to add one. Opening a room manages its availability, blocks and deletion. */
 export function RoomsList() {
+  const t = useTranslations('roomsList');
   const router = useRouter();
   const toast = useToast();
   const { hotelId, loading } = useModeratorHotelId();
@@ -40,7 +42,7 @@ export function RoomsList() {
   async function add(values: Parameters<typeof formToRoom>[0]) {
     if (!hotelId) return;
     const room = await createRoom(hotelId, formToRoom(values));
-    toast.success(`Room ${room.name} added. Now set when it can be booked.`);
+    toast.success(t('roomNameAddedNowSetWhen', { name: room.name }));
     await list.revalidate();
     router.push(roomHref(room.id));
   }
@@ -48,17 +50,17 @@ export function RoomsList() {
   let content;
   if (!hotelId) {
     content = loading ? <Skeleton lines={4} />
-      : <Alert variant="error">Your moderator account is not linked to a hotel. Ask an admin to assign one.</Alert>;
+      : <Alert variant="error">{t('yourModeratorAccountIsNotLinked')}</Alert>;
   } else if (list.data && list.data.total === 0 && !list.error) {
     content = adding ? null : (
-      <EmptyState icon="🛏️" title="No rooms yet" description="Add your first room, then set the dates when it can be booked."
-        action={{ label: 'Add room', onClick: () => setAdding(true) }} />
+      <EmptyState icon="🛏️" title={t('noRoomsYet')} description={t('addYourFirstRoomThenSet')}
+        action={{ label: t('addRoom'), onClick: () => setAdding(true) }} />
     );
   } else {
     content = (
       <>
-        <DataTable caption="Rooms" columns={columns} rows={list.items} rowKey={(room) => room.id}
-          isLoading={list.isLoading} error={list.error} onRetry={() => void list.revalidate()} emptyTitle="No rooms on this page" />
+        <DataTable caption={t('rooms')} columns={columns} rows={list.items} rowKey={(room) => room.id}
+          isLoading={list.isLoading} error={list.error} onRetry={() => void list.revalidate()} emptyTitle={t('noRoomsOnThisPage')} />
         {list.data && !list.error ? <Pagination {...list.data} onPageChange={list.setPage} /> : null}
       </>
     );
@@ -66,13 +68,13 @@ export function RoomsList() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Hotel', href: '/hotel' }, { label: 'Rooms' }]} />
-      <PageHeader title="Rooms" description="Add rooms and open one to set its prices, availability and blocked dates."
-        action={hotelId && !adding ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>Add room</button> : undefined} />
+      <Breadcrumbs items={[{ label: t('hotel'), href: '/hotel' }, { label: t('rooms') }]} />
+      <PageHeader title={t('rooms')} description={t('addRoomsAndOpenOneTo')}
+        action={hotelId && !adding ? <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>{t('addRoom')}</button> : undefined} />
       {adding ? (
         <div className={styles.addRoom}>
-          <Card title="Add a room">
-            <RoomForm defaultValues={EMPTY_ROOM} submitLabel="Add room" currency={list.items[0]?.currency}
+          <Card title={t('addARoom')}>
+            <RoomForm defaultValues={EMPTY_ROOM} submitLabel={t('addRoom')} currency={list.items[0]?.currency}
               onSave={add} onCancel={() => setAdding(false)} />
           </Card>
         </div>

@@ -1,9 +1,10 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { allKey, fetchAll } from '@/api/referenceData';
 import type { Airport, AllItems, City, Country, Currency } from '@/api/referenceData';
 import { useApi } from '@/api/useApi';
-import { toFriendlyError } from '@/lib/apiError';
 import { ReferencePicker } from './ReferencePicker';
 import type { PickerOption, ReferencePickerProps } from './ReferencePicker';
 
@@ -12,16 +13,18 @@ export type PickerProps = Omit<ReferencePickerProps, 'options' | 'isLoading' | '
 
 /** Loads a whole reference list once (SWR-cached and shared by every picker on the page) and maps it to options. */
 function useOptions<T>(key: string, toOption: (item: T) => PickerOption) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('pickers');
   const { data, error, isLoading } = useApi<AllItems<T>>(key, { fetcher: fetchAll });
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
   return {
     options: items.map(toOption),
     isLoading,
-    loadError: error ? `Could not load the list. ${toFriendlyError(error).hint}` : undefined,
+    loadError: error ? t('couldNotLoadTheListHint', { hint: toFriendlyError(error).hint }) : undefined,
     notice:
       total > items.length
-        ? `Only the first ${items.length.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} are listed.`
+        ? t('onlyTheFirstItemcountOfTotal', { itemCount: items.length.toLocaleString('en-US'), total: total.toLocaleString('en-US') })
         : undefined,
   };
 }

@@ -1,3 +1,4 @@
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -8,9 +9,10 @@ import { BlogResults } from '@/features/blog/BlogResults';
 import { loadPosts } from '@/features/blog/loadPosts';
 import { normalizeTag } from '@/features/blog/postForm';
 import { pageParam, type ParamValue } from '@/features/blog/searchParams';
-import { SITE_NAME } from '@/lib/brand';
+import { toLocale } from '@/i18n/locales';
+import { siteNameFor } from '@/lib/brand';
 
-type Params = Promise<{ tag: string }>;
+type Params = Promise<{ tag: string; locale?: string }>;
 type SearchParams = Promise<Record<string, ParamValue>>;
 
 
@@ -29,8 +31,10 @@ function readTag(raw: string): string {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const tag = readTag((await params).tag);
-  const title = `#${tag} | Blog | ${SITE_NAME}`;
-  const description = `Travel stories tagged #${tag}.`;
+  const locale = toLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: 'pageMeta' });
+  const title = `#${tag} | ${t('blog')} | ${siteNameFor(locale)}`;
+  const description = t('travelStoriesTaggedTag', { tag });
   return {
     title,
     description,
@@ -41,6 +45,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /** BLG-08: every published post with one tag, reached by clicking a tag. Rendered on each request. */
 export default async function TagPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  setRequestLocale(toLocale((await params).locale));
+  setRequestLocale(toLocale((await params).locale));
+  const t = await getTranslations('blogTagPageDetail');
   const tag = readTag((await params).tag);
   const page = pageParam((await searchParams).page);
   // The backend answers 400 for a tag it rejects; to a reader that tag page simply doesn't exist.
@@ -48,12 +55,12 @@ export default async function TagPage({ params, searchParams }: { params: Params
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Blog', href: '/blog' }, { label: `#${tag}` }]} />
-      <PageHeader title={`Posts tagged #${tag}`} description="Travel stories that use this tag."
-        action={<Link className="btn" href="/blog">All posts</Link>} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('blog'), href: '/blog' }, { label: `#${tag}` }]} />
+      <PageHeader title={t('postsTaggedTag', { tag })} description={t('travelStoriesThatUseThisTag')}
+        action={<Link className="btn" href="/blog">{t('allPosts')}</Link>} />
       <BlogResults result={result} basePath={tagHref(tag)}
-        empty={{ icon: '🏷️', title: `No posts tagged #${tag} yet`, description: 'Try another tag or browse every post.',
-          action: { label: 'Show all posts', href: '/blog' } }} />
+        empty={{ icon: '🏷️', title: t('noPostsTaggedTagYet', { tag }), description: t('tryAnotherTagOrBrowseEvery'),
+          action: { label: t('showAllPosts'), href: '/blog' } }} />
     </>
   );
 }

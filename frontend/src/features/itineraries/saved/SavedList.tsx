@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { Card } from '@/components/Card';
@@ -30,8 +32,10 @@ interface SavedListProps {
 
 /** ITN-25 and ITN-26: what is saved to the itinerary so far, each with a remove button. */
 export function SavedList({ kind, items, failed, onRetry, onRemove }: SavedListProps) {
-  const title = kind === 'HOTEL' ? 'Saved hotels' : 'Saved flights';
-  const none = kind === 'HOTEL' ? 'No hotels saved yet. Save one from the results below.' : 'No flights saved yet. Save one from the results below.';
+  const p = usePhrase();
+  const t = useTranslations('savedList');
+  const title = kind === 'HOTEL' ? t('savedHotels') : t('savedFlights');
+  const none = kind === 'HOTEL' ? t('noHotelsSavedYetSaveOne') : t('noFlightsSavedYetSaveOne');
   // The ids being removed: a second press while the first is on its way would answer "not found". The ref also
   // stops two presses in the same tick, before the disabled button is drawn.
   const pending = useRef(new Set<string>());
@@ -53,10 +57,10 @@ export function SavedList({ kind, items, failed, onRetry, onRemove }: SavedListP
     <Card title={title}>
       {failed ? (
         <Alert variant="error" onRetry={onRetry}>
-          The saved list could not be loaded.
+          {t('theSavedListCouldNotBe')}
         </Alert>
       ) : items === null ? (
-        <p className="field-hint">Loading…</p>
+        <p className="field-hint">{t('loading')}</p>
       ) : items.length === 0 ? (
         <p className="field-hint">{none}</p>
       ) : (
@@ -65,10 +69,10 @@ export function SavedList({ kind, items, failed, onRetry, onRemove }: SavedListP
             <li key={item.id} className={styles.row}>
               <div>
                 <strong>{item.name}</strong>
-                <p className={styles.detail}>{detailOf(item)}</p>
+                <p className={styles.detail}>{p(detailOf(item))}</p>
               </div>
               <button type="button" className="btn" disabled={removing.has(item.id)} aria-busy={removing.has(item.id)} onClick={() => void remove(item)}>
-                Remove<span className="visually-hidden"> {item.name}</span>
+                {t('remove')}<span className="visually-hidden"> {item.name}</span>
               </button>
             </li>
           ))}

@@ -1,0 +1,173 @@
+
+> travel-platform-frontend@0.1.0 build
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 2.6s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 8.9s
+  Running TypeScript ...
+  Finished TypeScript in 19.1s ...
+- Environments: .env.local
+✓ Running next.config.ts took 73ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.0s
+  Running TypeScript ...
+  Finished TypeScript in 10.4s ...
+  Collecting page data using 19 workers ...
+  Generating static pages using 19 workers (0/134) ...
+  Generating static pages using 19 workers (33/134) 
+  Generating static pages using 19 workers (66/134) 
+  Generating static pages using 19 workers (100/134) 
+✓ Generating static pages using 19 workers (134/134) in 1218ms
+✓ Generating static pages using 19 workers (134/134) in 943ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /_not-found
+├   /[locale]
+│ ├ ● /en
+│ ├ ● /ar
+│ └ ● /de
+├ ƒ /[locale]/[...rest]
+├   /[locale]/account
+│ ├ ● /en/account
+│ ├ ● /ar/account
+│ └ ● /de/account
+├ ƒ /[locale]/account
+├ ƒ /[locale]/admin
+├ ƒ /[locale]/admin/accounts
+├ ƒ /[locale]/admin/analytics
+├ ƒ /[locale]/admin/audit-logs
+├ ƒ /[locale]/admin/bookings
+├ ƒ /[locale]/admin/moderators/new
+├ ƒ /[locale]/admin/providers
+├ ƒ /[locale]/admin/reports
+├ ƒ /[locale]/airline
+├ ƒ /[locale]/airline/flights
+├ ƒ /[locale]/airline/flights/[id]
+├ ƒ /[locale]/airline/flights/[id]/bookings
+├ ƒ /[locale]/airline/flights/new
+├ ƒ /[locale]/airline/policies
+├ ƒ /[locale]/airline/profile
+├ ● /[locale]/authors/[id]
+├ ƒ /[locale]/blog
+├ ● /[locale]/blog/[slug]
+├ ƒ /[locale]/blog/[slug]/edit
+├   /[locale]/blog/mine
+│ ├ ● /en/blog/mine
+│ ├ ● /ar/blog/mine
+│ └ ● /de/blog/mine
+├ ƒ /[locale]/blog/mine
+├   /[locale]/blog/new
+│ ├ ● /en/blog/new
+│ ├ ● /ar/blog/new
+│ └ ● /de/blog/new
+├ ƒ /[locale]/blog/tag/[tag]
+├   /[locale]/bookings
+│ ├ ● /en/bookings
+│ ├ ● /ar/bookings
+│ └ ● /de/bookings
+├ ƒ /[locale]/bookings/flights
+├ ƒ /[locale]/bookings/flights/[id]
+├   /[locale]/bookings/hotels
+│ ├ ● /en/bookings/hotels
+│ ├ ● /ar/bookings/hotels
+│ └ ● /de/bookings/hotels
+├ ƒ /[locale]/bookings
+├ ƒ /[locale]/bookings/flights
+├ ƒ /[locale]/bookings/flights/[id]
+├ ƒ /[locale]/bookings/hotels
+├ ƒ /[locale]/bookings/hotels/[id]
+├   /[locale]/change-password
+│ ├ ● /en/change-password
+│ ├ ● /ar/change-password
+│ └ ● /de/change-password
+├ ƒ /[locale]/checkout/flight/[id]
+├ ƒ /[locale]/checkout/hotel/[id]
+├ ƒ /[locale]/examples/server-fetch
+├   /[locale]/examples/theme
+│ ├ ● /en/examples/theme
+│ ├ ● /ar/examples/theme
+│ └ ● /de/examples/theme
+├   /[locale]/explore
+│ ├ ● /en/explore
+│ ├ ● /ar/explore
+│ └ ● /de/explore
+├ ● /[locale]/explore/[id]
+├   /[locale]/favourites
+│ ├ ● /en/favourites
+│ ├ ● /ar/favourites
+│ └ ● /de/favourites
+├   /[locale]/flights
+│ ├ ● /en/flights
+│ ├ ● /ar/flights
+│ └ ● /de/flights
+├ ƒ /[locale]/favourites
+├ ƒ /[locale]/flights
+├ ƒ /[locale]/flights/[id]
+├ ƒ /[locale]/flights/[id]/book
+├   /[locale]/forgot-password
+│ ├ ● /en/forgot-password
+│ ├ ● /ar/forgot-password
+│ └ ● /de/forgot-password
+├ ƒ /[locale]/hotel
+├ ƒ /[locale]/hotel/policies
+├ ƒ /[locale]/hotel/profile
+├ ƒ /[locale]/hotel/reservations
+├ ƒ /[locale]/hotel/reviews
+├ ƒ /[locale]/hotel/rooms
+├ ƒ /[locale]/hotel/rooms/[roomId]
+├ ƒ /[locale]/hotel/status
+├   /[locale]/hotels
+│ ├ ● /en/hotels
+│ ├ ● /ar/hotels
+│ └ ● /de/hotels
+├ ƒ /[locale]/hotels/[id]
+├ ƒ /[locale]/hotels/[id]/book
+├   /[locale]/itineraries
+│ ├ ● /en/itineraries
+│ ├ ● /ar/itineraries
+│ └ ● /de/itineraries
+├ ƒ /[locale]/hotels
+├ ƒ /[locale]/hotels/[id]
+├ ƒ /[locale]/hotels/[id]/book
+├ ƒ /[locale]/itineraries
+├ ƒ /[locale]/itineraries/[id]
+├ ƒ /[locale]/itineraries/[id]/bookings
+├ ƒ /[locale]/itineraries/[id]/budget
+├ ƒ /[locale]/itineraries/[id]/edit
+├ ƒ /[locale]/itineraries/[id]/flights
+├ ƒ /[locale]/itineraries/[id]/hotels
+├   /[locale]/itineraries/new
+│ ├ ● /en/itineraries/new
+│ ├ ● /ar/itineraries/new
+│ └ ● /de/itineraries/new
+├ ƒ /[locale]/itineraries/new
+├   /[locale]/login
+│ ├ ● /en/login
+│ ├ ● /ar/login
+│ └ ● /de/login
+├   /[locale]/notifications
+│ ├ ● /en/notifications
+│ ├ ● /ar/notifications
+│ └ ● /de/notifications
+├ ƒ /[locale]/notifications
+├   /[locale]/register
+│ ├ ● /en/register
+│ ├ ● /ar/register
+│ └ ● /de/register
+├ ƒ /[locale]/reset-password
+├ ƒ /[locale]/verify-email
+├ ○ /apple-icon.png
+└ ○ /icon.svg
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

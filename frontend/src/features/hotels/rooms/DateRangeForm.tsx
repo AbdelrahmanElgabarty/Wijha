@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -8,7 +10,7 @@ import { Alert } from '@/components/Alert';
 import { FormActions } from '@/components/FormActions';
 import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 import { addDaysUtc, todayUtc } from '../hotelDetails';
 import { dateRangeSchema, type DateRangeValues } from './roomFormRules';
@@ -28,6 +30,8 @@ export interface DateRangeFormProps {
 
 /** A start and end date for HTL-04 availability, HTL-05 range changes and HTL-06 blocks. Clears itself after a new range is saved. */
 export function DateRangeForm({ submitLabel, startLabel, endLabel, endHint, conflictMessage, defaultValues, onSave, onCancel }: DateRangeFormProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('dateRangeForm');
   const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting } } = useForm<DateRangeValues>({
     resolver: zodResolver(dateRangeSchema),
     defaultValues: defaultValues ?? { startDate: '', endDate: '' },
@@ -47,7 +51,7 @@ export function DateRangeForm({ submitLabel, startLabel, endLabel, endHint, conf
         setBanner({ message: conflictMessage, hint: error.message, fieldErrors: {}, retryable: false });
       } else if (error instanceof ApiError && error.statusCode === 400 && error.details.length > 0) {
         const rest = applyApiErrors(error, setError, ['startDate', 'endDate']);
-        if (rest) setBanner({ message: rest, hint: 'Check the dates and try again.', fieldErrors: {}, retryable: false });
+        if (rest) setBanner({ message: rest, hint: t('checkTheDatesAndTryAgain'), fieldErrors: {}, retryable: false });
       } else {
         setBanner(toFriendlyError(error));
       }
@@ -61,7 +65,7 @@ export function DateRangeForm({ submitLabel, startLabel, endLabel, endHint, conf
         <TextField label={startLabel} type="date" required min={today} error={errors.startDate?.message} {...register('startDate')} />
         <TextField label={endLabel} type="date" required min={addDaysUtc(today, 1)} hint={endHint} error={errors.endDate?.message} {...register('endDate')} />
       </div>
-      <FormActions primaryLabel={submitLabel} submitting={isSubmitting} submittingLabel="Saving dates" onCancel={onCancel} />
+      <FormActions primaryLabel={submitLabel} submitting={isSubmitting} submittingLabel={t('savingDates')} onCancel={onCancel} />
     </form>
   );
 }

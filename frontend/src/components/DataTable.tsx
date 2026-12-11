@@ -1,3 +1,5 @@
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import type { Key, ReactNode } from 'react';
 import { toFriendlyError } from '@/lib/apiError';
 import { Alert } from './Alert';
@@ -23,20 +25,22 @@ interface DataTableProps<T> {
 }
 
 export function DataTable<T>({ caption, columns, rows, rowKey, isLoading, error, emptyTitle = 'No results', onRetry }: DataTableProps<T>) {
+  const t = useTranslations('dataTable');
+  const p = usePhrase();
   if (error) {
     const { message, hint } = toFriendlyError(error);
     return <Alert variant="error" hint={hint} onRetry={onRetry}>{message}</Alert>;
   }
-  if (isLoading) return <Spinner label={`Loading ${caption}`} />;
-  if (!rows.length) return <EmptyState title={emptyTitle} />;
+  if (isLoading) return <Spinner label={t('loadingCaption', { caption })} />;
+  if (!rows.length) return <EmptyState title={p(emptyTitle)} />;
 
   return (
-    <div className="table-scroll data-table-scroll" role="region" aria-label={`${caption} table area`} tabIndex={0}>
+    <div className="table-scroll data-table-scroll" role="region" aria-label={t('captionTableArea', { caption })} tabIndex={0}>
       <table className="data-table" role="table">
         <caption>{caption}</caption>
         <thead role="rowgroup">
           <tr role="row">
-            {columns.map(({ id, header }) => <th key={id} scope="col" role="columnheader">{header}</th>)}
+            {columns.map(({ id, header }) => <th key={id} scope="col" role="columnheader">{p(header)}</th>)}
           </tr>
         </thead>
         <tbody role="rowgroup">
@@ -44,8 +48,8 @@ export function DataTable<T>({ caption, columns, rows, rowKey, isLoading, error,
             <tr key={rowKey(row)} role="row">
               {columns.map(({ id, header, cell }) => (
                 <td key={id} role="cell">
-                  <span className="data-table-label" aria-hidden="true">{header}</span>
-                  <div>{cell(row)}</div>
+                  <span className="data-table-label" aria-hidden="true">{p(header)}</span>
+                  <div>{p(cell(row))}</div>
                 </td>
               ))}
             </tr>

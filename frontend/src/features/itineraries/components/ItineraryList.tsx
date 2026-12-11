@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePaginated } from '@/api/usePaginated';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
@@ -15,6 +17,8 @@ import { VisibilityBadge } from './VisibilityBadge';
 
 /** ITN-03: my itineraries, most recently updated first (the server's order), ten per page. */
 export function ItineraryList() {
+  const p = usePhrase();
+  const t = useTranslations('itineraryList');
   const list = usePaginated<ItineraryRow>(ITINERARIES_PATH);
   const { nameOf } = useCountries();
   const { busyId, toggleVisibility, remove } = useItineraryActions();
@@ -23,41 +27,41 @@ export function ItineraryList() {
   const columns: TableColumn<ItineraryRow>[] = [
     {
       id: 'title',
-      header: 'Title',
+      header: t('title'),
       cell: (row) => (
         <Link className="itinerary-title-link" href={`/itineraries/${row.id}`}>
           {row.title}
         </Link>
       ),
     },
-    { id: 'countries', header: 'Countries', cell: (row) => row.countryCodes.map(nameOf).join(', ') },
-    { id: 'start', header: 'Starts', cell: (row) => <span className="nowrap">{formatCalendarDate(row.startDate)}</span> },
-    { id: 'days', header: 'Length', cell: (row) => <span className="nowrap">{formatDayCount(row.dayCount)}</span> },
-    { id: 'visibility', header: 'Visibility', cell: (row) => <VisibilityBadge visibility={row.visibility} isHidden={row.isHidden} /> },
+    { id: 'countries', header: t('countries'), cell: (row) => row.countryCodes.map(nameOf).join(', ') },
+    { id: 'start', header: t('starts'), cell: (row) => <span className="nowrap">{formatCalendarDate(row.startDate)}</span> },
+    { id: 'days', header: t('length'), cell: (row) => <span className="nowrap">{p(formatDayCount(row.dayCount))}</span> },
+    { id: 'visibility', header: t('visibility'), cell: (row) => <VisibilityBadge visibility={row.visibility} isHidden={row.isHidden} /> },
     {
       id: 'actions',
-      header: 'Actions',
+      header: t('actions'),
       cell: (row) => (
         <div className="row-actions">
-          <Link className="btn btn-sm" href={`/itineraries/${row.id}/edit`} aria-label={`Edit: ${row.title}`}>
-            Edit
+          <Link className="btn btn-sm" href={`/itineraries/${row.id}/edit`} aria-label={t('editTitle', { title: row.title })}>
+            {t('edit')}
           </Link>
           <button
             type="button"
             className="btn btn-sm"
-            aria-label={`Make ${row.visibility === 'PUBLIC' ? 'private' : 'public'}: ${row.title}`}
+            aria-label={t('valueTitle', { value: row.visibility, title: row.title })}
             disabled={busyId === row.id}
             onClick={() => void toggleVisibility(row, list.revalidate)}
           >
-            {row.visibility === 'PUBLIC' ? 'Make private' : 'Make public'}
+            {row.visibility === 'PUBLIC' ? t('makePrivate') : t('makePublic')}
           </button>
           <button
             type="button"
             className="btn btn-sm btn-quiet-danger"
-            aria-label={`Delete: ${row.title}`}
+            aria-label={t('deleteTitle', { title: row.title })}
             onClick={() => void remove(row, list.revalidate)}
           >
-            Delete
+            {t('delete')}
           </button>
         </div>
       ),
@@ -66,33 +70,33 @@ export function ItineraryList() {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Itineraries' }]} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('itineraries') }]} />
       <PageHeader
-        title="My itineraries"
-        description="Plan each trip day by day. Your most recently changed trip is first."
+        title={t('myItineraries')}
+        description={t('planEachTripDayByDay')}
         action={
           <div className="row-actions">
             {isEmpty ? null : (
               <Link className="btn btn-primary" href="/itineraries/new">
-                New itinerary
+                {t('newItinerary')}
               </Link>
             )}
             <Link className="btn" href="/explore">
-              Explore public itineraries
+              {t('explorePublicItineraries')}
             </Link>
           </div>
         }
       />
       {isEmpty ? (
         <EmptyState
-          title="No itineraries yet"
-          description="Create one, then add your days, cities and plans."
-          action={{ label: 'Create itinerary', href: '/itineraries/new' }}
+          title={t('noItinerariesYet')}
+          description={t('createOneThenAddYourDays')}
+          action={{ label: t('createItinerary'), href: '/itineraries/new' }}
         />
       ) : (
         <div className="itinerary-table">
           <DataTable
-            caption="Your itineraries"
+            caption={t('yourItineraries')}
             columns={columns}
             rows={list.items}
             rowKey={(row) => row.id}

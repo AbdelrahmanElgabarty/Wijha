@@ -1,12 +1,16 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { RequireRole } from '@/components/RequireRole';
 import { MyFlightsList } from '@/features/airline/components/MyFlightsList';
 import { myFlightsKey, type MyFlightsPage } from '@/features/airline/api';
 import { serverApi } from '@/lib/serverApi';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `My flights | ${SITE_NAME}` };
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'myFlights');
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

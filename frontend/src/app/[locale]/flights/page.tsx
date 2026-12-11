@@ -1,26 +1,31 @@
+import { usePageLocale } from '@/i18n/pageLocale';
+import { pageMetadata } from '@/i18n/metadata';
+import { useTranslations } from 'next-intl';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { PageHeader } from '@/components/PageHeader';
 import { Spinner } from '@/components/Spinner';
 import { FlightSearch } from '@/features/flights/FlightSearch';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = {
-  title: `Flights | ${SITE_NAME}`,
-  description: 'Search one-way and round-trip flights, compare fares by cabin and choose the one that fits.',
-};
+export const dynamic = 'force-dynamic';
 
-export default function FlightsPage() {
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'flights', 'searchOneWayAndRoundTrip');
+}
+
+export default function FlightsPage({ params }: { params?: Promise<{ locale?: string }> }) {
+  usePageLocale(params);
+  const t = useTranslations('flightsPage');
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Flights' }]} />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('flights') }]} />
       <PageHeader
-        title="Flights"
-        description="Search one-way and round-trip flights, compare fares and choose the one that fits."
+        title={t('flights')}
+        description={t('searchOneWayAndRoundTrip')}
       />
       {/* useSearchParams needs a Suspense boundary in the App Router. */}
-      <Suspense fallback={<Spinner label="Loading flight search" />}>
+      <Suspense fallback={<Spinner label={t('loadingFlightSearch')} />}>
         <FlightSearch />
       </Suspense>
     </>

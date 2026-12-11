@@ -1,5 +1,7 @@
 'use client';
 
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CreatedModerator, CreateModeratorBody } from '@/api/admin';
 import { moderatorRoles } from './moderatorFormSchema';
@@ -14,6 +16,8 @@ interface Props {
 }
 
 export function ModeratorCreatedDialog({ account, role, providerName, temporaryPassword, onDismiss }: Props) {
+  const p = usePhrase();
+  const t = useTranslations('moderatorCreatedDialog');
   const dialog = useRef<HTMLDialogElement>(null);
   const done = useRef<HTMLButtonElement>(null);
   const [copy, setCopy] = useState<'idle' | 'copied' | 'manual'>('idle');
@@ -46,29 +50,29 @@ export function ModeratorCreatedDialog({ account, role, providerName, temporaryP
     <dialog className={styles.dialog} ref={dialog} aria-labelledby={title} aria-describedby={help}
       onCancel={(event) => { event.preventDefault(); onDismiss(); }}
       onClose={() => { if (dialog.current && !dialog.current.open) onDismiss(); }}>
-      <h2 id={title}>Moderator created successfully</h2>
+      <h2 id={title}>{t('moderatorCreatedSuccessfully')}</h2>
       <dl className={styles.identity}>
-        <dt>Name</dt><dd>{account.name}</dd>
-        <dt>Email</dt><dd>{account.email}</dd>
-        <dt>Role</dt><dd>{moderatorRoles[role].label}</dd>
-        <dt>Provider</dt><dd>{providerName}</dd>
+        <dt>{t('name')}</dt><dd>{account.name}</dd>
+        <dt>{t('email')}</dt><dd>{account.email}</dd>
+        <dt>{t('role')}</dt><dd>{p(moderatorRoles[role].label)}</dd>
+        <dt>{t('provider')}</dt><dd>{providerName}</dd>
       </dl>
       <label className="field">
-        <span className="field-label">Temporary password</span>
+        <span className="field-label">{t('temporaryPassword')}</span>
         <textarea className={`field-input ${styles.secret}`} readOnly rows={2} spellCheck={false}
           value={temporaryPassword} onFocus={(event) => event.currentTarget.select()} />
       </label>
       <button type="button" className="btn" onClick={() => void copyPassword()}>
-        {copy === 'copied' ? 'Copied' : 'Copy password'}
+        {copy === 'copied' ? t('copied') : t('copyPassword')}
       </button>
       <span role="status" className="field-hint">
-        {copy === 'copied' ? 'Password copied.' : copy === 'manual' ? 'Select the password and copy it manually.' : ''}
+        {copy === 'copied' ? t('passwordCopied') : copy === 'manual' ? t('selectThePasswordAndCopyIt') : ''}
       </span>
       <div id={help}>
-        <p>This password is valid for one login within 24 hours. The moderator must change it after signing in.</p>
-        <p>Share it securely. You cannot reopen this password disclosure after closing.</p>
+        <p>{t('thisPasswordIsValidForOne')}</p>
+        <p>{t('shareItSecurelyYouCannotReopen')}</p>
       </div>
-      <button ref={done} type="button" className="btn btn-primary" onClick={onDismiss}>Done</button>
+      <button ref={done} type="button" className="btn btn-primary" onClick={onDismiss}>{t('done')}</button>
     </dialog>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { CardElement, Elements, useElements, useStripe } from '@stripe/react-stripe-js';
 import { useState, type FormEvent } from 'react';
 import { Alert } from '@/components/Alert';
@@ -27,11 +28,12 @@ export interface FlightChangePaymentProps {
  * booking stays on its flight until Stripe confirms the payment to the backend; this form never moves it itself.
  */
 export function FlightChangePayment(props: FlightChangePaymentProps) {
+  const t = useTranslations('flightChangePayment');
   const stripePromise = getStripe();
   if (!stripePromise) {
     return (
-      <Alert variant="error" hint="Your booking was not changed and nothing was charged. Please try again later.">
-        Card payments are unavailable right now.
+      <Alert variant="error" hint={t('yourBookingWasNotChangedAnd')}>
+        {t('cardPaymentsAreUnavailableRightNow')}
       </Alert>
     );
   }
@@ -43,6 +45,7 @@ export function FlightChangePayment(props: FlightChangePaymentProps) {
 }
 
 function PayDifference({ clientSecret, amountCents, currency, expiresAt, flightNumber, onPaid, onClose }: FlightChangePaymentProps) {
+  const t = useTranslations('flightChangePayment');
   const stripe = useStripe();
   const elements = useElements();
   const [cardOptions] = useState(readCardOptions);
@@ -87,36 +90,34 @@ function PayDifference({ clientSecret, amountCents, currency, expiresAt, flightN
 
   if (timeOver) {
     return (
-      <Alert variant="info" hint="Nothing was charged and your booking stays on its current flight. You can start the change again.">
-        The time to pay for this change has run out.
+      <Alert variant="info" hint={t('nothingWasChargedAndYourBooking')}>
+        {t('theTimeToPayForThis')}
       </Alert>
     );
   }
 
   return (
-    <form onSubmit={(event) => void pay(event)} aria-label="Pay the fare difference">
+    <form onSubmit={(event) => void pay(event)} aria-label={t('payTheFareDifference')}>
       <p>
-        {flightNumber ? `${flightNumber} costs more than your current flight. ` : ''}
-        Pay the difference of <strong>{amount}</strong> to finish the change. Your booking stays on its current flight until
-        the payment is confirmed.
+        {t('valuePayTheDifferenceOf', { value: flightNumber ? t('flightnumberCostsMoreThanYourCurrent', { flightNumber }) : '' })} <strong>{amount}</strong> {t('toFinishTheChangeYourBooking')}
       </p>
       <p>
-        <Countdown expiresAt={expiresAt} label="New seats kept for:" onExpire={() => setTimeOver(true)} />
+        <Countdown expiresAt={expiresAt} label={t('newSeatsKeptFor')} onExpire={() => setTimeOver(true)} />
       </p>
       <div className="field">
-        <span className="field-label" id="change-card-label">Card details</span>
+        <span className="field-label" id="change-card-label">{t('cardDetails')}</span>
         <div className="field-input" role="group" aria-labelledby="change-card-label">
           <CardElement options={cardOptions} onChange={(event) => setCardComplete(event.complete)} />
         </div>
-        {testMode ? <p className="field-hint">Test mode: use card 4242 4242 4242 4242, any future date and any 3-digit code.</p> : null}
+        {testMode ? <p className="field-hint">{t('testModeUseCard42424242')}</p> : null}
       </div>
       {problem ? <Alert variant="error" hint={problem.hint}>{problem.message}</Alert> : null}
       <FormActions
-        primaryLabel={`Pay ${amount}`}
+        primaryLabel={t('payAmount', { amount })}
         submitting={busy}
-        submittingLabel="Paying…"
+        submittingLabel={t('paying')}
         disabled={!stripe || !cardComplete}
-        cancelLabel="Not now"
+        cancelLabel={t('notNow')}
         onCancel={onClose}
       />
     </form>

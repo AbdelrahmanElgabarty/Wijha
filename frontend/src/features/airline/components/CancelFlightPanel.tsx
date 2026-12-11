@@ -1,14 +1,17 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Alert } from '@/components/Alert';
 import { useConfirm } from '@/components/ConfirmProvider';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import { cancelFlight, type FlightCancellation } from '../api';
 
 /** FLT-06: cancel a flight. Every booking is cancelled and refunded in full, so it asks first and then shows the outcome. */
 export function CancelFlightPanel({ flightId, flightNumber, currency, onCancelled }: { flightId: string; flightNumber: string; currency: string; onCancelled: () => void }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('cancelFlightPanel');
   const confirm = useConfirm();
   const [result, setResult] = useState<FlightCancellation | null>(null);
   const [error, setError] = useState<ReturnType<typeof toFriendlyError> | null>(null);
@@ -17,10 +20,10 @@ export function CancelFlightPanel({ flightId, flightNumber, currency, onCancelle
     setError(null);
     try {
       const ok = await confirm({
-        title: `Cancel flight ${flightNumber}?`,
-        message: 'Every confirmed booking will be cancelled and refunded in full, unpaid holds are released and passengers are notified. This cannot be undone.',
-        confirmLabel: 'Cancel flight',
-        cancelLabel: 'Keep flight',
+        title: t('cancelFlightFlightnumber', { flightNumber }),
+        message: t('everyConfirmedBookingWillBeCancelled'),
+        confirmLabel: t('cancelFlight'),
+        cancelLabel: t('keepFlight'),
         destructive: true,
         onConfirm: async () => {
           setResult(await cancelFlight(flightId));
@@ -40,13 +43,12 @@ export function CancelFlightPanel({ flightId, flightNumber, currency, onCancelle
         </Alert>
       ) : null}
       {result ? (
-        <Alert variant={result.complete ? 'success' : 'warning'} title="Flight cancelled">
-          {result.bookingsCancelled} bookings cancelled, {result.holdsReleased} holds released, {formatMoney(result.refundedCents, currency)} refunded to {result.refundsIssued} passengers.
-          {result.complete ? '' : ' Some refunds are still being processed.'}
+        <Alert variant={result.complete ? 'success' : 'warning'} title={t('flightCancelled')}>
+          {t('bookingscancelledBookingsCancelledHoldsreleasedHoldsReleased', { bookingsCancelled: result.bookingsCancelled, holdsReleased: result.holdsReleased, amount: formatMoney(result.refundedCents, currency), refundsIssued: result.refundsIssued, value: result.complete ? '' : ` ${t('someRefundsAreStillBeingProcessed')}` })}
         </Alert>
       ) : (
         <button type="button" className="btn btn-danger" onClick={() => void run()}>
-          Cancel this flight
+          {t('cancelThisFlight')}
         </button>
       )}
     </div>

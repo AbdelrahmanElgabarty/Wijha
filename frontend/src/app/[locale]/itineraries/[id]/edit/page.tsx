@@ -1,9 +1,13 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { RequireRole } from '@/components/RequireRole';
 import { EditItinerary } from '@/features/itineraries/components/EditItinerary';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = { title: `Edit itinerary | ${SITE_NAME}` };
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'editItinerary');
+}
 
 export default async function EditItineraryPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -1,9 +1,10 @@
+import { toLocale } from '@/i18n/locales';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { formatDayCount } from '@/features/itineraries/format';
 import { loadPlaceNames, loadPublicItinerary } from '@/features/itineraries/explore/publicData';
 import { PublicItineraryView } from '@/features/itineraries/explore/PublicItineraryView';
-import { SITE_NAME } from '@/lib/brand';
+import { siteNameFor } from '@/lib/brand';
 
 /**
  * ITN-21: a public itinerary, statically generated on its first visit and then served from the cache (ISR).
@@ -19,7 +20,7 @@ export function generateStaticParams(): Array<{ id: string }> {
   return [];
 }
 
-type Params = Promise<{ id: string }>;
+type Params = Promise<{ id: string; locale?: string }>;
 
 
 /** The same requests serve generateMetadata and the page: Next.js runs each once per render. */
@@ -30,13 +31,16 @@ async function load(params: Params) {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const locale = toLocale((await params).locale);
+  const t = await getTranslations({ locale, namespace: 'pageMeta' });
   const { trip, names } = await load(params);
   const countries = trip.countryCodes.map(names.country).join(', ');
-  const length = trip.days.length > 0 ? `A ${trip.days.length}-day trip` : `A trip (${formatDayCount(0).toLowerCase()})`;
-  const description = `${length} to ${countries}, shared by ${trip.author.name}.`;
+  const description = trip.days.length > 0
+    ? t('aDaysDayTripToCountries', { days: trip.days.length, countries, name: trip.author.name })
+    : t('aTripNoDaysYetTo', { countries, name: trip.author.name });
   const photo = trip.days.flatMap((day) => day.activities).flatMap((activity) => activity.images)[0];
   return {
-    title: `${trip.title} | Explore | ${SITE_NAME}`,
+    title: `${trip.title} | ${t('explore')} | ${siteNameFor(locale)}`,
     description,
     authors: [{ name: trip.author.name }],
     alternates: { canonical: `/explore/${trip.id}` },
@@ -44,13 +48,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       type: 'article',
       title: trip.title,
       description,
-      siteName: SITE_NAME,
+      siteName: siteNameFor(locale),
       images: photo ? [{ url: photo.url, alt: trip.title }] : undefined,
     },
   };
 }
 
 export default async function PublicItineraryPage({ params }: { params: Params }) {
+  setRequestLocale(toLocale((await params).locale));
   const { trip, names } = await load(params);
   return <PublicItineraryView trip={trip} names={names} />;
 }

@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useApi } from '@/api/useApi';
 import { Alert } from '@/components/Alert';
@@ -12,7 +15,6 @@ import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import {
   addBudget,
@@ -49,6 +51,9 @@ const editButtonId = (kind: Kind, entryId: string) => `${kind}-edit-${entryId}`;
  * Totals are never worked out here: every change re-reads the itinerary and its summary.
  */
 export function ItineraryBudget({ id }: { id: string }) {
+  const p = usePhrase();
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('itineraryBudget');
   const confirm = useConfirm();
   const toast = useToast();
   const { data, error, isLoading, mutate } = useApi<Itinerary>(itineraryPath(id));
@@ -74,7 +79,7 @@ export function ItineraryBudget({ id }: { id: string }) {
     if (isLoading) {
       return (
         <>
-          <Spinner label="Loading budget" />
+          <Spinner label={t('loadingBudget')} />
           <Skeleton lines={5} />
         </>
       );
@@ -92,11 +97,11 @@ export function ItineraryBudget({ id }: { id: string }) {
   const dayById = new Map(data.days.map((day) => [day.id, day]));
   const dayLabel = (dayId: string) => {
     const day = dayById.get(dayId);
-    return day ? `Day ${day.dayNumber} · ${formatCalendarDate(day.date)}` : '—';
+    return day ? t('dayDaynumberDate', { dayNumber: day.dayNumber, date: formatCalendarDate(day.date) }) : '—';
   };
   const dayOptions = [...data.days]
     .sort((a, b) => a.dayNumber - b.dayNumber)
-    .map((day) => ({ id: day.id, label: `${dayLabel(day.id)} · ${cityName(day.cityId)}`, cityId: day.cityId }));
+    .map((day) => ({ id: day.id, label: `${p(dayLabel(day.id))} · ${cityName(day.cityId)}`, cityId: day.cityId }));
   const byDay = <T extends { dayId: string }>(rows: T[]) => [...rows].sort((a, b) => (dayById.get(a.dayId)?.dayNumber ?? 0) - (dayById.get(b.dayId)?.dayNumber ?? 0));
   const defaultCurrency = summary?.platformCurrency ?? '';
 
@@ -151,10 +156,10 @@ export function ItineraryBudget({ id }: { id: string }) {
     const afterRemoval = open?.kind === kind && open.entryId === null ? headingId(kind) : addButtonId(kind);
     try {
       const deleted = await confirm({
-        title: kind === 'budget' ? 'Delete this budget entry?' : 'Delete this transport cost?',
+        title: kind === 'budget' ? t('deleteThisBudgetEntry') : t('deleteThisTransportCost'),
         message,
-        confirmLabel: 'Delete entry',
-        cancelLabel: 'Keep entry',
+        confirmLabel: t('deleteEntry'),
+        cancelLabel: t('keepEntry'),
         destructive: true,
         onConfirm: request,
       });
@@ -169,10 +174,10 @@ export function ItineraryBudget({ id }: { id: string }) {
     await refresh();
   }
 
-  const budgetName = (entry: BudgetEntry) => `${CATEGORY_LABELS[entry.category]}, day ${dayById.get(entry.dayId)?.dayNumber ?? '—'}, ${formatMoney(entry.amountCents, entry.currency)}`;
-  const route = (entry: TransportCost) => `${cityName(entry.fromCityId)} to ${cityName(entry.toCityId)}`;
+  const budgetName = (entry: BudgetEntry) => t('categoryLabelsDayDaynumberAmount', { CATEGORY_LABELS: p(CATEGORY_LABELS[entry.category]), dayNumber: dayById.get(entry.dayId)?.dayNumber ?? '—', amount: formatMoney(entry.amountCents, entry.currency) });
+  const route = (entry: TransportCost) => t('fromcityidToTocityid', { fromCityId: cityName(entry.fromCityId), toCityId: cityName(entry.toCityId) });
   const transportName = (entry: TransportCost) =>
-    `${MODE_LABELS[entry.mode]}, day ${dayById.get(entry.dayId)?.dayNumber ?? '—'}, ${route(entry)}, ${formatMoney(entry.amountCents, entry.currency)}`;
+    t('modeLabelsDayDaynumberEntryAmount', { MODE_LABELS: p(MODE_LABELS[entry.mode]), dayNumber: dayById.get(entry.dayId)?.dayNumber ?? '—', entry: route(entry), amount: formatMoney(entry.amountCents, entry.currency) });
 
   const editedBudget = open?.kind === 'budget' ? data.budgets.find((entry) => entry.id === open.entryId) : undefined;
   const editedTransport = open?.kind === 'transport' ? data.transportCosts.find((entry) => entry.id === open.entryId) : undefined;
@@ -182,11 +187,11 @@ export function ItineraryBudget({ id }: { id: string }) {
 
   const rowButtons = (kind: Kind, noun: string, entryId: string, name: string, onDelete: () => void) => (
     <div className="row-actions">
-      <button type="button" id={editButtonId(kind, entryId)} className="btn btn-sm" aria-label={`Edit ${noun}: ${name}`} disabled={saving} onClick={() => openForm(kind, entryId)}>
-        Edit
+      <button type="button" id={editButtonId(kind, entryId)} className="btn btn-sm" aria-label={t('editNounName', { noun: p(noun), name })} disabled={saving} onClick={() => openForm(kind, entryId)}>
+        {t('edit')}
       </button>
-      <button type="button" className="btn btn-sm btn-quiet-danger" aria-label={`Delete ${noun}: ${name}`} disabled={saving} onClick={onDelete}>
-        Delete
+      <button type="button" className="btn btn-sm btn-quiet-danger" aria-label={t('deleteNounName', { noun: p(noun), name })} disabled={saving} onClick={onDelete}>
+        {t('delete')}
       </button>
     </div>
   );
@@ -194,31 +199,31 @@ export function ItineraryBudget({ id }: { id: string }) {
   return (
     <>
       <Breadcrumbs
-        items={[{ label: 'Home', href: '/' }, { label: 'Itineraries', href: '/itineraries' }, { label: data.title, href: `/itineraries/${data.id}` }, { label: 'Budget' }]}
+        items={[{ label: t('home'), href: '/' }, { label: t('itineraries'), href: '/itineraries' }, { label: data.title, href: `/itineraries/${data.id}` }, { label: t('budget') }]}
       />
-      <PageHeader title={data.title} description="What this trip is planned to cost." />
+      <PageHeader title={data.title} description={t('whatThisTripIsPlannedTo')} />
       <ItineraryTabs id={data.id} current="budget" />
 
       {error ? (
         <Alert variant="error" hint={toFriendlyError(error).hint} onRetry={() => void refresh()}>
-          This page could not be refreshed, so it may be out of date.
+          {t('thisPageCouldNotBeRefreshed')}
         </Alert>
       ) : null}
 
       {data.days.length === 0 ? (
-        <EmptyState title="Add a day first" description="Every cost belongs to a day of the trip." action={{ label: 'Go to days', href: `/itineraries/${data.id}` }} />
+        <EmptyState title={t('addADayFirst')} description={t('everyCostBelongsToADay')} action={{ label: t('goToDays'), href: `/itineraries/${data.id}` }} />
       ) : (
         <>
           {summaryError ? (
             <Alert variant="error" hint={toFriendlyError(summaryError).hint} onRetry={() => void reloadSummary()}>
-              {summary ? 'Budget totals could not be refreshed, so they may be out of date.' : 'Budget totals could not be loaded.'}
+              {summary ? t('budgetTotalsCouldNotBeRefreshed') : t('budgetTotalsCouldNotBeLoaded')}
             </Alert>
           ) : null}
-          <div className="budget-block">{summary ? <BudgetTotals summary={summary} onRetry={() => void reloadSummary()} /> : summaryError ? null : <Spinner label="Loading totals" />}</div>
+          <div className="budget-block">{summary ? <BudgetTotals summary={summary} onRetry={() => void reloadSummary()} /> : summaryError ? null : <Spinner label={t('loadingTotals')} />}</div>
 
-          <section className="budget-block" aria-label="Budget entries">
+          <section className="budget-block" aria-label={t('budgetEntries')}>
             <h2 id={headingId('budget')} tabIndex={-1}>
-              Budget entries
+              {t('budgetEntries')}
             </h2>
             {showBudgetForm ? (
               <BudgetEntryForm
@@ -229,42 +234,42 @@ export function ItineraryBudget({ id }: { id: string }) {
                 onCancel={() => cancelForm('budget', open.entryId)}
                 onSave={({ dayId, ...changes }) =>
                   editedBudget
-                    ? save('budget', editedBudget.id, () => updateBudget(editedBudget.id, changes), 'Budget entry saved.')
-                    : save('budget', null, () => addBudget(id, dayId, changes), 'Budget entry added.')
+                    ? save('budget', editedBudget.id, () => updateBudget(editedBudget.id, changes), t('budgetEntrySaved'))
+                    : save('budget', null, () => addBudget(id, dayId, changes), t('budgetEntryAdded'))
                 }
               />
             ) : null}
             {showBudgetForm && !editedBudget ? null : (
               <p>
                 <button type="button" id={addButtonId('budget')} className="btn" disabled={saving} onClick={() => openForm('budget', null)}>
-                  Add budget entry
+                  {t('addBudgetEntry')}
                 </button>
               </p>
             )}
             <DataTable
-              caption="Daily budget entries"
-              emptyTitle="No budget entries yet"
+              caption={t('dailyBudgetEntries')}
+              emptyTitle={t('noBudgetEntriesYet')}
               rows={byDay(data.budgets)}
               rowKey={(entry) => entry.id}
               columns={[
-                { id: 'day', header: 'Day', cell: (entry) => dayLabel(entry.dayId) },
-                { id: 'category', header: 'Category', cell: (entry) => CATEGORY_LABELS[entry.category] },
-                { id: 'amount', header: 'Amount', cell: (entry) => <span className="nowrap">{formatMoney(entry.amountCents, entry.currency)}</span> },
+                { id: 'day', header: t('day'), cell: (entry) => p(dayLabel(entry.dayId)) },
+                { id: 'category', header: t('category'), cell: (entry) => p(CATEGORY_LABELS[entry.category]) },
+                { id: 'amount', header: t('amount'), cell: (entry) => <span className="nowrap">{formatMoney(entry.amountCents, entry.currency)}</span> },
                 {
                   id: 'actions',
-                  header: 'Actions',
+                  header: t('actions'),
                   cell: (entry) =>
-                    rowButtons('budget', 'budget entry', entry.id, budgetName(entry), () =>
-                      void remove('budget', entry.id, `${budgetName(entry)} will be removed from the budget.`, () => deleteBudget(entry.id), 'Budget entry deleted.'),
+                    rowButtons('budget', t('budgetEntry'), entry.id, budgetName(entry), () =>
+                      void remove('budget', entry.id, t('entryWillBeRemovedFromThe', { entry: budgetName(entry) }), () => deleteBudget(entry.id), t('budgetEntryDeleted')),
                     ),
                 },
               ]}
             />
           </section>
 
-          <section className="budget-block" aria-label="Transport costs">
+          <section className="budget-block" aria-label={t('transportCosts')}>
             <h2 id={headingId('transport')} tabIndex={-1}>
-              Transport costs
+              {t('transportCosts')}
             </h2>
             {showTransportForm ? (
               <TransportCostForm
@@ -276,34 +281,34 @@ export function ItineraryBudget({ id }: { id: string }) {
                 onCancel={() => cancelForm('transport', open.entryId)}
                 onSave={(body) =>
                   editedTransport
-                    ? save('transport', editedTransport.id, () => updateTransportCost(editedTransport.id, body), 'Transport cost saved.')
-                    : save('transport', null, () => addTransportCost(id, body), 'Transport cost added.')
+                    ? save('transport', editedTransport.id, () => updateTransportCost(editedTransport.id, body), t('transportCostSaved'))
+                    : save('transport', null, () => addTransportCost(id, body), t('transportCostAdded'))
                 }
               />
             ) : null}
             {showTransportForm && !editedTransport ? null : (
               <p>
                 <button type="button" id={addButtonId('transport')} className="btn" disabled={saving} onClick={() => openForm('transport', null)}>
-                  Add transport cost
+                  {t('addTransportCost')}
                 </button>
               </p>
             )}
             <DataTable
-              caption="Intercity transport"
-              emptyTitle="No transport costs yet"
+              caption={t('intercityTransport')}
+              emptyTitle={t('noTransportCostsYet')}
               rows={byDay(data.transportCosts)}
               rowKey={(entry) => entry.id}
               columns={[
-                { id: 'day', header: 'Day', cell: (entry) => dayLabel(entry.dayId) },
-                { id: 'mode', header: 'Mode', cell: (entry) => MODE_LABELS[entry.mode] },
-                { id: 'route', header: 'Route', cell: (entry) => route(entry) },
-                { id: 'amount', header: 'Amount', cell: (entry) => <span className="nowrap">{formatMoney(entry.amountCents, entry.currency)}</span> },
+                { id: 'day', header: t('day'), cell: (entry) => p(dayLabel(entry.dayId)) },
+                { id: 'mode', header: t('mode'), cell: (entry) => p(MODE_LABELS[entry.mode]) },
+                { id: 'route', header: t('route'), cell: (entry) => route(entry) },
+                { id: 'amount', header: t('amount'), cell: (entry) => <span className="nowrap">{formatMoney(entry.amountCents, entry.currency)}</span> },
                 {
                   id: 'actions',
-                  header: 'Actions',
+                  header: t('actions'),
                   cell: (entry) =>
-                    rowButtons('transport', 'transport cost', entry.id, transportName(entry), () =>
-                      void remove('transport', entry.id, `${transportName(entry)} will be removed from the budget.`, () => deleteTransportCost(entry.id), 'Transport cost deleted.'),
+                    rowButtons('transport', t('transportCost'), entry.id, transportName(entry), () =>
+                      void remove('transport', entry.id, t('entryWillBeRemovedFromThe', { entry: transportName(entry) }), () => deleteTransportCost(entry.id), t('transportCostDeleted')),
                     ),
                 },
               ]}

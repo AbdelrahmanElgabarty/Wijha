@@ -1,5 +1,7 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -10,7 +12,7 @@ import { Alert } from '@/components/Alert';
 import { FormActions } from '@/components/FormActions';
 import { TextField } from '@/components/TextField';
 import { useToast } from '@/components/ToastProvider';
-import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
+import type { FriendlyError } from '@/lib/apiError';
 import { applyApiErrors } from '@/lib/formErrors';
 
 // Same rule as the backend (HOTEL_TIME_OF_DAY_PATTERN): 24-hour HH:mm, two digits each ("9:00" is rejected).
@@ -41,6 +43,8 @@ export function HotelCheckTimesForm({
   policies: HotelPolicies;
   onSaved: (updated: HotelPolicies) => Promise<unknown>;
 }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelCheckTimesForm');
   const toast = useToast();
   const [formError, setFormError] = useState<FriendlyError | null>(null);
   const {
@@ -66,7 +70,7 @@ export function HotelCheckTimesForm({
       if (remaining !== null) setFormError(toFriendlyError(error));
       return;
     }
-    toast.success('Check-in and check-out times saved.');
+    toast.success(t('checkInAndCheckOutTimes'));
   });
 
   return (
@@ -77,7 +81,7 @@ export function HotelCheckTimesForm({
         </Alert>
       ) : null}
       <TextField
-        label="Standard check-in time"
+        label={t('standardCheckInTime')}
         type="time"
         required
         step={60}
@@ -85,14 +89,14 @@ export function HotelCheckTimesForm({
         {...register('checkInTime')}
       />
       <TextField
-        label="Standard check-out time"
+        label={t('standardCheckOutTime')}
         type="time"
         required
         step={60}
         error={errors.checkOutTime?.message}
         {...register('checkOutTime')}
       />
-      <FormActions primaryLabel="Save times" submitting={isSubmitting} submittingLabel="Saving times…" cancelHref="/hotel" />
+      <FormActions primaryLabel={t('saveTimes')} submitting={isSubmitting} submittingLabel={t('savingTimes')} cancelHref="/hotel" />
     </form>
   );
 }

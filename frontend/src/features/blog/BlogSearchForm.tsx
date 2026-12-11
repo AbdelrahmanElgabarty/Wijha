@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { POST_SEARCH_MAX_LENGTH, TAG_MAX_LENGTH } from '@/api/blog';
 import styles from './blog.module.css';
 
@@ -7,18 +8,19 @@ import styles from './blog.module.css';
  * which the page ignores.
  */
 export function BlogSearchForm({ q, tag }: { q: string; tag: string }) {
+  const t = useTranslations('blogSearchForm');
   return (
     <form role="search" action="/blog" method="get" className={styles.search}>
       <label>
-        Search posts
+        {t('searchPosts')}
         <input type="search" name="q" defaultValue={q} maxLength={POST_SEARCH_MAX_LENGTH}
-          placeholder="Title, tag or author" />
+          placeholder={t('titleTagOrAuthor')} />
       </label>
       <label>
-        Tag
-        <input type="text" name="tag" defaultValue={tag} maxLength={TAG_MAX_LENGTH} placeholder="e.g. cairo" />
+        {t('tag')}
+        <input type="text" name="tag" defaultValue={tag} maxLength={TAG_MAX_LENGTH} placeholder={t('eGCairo')} />
       </label>
-      <button type="submit" className="btn btn-primary">Search posts</button>
+      <button type="submit" className="btn btn-primary">{t('searchPosts')}</button>
     </form>
   );
 }

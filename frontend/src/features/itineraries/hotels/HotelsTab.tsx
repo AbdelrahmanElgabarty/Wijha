@@ -1,5 +1,8 @@
 'use client';
 
+import { useFriendlyError } from '@/lib/useFriendlyError';
+import { usePhrase } from '@/i18n/phrases';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, type FormEvent } from 'react';
@@ -18,7 +21,6 @@ import { Skeleton } from '@/components/Skeleton';
 import { Spinner } from '@/components/Spinner';
 import { TextField } from '@/components/TextField';
 import { ApiError } from '@/lib/api';
-import { toFriendlyError } from '@/lib/apiError';
 import { formatMoney } from '@/lib/formatMoney';
 import { itineraryPath, type CityGroup, type Itinerary } from '../api';
 import { ItineraryNotFound, isMissing } from '../components/ItineraryNotFound';
@@ -54,6 +56,8 @@ interface StayFormProps {
 }
 
 function StayForm({ groups, cityName, initialGroup, initialParty, onSearch }: StayFormProps) {
+  const p = usePhrase();
+  const t = useTranslations('hotelsTab');
   const [fromDayNumber, setFromDayNumber] = useState(initialGroup);
   const [party, setParty] = useState(initialParty);
   const [errors, setErrors] = useState<Partial<Party>>({});
@@ -67,22 +71,22 @@ function StayForm({ groups, cityName, initialGroup, initialParty, onSearch }: St
   }
 
   return (
-    <form className={styles.form} aria-label="Find hotels for a city stay" noValidate onSubmit={submit}>
-      <SelectField label="City stay" value={selected.fromDayNumber} onChange={(event) => setFromDayNumber(Number(event.target.value))}>
+    <form className={styles.form} aria-label={t('findHotelsForACityStay')} noValidate onSubmit={submit}>
+      <SelectField label={t('cityStay')} value={selected.fromDayNumber} onChange={(event) => setFromDayNumber(Number(event.target.value))}>
         {groups.map((group) => (
           <option key={group.fromDayNumber} value={group.fromDayNumber}>
-            {groupName(group, cityName(group.cityId))}
+            {p(groupName(group, cityName(group.cityId)))}
           </option>
         ))}
       </SelectField>
-      <p className={styles.stay}>{stayText(selected)}</p>
+      <p className={styles.stay}>{p(stayText(selected))}</p>
       <div className={styles.party}>
-        <TextField label="Guests" required inputMode="numeric" value={party.guests} error={errors.guests} onChange={(event) => setParty({ ...party, guests: event.target.value })} />
-        <TextField label="Rooms" required inputMode="numeric" value={party.rooms} error={errors.rooms} onChange={(event) => setParty({ ...party, rooms: event.target.value })} />
+        <TextField label={t('guests')} required inputMode="numeric" value={party.guests} error={errors.guests} onChange={(event) => setParty({ ...party, guests: event.target.value })} />
+        <TextField label={t('rooms')} required inputMode="numeric" value={party.rooms} error={errors.rooms} onChange={(event) => setParty({ ...party, rooms: event.target.value })} />
       </div>
       <div className="row-actions">
         <button type="submit" className="btn btn-primary">
-          Find hotels
+          {t('findHotels')}
         </button>
       </div>
     </form>
@@ -97,6 +101,7 @@ interface SaveControls {
 }
 
 function HotelCard({ hotel, stay, rooms, controls }: { hotel: HotelSearchItem; stay: { checkIn: string; checkOut: string }; rooms: number; controls: SaveControls }) {
+  const t = useTranslations('hotelsTab');
   const titleId = `itinerary-hotel-${hotel.id}`;
   return (
     <article className="card" aria-labelledby={titleId}>
@@ -106,18 +111,17 @@ function HotelCard({ hotel, stay, rooms, controls }: { hotel: HotelSearchItem; s
         </Link>
       </h3>
       <p className={styles.meta}>
-        {hotel.cityName}, {hotel.countryName} · {hotel.starRating} out of 5 stars
+        {t('citynameCountrynameStarratingOutOf5', { cityName: hotel.cityName, countryName: hotel.countryName, starRating: hotel.starRating })}
       </p>
       {hotel.enoughRooms !== false ? (
-        <p>{plural(hotel.freeRooms, 'room')} free for these dates</p>
+        <p>{t('freeroomsFreeroomsFreeForTheseDates', { freeRooms: hotel.freeRooms })}</p>
       ) : (
         <p className={styles.short}>
-          Only {plural(hotel.freeRooms, 'room')} free for these dates (you asked for {rooms}).
+          {t('onlyFreeroomsFreeroomsFreeForThese', { freeRooms: hotel.freeRooms, rooms })}
         </p>
       )}
       <p className={styles.price}>
-        Total for {plural(hotel.nights, 'night')}
-        {hotel.enoughRooms === false ? ', cheapest single room' : ''}: <strong>{formatMoney(hotel.cheapestTotalCents, hotel.currency)}</strong>
+        {t('totalForNightsNightsValue', { nights: hotel.nights, value: hotel.enoughRooms === false ? t('cheapestSingleRoom') : '' })} <strong>{formatMoney(hotel.cheapestTotalCents, hotel.currency)}</strong>
       </p>
       <SaveToggle
         subject={hotel.name}
@@ -138,6 +142,8 @@ interface HotelListProps {
 }
 
 function HotelList({ id, search, stay, controls }: HotelListProps) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelsTab');
   const list = usePaginated<HotelSearchItem>(`${itineraryPath(id)}/hotels`, search);
 
   if (list.error) {
@@ -151,12 +157,12 @@ function HotelList({ id, search, stay, controls }: HotelListProps) {
   }
   if (!list.data) return <Skeleton lines={5} />;
   if (list.data.total === 0) {
-    return <EmptyState title="No hotels are free for this stay" description="Try fewer rooms or guests, or another city stay." />;
+    return <EmptyState title={t('noHotelsAreFreeForThis')} description={t('tryFewerRoomsOrGuestsOr')} />;
   }
   return (
     <>
       <p role="status">
-        {plural(list.data.total, 'hotel')} free. Prices are the cheapest option for your guests and rooms.
+        {t('totalTotalFreePricesAreThe', { total: list.data.total })}
       </p>
       <div className="grid-cards">
         {list.items.map((hotel) => (
@@ -169,6 +175,8 @@ function HotelList({ id, search, stay, controls }: HotelListProps) {
 }
 
 function HotelsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
+  const p = usePhrase();
+  const t = useTranslations('hotelsTab');
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -178,31 +186,31 @@ function HotelsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   const groups = trip.cityGroups;
 
   if (groups.length === 0) {
-    return <EmptyState title="Add a day first" description="Hotels are searched for the city and dates of your days." action={{ label: 'Plan your days', href: `/itineraries/${id}` }} />;
+    return <EmptyState title={t('addADayFirst')} description={t('hotelsAreSearchedForTheCity')} action={{ label: t('planYourDays'), href: `/itineraries/${id}` }} />;
   }
 
   const chosen = groups.find((group) => group.fromDayNumber === applied.group);
   const controls: SaveControls = {
     saved: saved.items,
-    save: (hotelId) => saved.run(() => saveHotel(id, hotelId, chosen?.fromDayNumber ?? 0), 'Hotel saved to this itinerary.'),
+    save: (hotelId) => saved.run(() => saveHotel(id, hotelId, chosen?.fromDayNumber ?? 0), t('hotelSavedToThisItinerary')),
     remove: saved.remove,
   };
 
   function results() {
     if (!applied.search) return null;
-    if (!chosen) return <Alert variant="warning">Your days have changed since this search. Choose a city stay and search again.</Alert>;
+    if (!chosen) return <Alert variant="warning">{t('yourDaysHaveChangedSinceThis')}</Alert>;
     if (hasStarted(chosen)) {
       return (
         <Alert variant="warning">
-          This stay has already started, so hotels cannot be searched for it. <Link href={`/itineraries/${id}/edit`}>Change the start date</Link> to search.
+          {t('thisStayHasAlreadyStartedSo')} <Link href={`/itineraries/${id}/edit`}>{t('changeTheStartDate')}</Link> {t('toSearch')}
         </Alert>
       );
     }
     const { checkIn, checkOut } = stayOf(chosen);
     return (
       <section aria-labelledby="stay-results">
-        <h2 id="stay-results">Hotels for {groupName(chosen, cityName(chosen.cityId))}</h2>
-        <p className={styles.stay}>{stayText(chosen)}</p>
+        <h2 id="stay-results">{t('hotelsForChosen', { chosen: p(groupName(chosen, cityName(chosen.cityId))) })}</h2>
+        <p className={styles.stay}>{p(stayText(chosen))}</p>
         <HotelList id={id} search={applied.search} stay={{ checkIn, checkOut }} controls={controls} />
       </section>
     );
@@ -211,7 +219,7 @@ function HotelsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
   return (
     <div className={styles.layout}>
       <SavedList kind="HOTEL" items={saved.items} failed={Boolean(saved.error)} onRetry={() => void saved.reload()} onRemove={saved.remove} />
-      <Card title="Where and who">
+      <Card title={t('whereAndWho')}>
         <StayForm
           key={searchParams.toString()}
           groups={groups}
@@ -228,11 +236,13 @@ function HotelsForTrip({ id, trip }: { id: string; trip: Itinerary }) {
 
 /** ITN-25: pick a city stay of the itinerary and see the hotels that are free for its dates. */
 export function HotelsTab({ id }: { id: string }) {
+  const toFriendlyError = useFriendlyError();
+  const t = useTranslations('hotelsTab');
   const { data, error, isLoading, mutate } = useApi<Itinerary>(itineraryPath(id));
 
   if (error && isMissing(error)) return <ItineraryNotFound />;
   if (!data) {
-    if (isLoading) return <Spinner label="Loading itinerary" />;
+    if (isLoading) return <Spinner label={t('loadingItinerary')} />;
     const friendly = toFriendlyError(error);
     return (
       <Alert variant="error" hint={friendly.hint} onRetry={() => void mutate()}>
@@ -243,11 +253,11 @@ export function HotelsTab({ id }: { id: string }) {
 
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Itineraries', href: '/itineraries' }, { label: data.title, href: `/itineraries/${id}` }, { label: 'Hotels' }]} />
-      <PageHeader title={`Hotels for ${data.title}`} description="See which hotels are free in each city of your trip." />
+      <Breadcrumbs items={[{ label: t('home'), href: '/' }, { label: t('itineraries'), href: '/itineraries' }, { label: data.title, href: `/itineraries/${id}` }, { label: t('hotels') }]} />
+      <PageHeader title={t('hotelsForTitle', { title: data.title })} description={t('seeWhichHotelsAreFreeIn')} />
       <ItineraryTabs id={id} current="hotels" />
       {/* The search lives in the address; reading it needs a Suspense boundary. */}
-      <Suspense fallback={<Spinner label="Loading hotel search" />}>
+      <Suspense fallback={<Spinner label={t('loadingHotelSearch')} />}>
         <HotelsForTrip id={id} trip={data} />
       </Suspense>
     </>

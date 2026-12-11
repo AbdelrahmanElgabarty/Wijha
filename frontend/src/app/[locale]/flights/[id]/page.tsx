@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/i18n/metadata';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { flightDetailsKey, type FlightDetails } from '@/api/flights';
@@ -5,12 +6,10 @@ import { ApiError, isNotFoundError } from '@/lib/api';
 import { serverApi } from '@/lib/serverApi';
 import { FlightDetailsClient } from '@/features/flights/FlightDetailsClient';
 import { passengersFrom } from '@/features/flights/flightDetails';
-import { SITE_NAME } from '@/lib/brand';
 
-export const metadata: Metadata = {
-  title: `Flight details | ${SITE_NAME}`,
-  description: 'Times in each airport’s local time zone, cabins and fares, baggage allowance and the cancellation policy.',
-};
+export async function generateMetadata({ params }: { params: Promise<{ locale?: string }> }): Promise<Metadata> {
+  return await pageMetadata(params, 'flightDetails', 'timesInEachAirportsLocalTime');
+}
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
