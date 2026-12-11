@@ -43,8 +43,8 @@ describe('navLinksFor (ACC-04)', () => {
     ['ADMIN', 'Admin', '/admin'],
     ['AIRLINE_MODERATOR', 'Airline', '/airline'],
     ['HOTEL_MODERATOR', 'Hotel', '/hotel'],
-  ] as const)('%s sees Home, Blog and their own area only', (role, label, href) => {
-    expect(labels(role)).toEqual(['Home', 'Blog', label]);
+  ] as const)('%s sees their own area and Blog, not Home', (role, label, href) => {
+    expect(labels(role)).toEqual([label, 'Blog']);
     expect(navLinksFor(role).find((l) => english[l.key] === label)?.href).toBe(href);
   });
 

@@ -7085,6 +7085,17 @@ Verification: Backend unit tests for resume, the declined-card reopen, PROCESSIN
 Prompt: A cancelled unpaid flight booking still shows under Upcoming in My bookings. Find why and fix it in its own PR.
 How the output was used: Cancelling an unpaid hold ends as EXPIRED, and the flight list grouping (flight-bookings.service.ts, bookingGroupStages) only treated CANCELLED as cancelled, so an EXPIRED booking with a future flight was Upcoming. Hotel reservations already group EXPIRED and lapsed holds as Cancelled; flights now do the same. Doc comments in the DTOs and the controller updated. New real-MongoDB spec flight-booking-groups.integration.spec.ts (7 cases).
 Verification: npx jest src/flights (12 suites, 86 tests) and tsc --noEmit on the backend. Not run: the full backend e2e suite.
+Prompt: The home page should not be shown to admins and moderators; they should have their own page.
+How the output was used: Admins and moderators already have their own pages (/admin, /airline, /hotel) and land there after login, but the public home page and a Home link were still shown to them. New HomeGate (features/home) redirects a signed-in admin or moderator from / to their own page and does not render the home page; guests, travellers and a session still being checked see it as before. The Home link is gone from their header (their own area and Blog remain). Tests: HomeGate.test.tsx (guest, traveller, loading, each staff role) and the navLinksFor expectation in roles.test.ts.
+Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run (219 files, 1870 tests). Not checked in the browser.
+
+Prompt: In the airline policy cabins table the words break in two lines ("Econom y", "ACTION S", "Ed it"). Fix it. Also remove the trip itinerary from blog posts for admins and moderators.
+How the output was used: DataTable cells used overflow-wrap: anywhere, which lets a narrow table cut words in the middle; now break-word with no wrapping in headers and buttons, so a word stays whole and the table scrolls sideways in its own area (checked in the browser with a copy of the markup). In PostEditor the itinerary picker and the words "or attach an itinerary" show only to travellers (role USER); admins and moderators have no itineraries. Tests added in PostEditor.test.tsx (staff roles and traveller).
+Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run. Not checked on the real airline page (no M1 sign-in).
+
+Prompt: Remove the preferred currency from the profile of admins and moderators.
+How the output was used: ProfileForm shows the Preferred currency picker only to travellers (role USER); for an admin or moderator the field is hidden and PATCH /api/users/me sends only name and phone (the backend field is optional). Travellers keep the same field and the same "Choose a currency." check. Tests: three staff roles added to ProfileForm.test.tsx.
+Verification: npx tsc --noEmit, npm run lint (0 errors, 4 old warnings), npx vitest run. Not checked in the browser.
 Date: 2026-12-11
 Student: Ziad Mohamed
 Tool: Claude Code (Sonnet 5.5)
