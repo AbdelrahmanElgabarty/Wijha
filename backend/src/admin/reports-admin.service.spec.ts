@@ -33,7 +33,10 @@ function openReport(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 describe('ReportsAdminService', () => {
-  let reports: { findOneAndUpdate: jest.Mock; updateOne: jest.Mock; exists: jest.Mock; find: jest.Mock; countDocuments: jest.Mock };
+  let reports: {
+    findOneAndUpdate: jest.Mock; updateOne: jest.Mock; exists: jest.Mock; find: jest.Mock; countDocuments: jest.Mock;
+    aggregate: jest.Mock; db: { model: jest.Mock };
+  };
   let content: { hide: jest.Mock; delete: jest.Mock };
   let audit: { log: jest.Mock };
   let service: ReportsAdminService;
@@ -45,6 +48,9 @@ describe('ReportsAdminService', () => {
       exists: jest.fn(),
       find: jest.fn(),
       countDocuments: jest.fn(),
+      // Final test B1: the content, author and reporter lookups; e2e covers them against a real database.
+      aggregate: jest.fn().mockReturnValue({ exec: async () => [] }),
+      db: { model: jest.fn().mockReturnValue({ find: () => ({ select: () => ({ lean: () => ({ exec: async () => [] }) }) }) }) },
     };
     content = { hide: jest.fn().mockResolvedValue(undefined), delete: jest.fn().mockResolvedValue(undefined) };
     audit = { log: jest.fn().mockResolvedValue(undefined) };
@@ -78,6 +84,9 @@ describe('ReportsAdminService', () => {
           reason: 'spam',
           status: ReportStatus.OPEN,
           createdAt: '2026-11-19T10:00:00.000Z',
+          reporterName: null,
+          target: { exists: false, isHidden: false, title: null, excerpt: null, rating: null, authorName: null, pageId: null },
+          openReportsOnTarget: 0,
         },
       ]);
       expect(reports.find.mock.calls[0][0]).toEqual({ status: ReportStatus.OPEN });

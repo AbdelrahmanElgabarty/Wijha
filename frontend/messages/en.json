@@ -322,5 +322,75 @@
     "roundTripHint": "A round trip is two flights: this one and a return flight on the reversed route. You don't link them. Travellers who search with a return date see your outbound and return flights together and book both as one booking, with one payment and one reference.",
     "returnPrefilled": "Return flight: the airports are already reversed. Enter its own flight number and times.",
     "createReturn": "Create the return flight"
+  },
+  "adminReports": {
+    "title": "Reports",
+    "description": "Each report shows the reported content, so you can judge it here and act on it.",
+    "filtersLabel": "Filter reports",
+    "stateLabel": "Show",
+    "state": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved"
+    },
+    "typeLabel": "Content type",
+    "allTypes": "All types",
+    "type": {
+      "POST": "Post",
+      "COMMENT": "Comment",
+      "REVIEW": "Hotel review",
+      "ITINERARY": "Itinerary"
+    },
+    "listLabel": "Reports",
+    "reported": "Reported",
+    "reportedBy": "Reported by",
+    "unknownUser": "Unknown user",
+    "resolved": "Resolved",
+    "reason": "Reason",
+    "content": "Reported content",
+    "onPost": "On the post",
+    "reviewOf": "Review of",
+    "rating": "Rating (out of 5)",
+    "writtenBy": "Written by",
+    "noText": "No text.",
+    "deleted": "This content was deleted after it was reported.",
+    "hidden": "Hidden",
+    "openReports": "Open reports on this content",
+    "open": {
+      "POST": "Open the post",
+      "COMMENT": "Open the post",
+      "REVIEW": "Open the hotel page",
+      "ITINERARY": "Open the itinerary"
+    },
+    "status": {
+      "DISMISSED": "Dismissed",
+      "HIDDEN": "Content hidden",
+      "DELETED": "Content deleted"
+    },
+    "empty": {
+      "OPEN": "No open reports",
+      "RESOLVED": "No resolved reports yet"
+    },
+    "emptyHint": "Reports from readers appear here.",
+    "actionsLabel": "Actions",
+    "dismiss": {
+      "label": "Dismiss report",
+      "title": "Dismiss this report?",
+      "message": "The report is closed and the content stays as it is.",
+      "done": "Report dismissed."
+    },
+    "hide": {
+      "label": "Hide content",
+      "title": "Hide the reported content?",
+      "message": "The content will be visible only to its author and administrators. Nothing is deleted.",
+      "done": "Content hidden and report closed."
+    },
+    "delete": {
+      "label": "Delete content",
+      "title": "Delete the reported content?",
+      "message": "The content will be permanently deleted. This cannot be undone.",
+      "done": "Content deleted and report closed."
+    },
+    "uncertain": "The report may or may not have been resolved. Check the refreshed list before trying again.",
+    "loadFailed": "We couldn't load the reports."
   }
 }

@@ -223,6 +223,55 @@ describe('GEN-10 admin resolves reports: dismiss, hide, delete (actual AppModule
     });
   });
 
+  describe('GET /api/admin/reports: content shown inline (final test B1)', () => {
+    it('describes each reported item with its title or text, author, reporter and open-report count', async () => {
+      const postId = await insertPost({ title: 'Cheap flights here', body: 'Click   my link\n now.' });
+      const comment = await db.collection('comments').insertOne({
+        postId, authorId, body: 'Rude words', isHidden: true, createdAt: new Date(), updatedAt: new Date(),
+      });
+      const hotelId = await insertHotel();
+      const reviewId = await insertHotelReview(hotelId, { rating: 1, comment: 'Fake review' });
+      const reporter = await db.collection('users').findOne({ role: Role.USER });
+      await insertReport(postId, { reporterId: reporter!._id, createdAt: new Date('2026-12-01T10:00:00Z') });
+      await insertReport(postId, { createdAt: new Date('2026-12-01T09:00:00Z') });
+      await insertReport(comment.insertedId, { targetType: ContentType.COMMENT, createdAt: new Date('2026-12-01T08:00:00Z') });
+      await insertReport(reviewId, { targetType: ContentType.REVIEW, createdAt: new Date('2026-12-01T07:00:00Z') });
+      await insertReport(new Types.ObjectId(), { targetType: ContentType.ITINERARY, createdAt: new Date('2026-12-01T06:00:00Z') });
+
+      const res = await http().get('/api/admin/reports').set('Cookie', admin()).expect(200);
+
+      const rows = res.body.items as Array<{ targetType: string; target: Record<string, unknown> }>;
+      expect(rows.map((row) => row.targetType)).toEqual(['POST', 'POST', 'COMMENT', 'REVIEW', 'ITINERARY']);
+      expect(rows[0]).toMatchObject({
+        reporterName: 'Synthetic',
+        openReportsOnTarget: 2,
+        target: { exists: true, isHidden: false, title: 'Cheap flights here', excerpt: 'Click my link now.', authorName: 'Synthetic', rating: null, pageId: String(postId) },
+      });
+      expect(rows[2].target).toMatchObject({ exists: true, isHidden: true, title: 'Cheap flights here', excerpt: 'Rude words', pageId: String(postId) });
+      expect(rows[3].target).toMatchObject({ exists: true, rating: 1, excerpt: 'Fake review', pageId: String(hotelId) });
+      expect(rows[3].target.title).toMatch(/^Hotel /);
+      expect(rows[4]).toMatchObject({ openReportsOnTarget: 1, target: { exists: false, title: null, pageId: null } });
+    });
+
+    it('filters by type, and lists resolved reports (most recently resolved first) only when asked', async () => {
+      const postId = await insertPost();
+      const open = await insertReport(postId);
+      await insertReport(postId, { targetType: ContentType.COMMENT, reporterId: new Types.ObjectId() });
+      const older = await insertReport(postId, { status: ReportStatus.DISMISSED, reporterId: new Types.ObjectId(), updatedAt: new Date('2026-12-01T00:00:00Z') });
+      const newer = await insertReport(postId, { status: ReportStatus.HIDDEN, reporterId: new Types.ObjectId(), updatedAt: new Date('2026-12-02T00:00:00Z') });
+
+      const posts = await http().get('/api/admin/reports?targetType=POST').set('Cookie', admin()).expect(200);
+      expect(posts.body.items.map((row: { id: string }) => row.id)).toEqual([open]);
+
+      const resolved = await http().get('/api/admin/reports?state=RESOLVED').set('Cookie', admin()).expect(200);
+      expect(resolved.body.items.map((row: { id: string }) => row.id)).toEqual([newer, older]);
+      expect(resolved.body.items[0]).toMatchObject({ status: ReportStatus.HIDDEN, resolvedAt: '2026-12-02T00:00:00.000Z' });
+
+      await http().get('/api/admin/reports?state=CLOSED').set('Cookie', admin()).expect(400);
+      await http().get('/api/admin/reports?targetType=USER').set('Cookie', admin()).expect(400);
+    });
+  });
+
   describe('PATCH /api/admin/reports/:id', () => {
     it('dismisses a report, leaving the post untouched, and audit-logs it', async () => {
       const postId = await insertPost();

@@ -13591,6 +13591,7 @@
     },
     "/api/admin/reports": {
       "get": {
+        "description": "GEN-10, final test B1: state=OPEN (default) or RESOLVED, optional targetType. Each row carries the reporter's name, the reported content (title or excerpt, author, rating for a review, hidden or deleted, the page it is on) and the number of open reports on it.",
         "operationId": "ReportsAdminController_list",
         "parameters": [
           {
@@ -13612,6 +13613,35 @@
               "maximum": 50,
               "default": 10,
               "type": "number"
+            }
+          },
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "description": "OPEN (default, newest first) or RESOLVED (dismissed, hidden or deleted; most recently resolved first).",
+            "schema": {
+              "default": "OPEN",
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "RESOLVED"
+              ]
+            }
+          },
+          {
+            "name": "targetType",
+            "required": false,
+            "in": "query",
+            "description": "Only reports on this kind of content.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POST",
+                "COMMENT",
+                "REVIEW",
+                "ITINERARY"
+              ]
             }
           }
         ],
@@ -13658,28 +13688,11 @@
             }
           },
           "400": {
-            "description": "Validation failed. `details` has one entry per broken field: { field, message }.",
+            "description": "Invalid page, limit, state or targetType.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponseDto"
-                },
-                "example": {
-                  "statusCode": 400,
-                  "error": "Bad Request",
-                  "message": "Validation failed",
-                  "details": [
-                    {
-                      "field": "email",
-                      "message": "email must be valid"
-                    },
-                    {
-                      "field": "password",
-                      "message": "password must be at least 8 characters"
-                    }
-                  ],
-                  "path": "/api/auth/register",
-                  "timestamp": "2026-11-13T10:00:00.000Z"
                 }
               }
             }
@@ -13710,7 +13723,7 @@
             "cookie": []
           }
         ],
-        "summary": "List open reports, newest first (ADMIN only)",
+        "summary": "List open reports, newest first, or resolved ones (ADMIN only)",
         "tags": [
           "admin"
         ]
@@ -22675,6 +22688,58 @@
           "createdAt"
         ]
       },
+      "ReportTargetDto": {
+        "type": "object",
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "description": "false when the content was deleted since (by its author or an admin)."
+          },
+          "isHidden": {
+            "type": "boolean",
+            "description": "true when the content is hidden (GEN-10)."
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "example": "Three days in Cairo",
+            "description": "Post or itinerary title; for a comment the post it is on; for a review the hotel name."
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true,
+            "example": "We started at the pyramids…",
+            "description": "The start of the post text, the comment or the review (at most 300 characters)."
+          },
+          "rating": {
+            "type": "number",
+            "nullable": true,
+            "example": 2,
+            "description": "A review's star rating; null for other content."
+          },
+          "authorName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Mona Adel",
+            "description": "The content author's name."
+          },
+          "pageId": {
+            "type": "string",
+            "nullable": true,
+            "example": "674a1b2c3d4e5f6a7b8c9d11",
+            "description": "Where the content is shown: the post id for a post or comment, the hotel id for a review, the itinerary id."
+          }
+        },
+        "required": [
+          "exists",
+          "isHidden",
+          "title",
+          "excerpt",
+          "rating",
+          "authorName",
+          "pageId"
+        ]
+      },
       "ReportRowDto": {
         "type": "object",
         "properties": {
@@ -22717,6 +22782,30 @@
           "createdAt": {
             "type": "string",
             "example": "2026-11-19T10:00:00.000Z"
+          },
+          "resolvedAt": {
+            "type": "string",
+            "example": "2026-11-20T09:00:00.000Z",
+            "description": "When a resolved report was resolved."
+          },
+          "reporterName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Ziad Hassan",
+            "description": "The reporter's name (list only)."
+          },
+          "target": {
+            "description": "The reported content (list only).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportTargetDto"
+              }
+            ]
+          },
+          "openReportsOnTarget": {
+            "type": "number",
+            "example": 2,
+            "description": "Open reports on the same content, this one included (list only)."
           }
         },
         "required": [

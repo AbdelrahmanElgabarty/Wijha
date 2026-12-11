@@ -10,7 +10,8 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ApiPaginatedResponse, AuthenticatedUser, CurrentUser, ErrorResponseDto, PaginationDto, Role, Roles } from '../common';
+import { ApiPaginatedResponse, AuthenticatedUser, CurrentUser, ErrorResponseDto, Role, Roles } from '../common';
+import { ListReportsQueryDto } from './dto/list-reports-query.dto';
 import { ReportIdParamsDto } from './dto/report-id-params.dto';
 import { ReportRowDto } from './dto/report-row.dto';
 import { ResolveReportDto } from './dto/resolve-report.dto';
@@ -26,9 +27,15 @@ export class ReportsAdminController {
   constructor(private readonly reportsAdmin: ReportsAdminService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List open reports, newest first (ADMIN only)' })
+  @ApiOperation({
+    summary: 'List open reports, newest first, or resolved ones (ADMIN only)',
+    description:
+      'GEN-10, final test B1: state=OPEN (default) or RESOLVED, optional targetType. Each row carries the reporter\'s name, ' +
+      'the reported content (title or excerpt, author, rating for a review, hidden or deleted, the page it is on) and the number of open reports on it.',
+  })
   @ApiPaginatedResponse(ReportRowDto)
-  list(@CurrentUser() actor: AuthenticatedUser, @Query() query: PaginationDto) {
+  @ApiBadRequestResponse({ type: ErrorResponseDto, description: 'Invalid page, limit, state or targetType.' })
+  list(@CurrentUser() actor: AuthenticatedUser, @Query() query: ListReportsQueryDto) {
     return this.reportsAdmin.list(actor, query);
   }
 

@@ -2255,7 +2255,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List open reports, newest first (ADMIN only) */
+        /**
+         * List open reports, newest first, or resolved ones (ADMIN only)
+         * @description GEN-10, final test B1: state=OPEN (default) or RESOLVED, optional targetType. Each row carries the reporter's name, the reported content (title or excerpt, author, rating for a review, hidden or deleted, the page it is on) and the number of open reports on it.
+         */
         get: operations["ReportsAdminController_list"];
         put?: never;
         post?: never;
@@ -6218,6 +6221,37 @@ export interface components {
             /** @description Linked hotel. Present only for HOTEL_MODERATOR. */
             hotelId?: string;
         };
+        ReportTargetDto: {
+            /** @description false when the content was deleted since (by its author or an admin). */
+            exists: boolean;
+            /** @description true when the content is hidden (GEN-10). */
+            isHidden: boolean;
+            /**
+             * @description Post or itinerary title; for a comment the post it is on; for a review the hotel name.
+             * @example Three days in Cairo
+             */
+            title: string | null;
+            /**
+             * @description The start of the post text, the comment or the review (at most 300 characters).
+             * @example We started at the pyramids…
+             */
+            excerpt: string | null;
+            /**
+             * @description A review's star rating; null for other content.
+             * @example 2
+             */
+            rating: number | null;
+            /**
+             * @description The content author's name.
+             * @example Mona Adel
+             */
+            authorName: string | null;
+            /**
+             * @description Where the content is shown: the post id for a post or comment, the hotel id for a review, the itinerary id.
+             * @example 674a1b2c3d4e5f6a7b8c9d11
+             */
+            pageId: string | null;
+        };
         ReportRowDto: {
             /** @example 674a1b2c3d4e5f6a7b8c9d0e */
             id: string;
@@ -6239,6 +6273,23 @@ export interface components {
             status: "OPEN" | "DISMISSED" | "HIDDEN" | "DELETED";
             /** @example 2026-11-19T10:00:00.000Z */
             createdAt: string;
+            /**
+             * @description When a resolved report was resolved.
+             * @example 2026-11-20T09:00:00.000Z
+             */
+            resolvedAt?: string;
+            /**
+             * @description The reporter's name (list only).
+             * @example Ziad Hassan
+             */
+            reporterName?: string | null;
+            /** @description The reported content (list only). */
+            target?: components["schemas"]["ReportTargetDto"];
+            /**
+             * @description Open reports on the same content, this one included (list only).
+             * @example 2
+             */
+            openReportsOnTarget?: number;
         };
         ResolveReportDto: {
             /**
@@ -15363,6 +15414,10 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                /** @description OPEN (default, newest first) or RESOLVED (dismissed, hidden or deleted; most recently resolved first). */
+                state?: "OPEN" | "RESOLVED";
+                /** @description Only reports on this kind of content. */
+                targetType?: "POST" | "COMMENT" | "REVIEW" | "ITINERARY";
             };
             header?: never;
             path?: never;
@@ -15388,31 +15443,12 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation failed. `details` has one entry per broken field: { field, message }. */
+            /** @description Invalid page, limit, state or targetType. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "statusCode": 400,
-                     *       "error": "Bad Request",
-                     *       "message": "Validation failed",
-                     *       "details": [
-                     *         {
-                     *           "field": "email",
-                     *           "message": "email must be valid"
-                     *         },
-                     *         {
-                     *           "field": "password",
-                     *           "message": "password must be at least 8 characters"
-                     *         }
-                     *       ],
-                     *       "path": "/api/auth/register",
-                     *       "timestamp": "2026-11-13T10:00:00.000Z"
-                     *     }
-                     */
                     "application/json": components["schemas"]["ErrorResponseDto"];
                 };
             };

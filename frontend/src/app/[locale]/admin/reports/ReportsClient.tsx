@@ -1,39 +1,37 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useSWRConfig } from 'swr';
 import { adminReportsPath, resolveReport, type AdminReport, type ReportResolution } from '@/api/admin';
 import { usePaginated } from '@/api/usePaginated';
+import { Alert } from '@/components/Alert';
 import { useAuth } from '@/components/AuthProvider';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
-import { Card } from '@/components/Card';
 import { useConfirm } from '@/components/ConfirmProvider';
-import { DataTable, type TableColumn } from '@/components/DataTable';
+import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
+import { Skeleton } from '@/components/Skeleton';
 import { useToast } from '@/components/ToastProvider';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import styles from './reports.module.css';
 
-const types = {
-  POST: 'Post', COMMENT: 'Comment', REVIEW: 'Review', ITINERARY: 'Itinerary',
-} satisfies Record<AdminReport['targetType'], string>;
+type ContentType = AdminReport['targetType'];
+type State = 'OPEN' | 'RESOLVED';
 
-const actions = {
-  DISMISS: {
-    label: 'Dismiss', confirmLabel: 'Dismiss report', done: 'Report dismissed.', destructive: false,
-    message: 'The report will be closed and the content stays visible.',
-  },
-  HIDE: {
-    label: 'Hide', confirmLabel: 'Hide content', done: 'Content hidden.', destructive: false,
-    message: 'The content will be visible only to its author and administrators.',
-  },
-  DELETE: {
-    label: 'Delete', confirmLabel: 'Delete content', done: 'Content deleted.', destructive: true,
-    message: 'The content will be permanently deleted. This cannot be undone.',
-  },
-} satisfies Record<ReportResolution, object>;
+const TYPES: ContentType[] = ['POST', 'COMMENT', 'REVIEW', 'ITINERARY'];
+const RESOLUTIONS = ['DISMISS', 'HIDE', 'DELETE'] as const satisfies readonly ReportResolution[];
+const ACTION_KEY = { DISMISS: 'dismiss', HIDE: 'hide', DELETE: 'delete' } as const;
+
+/** Where the reported content is shown: the post (also for a comment), the hotel page (a review), the itinerary. */
+function pageHref(type: ContentType, pageId: string): string {
+  if (type === 'REVIEW') return `/hotels/${encodeURIComponent(pageId)}`;
+  if (type === 'ITINERARY') return `/explore/${encodeURIComponent(pageId)}`;
+  return `/blog/${encodeURIComponent(pageId)}`;
+}
 
 export function ReportsClient() {
   const { user, loading } = useAuth();
@@ -41,8 +39,16 @@ export function ReportsClient() {
     ? <ReportList key={user.id} /> : null;
 }
 
+/**
+ * GEN-10, final test B1: open (or resolved) reports as cards that show the reported content itself (title or text,
+ * author, rating, hidden or deleted), who reported it and why, and how many open reports it has, with the three
+ * resolutions as clearly named buttons. Filters: open or resolved, and the content type.
+ */
 function ReportList() {
-  const list = usePaginated<AdminReport>(adminReportsPath);
+  const t = useTranslations('adminReports');
+  const [state, setState] = useState<State>('OPEN');
+  const [type, setType] = useState<ContentType | ''>('');
+  const list = usePaginated<AdminReport>(adminReportsPath, { state, ...(type ? { targetType: type } : {}) });
   const { mutate } = useSWRConfig();
   const confirm = useConfirm();
   const toast = useToast();
@@ -55,7 +61,7 @@ function ReportList() {
     return () => { mounted.current = false; };
   }, []);
 
-  // Resolving a report shifts every later page, so drop all of them, not only the one on screen.
+  // Resolving a report shifts every later page and moves it to Resolved, so drop every cached reports page.
   function refresh() {
     return mutate((key) => typeof key === 'string' && key.startsWith(adminReportsPath + '?'),
       undefined, { revalidate: true, throwOnError: false });
@@ -65,7 +71,7 @@ function ReportList() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    const { label, confirmLabel, done, destructive, message } = actions[resolution];
+    const key = ACTION_KEY[resolution];
     let request: Promise<void> | undefined;
 
     async function apply() {
@@ -73,22 +79,20 @@ function ReportList() {
       try {
         await resolveReport(report.id, resolution);
         await refresh();
-        if (mounted.current) toast.success(done);
+        if (mounted.current) toast.success(t(`${key}.done`));
       } catch (error) {
         const failure = toFriendlyError(error);
         await refresh();
-        if (mounted.current) toast.error(!failure.status || failure.status >= 500
-          ? 'The report may or may not have been resolved. Check the refreshed list before trying again.'
-          : failure.message);
+        if (mounted.current) toast.error(!failure.status || failure.status >= 500 ? t('uncertain') : failure.message);
       }
     }
 
     try {
       await confirm({
-        title: `${label} this ${types[report.targetType].toLowerCase()} report?`,
-        message,
-        confirmLabel,
-        destructive,
+        title: t(`${key}.title`),
+        message: t(`${key}.message`),
+        confirmLabel: t(`${key}.label`),
+        destructive: resolution === 'DELETE',
         onConfirm: () => (request ??= apply()),
       });
     } finally {
@@ -97,30 +101,126 @@ function ReportList() {
     }
   }
 
-  const columns: TableColumn<AdminReport>[] = [
-    { id: 'created', header: 'Reported', cell: ({ createdAt }) =>
-      <time dateTime={createdAt}>{formatInZone(createdAt, 'UTC', { showZone: true })}</time> },
-    { id: 'type', header: 'Type', cell: (report) => types[report.targetType] },
-    { id: 'reason', header: 'Reason', cell: (report) => report.reason },
-    { id: 'target', header: 'Content ID', cell: (report) => report.targetId },
-    { id: 'reporter', header: 'Reporter ID', cell: (report) => report.reporterId },
-    { id: 'actions', header: 'Actions', cell: (report) => <div className={styles.actions}>
-      {(Object.keys(actions) as ReportResolution[]).map((resolution) => <button key={resolution} type="button"
-        className={actions[resolution].destructive ? 'btn btn-danger' : 'btn'}
-        aria-label={`${actions[resolution].label} report on ${types[report.targetType].toLowerCase()} ${report.targetId}`}
-        disabled={busy || list.isValidating}
-        onClick={() => void resolve(report, resolution)}>{actions[resolution].label}</button>)}
-    </div> },
-  ];
+  return (
+    <div className={styles.page}>
+      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: t('title') }]} />
+      <PageHeader title={t('title')} description={t('description')} />
 
-  return <div className={styles.page}>
-    <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Reports' }]} />
-    <PageHeader title="Reports" description="Review open reports, newest first, and dismiss them or hide or delete the content." />
-    <Card>
-      <DataTable caption="Open reports" columns={columns} rows={list.items} rowKey={(report) => report.id}
-        isLoading={list.isLoading} error={list.error} onRetry={() => void list.revalidate()}
-        emptyTitle="No open reports" />
-      {!list.error && list.data && list.data.total > 0 && <Pagination {...list.data} onPageChange={list.setPage} />}
-    </Card>
-  </div>;
+      <div className={styles.filters} role="group" aria-label={t('filtersLabel')}>
+        <div className={styles.tabs} role="group" aria-label={t('stateLabel')}>
+          {(['OPEN', 'RESOLVED'] as const).map((value) => (
+            <button key={value} type="button" className={state === value ? 'btn btn-primary' : 'btn'}
+              aria-pressed={state === value} onClick={() => setState(value)}>
+              {t(`state.${value}`)}
+            </button>
+          ))}
+        </div>
+        <label className={styles.typeFilter}>
+          <span className="field-label">{t('typeLabel')}</span>
+          <select className="field-input" value={type} onChange={(event) => setType(event.target.value as ContentType | '')}>
+            <option value="">{t('allTypes')}</option>
+            {TYPES.map((value) => <option key={value} value={value}>{t(`type.${value}`)}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {list.error ? (
+        <Alert variant="error" hint={toFriendlyError(list.error).hint} onRetry={() => void list.revalidate()}>
+          {t('loadFailed')}
+        </Alert>
+      ) : list.isLoading && list.items.length === 0 ? (
+        <Skeleton lines={6} />
+      ) : list.items.length === 0 ? (
+        <EmptyState title={t(`empty.${state}`)} description={t('emptyHint')} />
+      ) : (
+        <ul className={styles.list} aria-label={t('listLabel')} aria-busy={list.isValidating || undefined}>
+          {list.items.map((report) => (
+            <ReportCard key={report.id} report={report} disabled={busy || list.isValidating}
+              onResolve={(resolution) => void resolve(report, resolution)} />
+          ))}
+        </ul>
+      )}
+      {!list.error && list.data && list.data.total > 0 ? <Pagination {...list.data} onPageChange={list.setPage} /> : null}
+    </div>
+  );
+}
+
+function ReportCard({ report, disabled, onResolve }: {
+  report: AdminReport;
+  disabled: boolean;
+  onResolve: (resolution: ReportResolution) => void;
+}) {
+  const t = useTranslations('adminReports');
+  const target = report.target;
+  const open = report.status === 'OPEN';
+  const typeName = t(`type.${report.targetType}`);
+  // A hidden post or itinerary has no public page to open; a hidden comment or review still sits on a public page.
+  const linkable = target?.exists && target.pageId
+    && !(target.isHidden && (report.targetType === 'POST' || report.targetType === 'ITINERARY'));
+
+  return (
+    <li className={`card ${styles.card}`}>
+      <div className={styles.head}>
+        <span className="status-badge status-badge-info">{typeName}</span>
+        {!open ? (
+          <span className={`status-badge ${report.status === 'DISMISSED' ? '' : 'status-badge-warning'}`}>
+            {t(`status.${report.status as 'DISMISSED' | 'HIDDEN' | 'DELETED'}`)}
+          </span>
+        ) : null}
+        {open && (report.openReportsOnTarget ?? 0) > 1 ? (
+          <span className="status-badge status-badge-error">{t('openReports')}: {report.openReportsOnTarget}</span>
+        ) : null}
+        <span className={styles.meta}>
+          {t('reported')} <time dateTime={report.createdAt}>{formatInZone(report.createdAt, 'UTC', { showZone: true })}</time>
+          {' · '}{t('reportedBy')} {report.reporterName ?? t('unknownUser')}
+          {report.resolvedAt ? (
+            <>{' · '}{t('resolved')} <time dateTime={report.resolvedAt}>{formatInZone(report.resolvedAt, 'UTC', { showZone: true })}</time></>
+          ) : null}
+        </span>
+      </div>
+
+      <p className={styles.reason}><strong>{t('reason')}:</strong> {report.reason}</p>
+
+      <section className={styles.content} aria-label={t('content')}>
+        {!target || !target.exists ? (
+          <p className={styles.gone}>{t('deleted')}</p>
+        ) : (
+          <>
+            {target.title ? (
+              <p className={styles.contentTitle}>
+                {report.targetType === 'COMMENT' ? `${t('onPost')}: ` : report.targetType === 'REVIEW' ? `${t('reviewOf')}: ` : ''}
+                <strong>{target.title}</strong>
+                {target.isHidden ? <> <span className="status-badge status-badge-error">{t('hidden')}</span></> : null}
+              </p>
+            ) : target.isHidden ? <span className="status-badge status-badge-error">{t('hidden')}</span> : null}
+            {target.rating !== null ? <p>{t('rating')}: {target.rating}</p> : null}
+            {report.targetType !== 'ITINERARY' ? (
+              <blockquote className={styles.excerpt}>{target.excerpt ?? t('noText')}</blockquote>
+            ) : null}
+            <p className={styles.meta}>
+              {target.authorName ? <>{t('writtenBy')} {target.authorName}</> : null}
+              {linkable ? (
+                <>{target.authorName ? ' · ' : ''}<Link href={pageHref(report.targetType, target.pageId!)} target="_blank" rel="noopener">
+                  {t(`open.${report.targetType}`)}
+                </Link></>
+              ) : null}
+            </p>
+          </>
+        )}
+      </section>
+
+      {open ? (
+        <div className={styles.actions} role="group" aria-label={`${t('actionsLabel')}: ${typeName}`}>
+          {RESOLUTIONS.map((resolution) => (
+            <button key={resolution} type="button"
+              className={resolution === 'DELETE' ? 'btn btn-danger' : resolution === 'HIDE' ? 'btn btn-primary' : 'btn'}
+              disabled={disabled || (resolution === 'HIDE' && target?.isHidden === true)}
+              onClick={() => onResolve(resolution)}>
+              {t(`${ACTION_KEY[resolution]}.label`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </li>
+  );
 }

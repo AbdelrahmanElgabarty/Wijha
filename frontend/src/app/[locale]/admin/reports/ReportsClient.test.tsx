@@ -17,6 +17,11 @@ vi.mock('@/components/AuthProvider', () => ({ useAuth: () => auth }));
 const report: AdminReport = {
   id: 'report-1', reporterId: 'reporter-1', targetType: 'COMMENT', targetId: 'comment-1',
   reason: 'Synthetic spam reason', status: 'OPEN', createdAt: '2026-12-01T12:00:00.000Z',
+  reporterName: 'Ziad Reporter', openReportsOnTarget: 2,
+  target: {
+    exists: true, isHidden: false, title: 'Three days in Cairo', excerpt: 'Buy cheap pills here', rating: null,
+    authorName: 'Mona Author', pageId: 'post-1',
+  },
 };
 const page = (items: AdminReport[]) =>
   Response.json({ items, page: 1, limit: 10, total: items.length, totalPages: Math.ceil(items.length / 10) });
@@ -54,13 +59,59 @@ it.each(['USER', 'SUSPENDED', 'forced'])('sends no privileged request for %s out
   expect(http).not.toHaveBeenCalled();
 });
 
-it('lists open reports from the admin endpoint', async () => {
+it('lists open reports with the reported content, reporter, reason and actions (final test B1)', async () => {
   mount();
-  const table = await screen.findByRole('table', { name: 'Open reports' });
-  expect(http).toHaveBeenCalledWith('/api/admin/reports?page=1&limit=10', expect.objectContaining({ method: 'GET' }));
-  for (const text of ['Comment', 'Synthetic spam reason', 'reporter-1', 'comment-1']) {
-    expect(within(table).getByText(text)).toBeVisible();
+  const list = await screen.findByRole('list', { name: 'Reports' });
+  expect(http).toHaveBeenCalledWith('/api/admin/reports?state=OPEN&page=1&limit=10', expect.objectContaining({ method: 'GET' }));
+  const card = within(list).getAllByRole('listitem')[0];
+  for (const text of ['Comment', 'Synthetic spam reason', 'Three days in Cairo', 'Buy cheap pills here']) {
+    expect(within(card).getByText(text)).toBeVisible();
   }
+  expect(card).toHaveTextContent('Reported by Ziad Reporter');
+  expect(card).toHaveTextContent('Written by Mona Author');
+  expect(card).toHaveTextContent('Open reports on this content: 2');
+  expect(within(card).getByRole('link', { name: 'Open the post' })).toHaveAttribute('href', '/blog/post-1');
+  expect(card).not.toHaveTextContent('comment-1');
+  for (const name of ['Dismiss report', 'Hide content', 'Delete content']) {
+    expect(within(card).getByRole('button', { name })).toBeEnabled();
+  }
+});
+
+it('says when the content is gone, and offers no Hide for content that is already hidden', async () => {
+  rows = [
+    { ...report, id: 'r-gone', target: { exists: false, isHidden: false, title: null, excerpt: null, rating: null, authorName: null, pageId: null } },
+    { ...report, id: 'r-hidden', targetType: 'POST', target: { ...report.target!, isHidden: true, pageId: 'post-2' } },
+  ];
+  mount();
+  const [gone, hidden] = within(await screen.findByRole('list', { name: 'Reports' })).getAllByRole('listitem');
+  expect(gone).toHaveTextContent('This content was deleted after it was reported.');
+  expect(within(gone).queryByRole('link')).toBeNull();
+  expect(within(hidden).getByText('Hidden')).toBeVisible();
+  expect(within(hidden).getByRole('button', { name: 'Hide content' })).toBeDisabled();
+  // A hidden post has no public page, so there is nothing to open.
+  expect(within(hidden).queryByRole('link')).toBeNull();
+});
+
+it('shows a review with its hotel and rating, and links to the hotel page', async () => {
+  rows = [{ ...report, targetType: 'REVIEW', target: { ...report.target!, title: 'Cairo Grand', rating: 1, excerpt: 'Fake', pageId: 'hotel-1' } }];
+  mount();
+  const card = within(await screen.findByRole('list', { name: 'Reports' })).getAllByRole('listitem')[0];
+  expect(card).toHaveTextContent('Review of: Cairo Grand');
+  expect(card).toHaveTextContent('Rating (out of 5): 1');
+  expect(within(card).getByRole('link', { name: 'Open the hotel page' })).toHaveAttribute('href', '/hotels/hotel-1');
+});
+
+it('filters by state and type, and shows resolved reports without actions', async () => {
+  mount();
+  await screen.findByRole('list', { name: 'Reports' });
+  rows = [{ ...report, status: 'HIDDEN', resolvedAt: '2026-12-02T08:00:00.000Z' }];
+  fireEvent.click(screen.getByRole('button', { name: 'Resolved' }));
+  expect(await screen.findByText('Content hidden')).toBeVisible();
+  expect(http).toHaveBeenCalledWith('/api/admin/reports?state=RESOLVED&page=1&limit=10', expect.anything());
+  expect(screen.getByRole('button', { name: 'Resolved' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: 'Delete content' })).toBeNull();
+  fireEvent.change(screen.getByLabelText('Content type'), { target: { value: 'POST' } });
+  await waitFor(() => expect(http).toHaveBeenCalledWith('/api/admin/reports?state=RESOLVED&targetType=POST&page=1&limit=10', expect.anything()));
 });
 
 it('shows the empty state', async () => {
@@ -73,16 +124,16 @@ it('shows the error with a retry that reloads', async () => {
   http.mockImplementationOnce(async () => Response.json({ statusCode: 500, message: 'boom' }, { status: 500 }));
   mount();
   fireEvent.click(await screen.findByRole('button', { name: /try again/i }));
-  expect(await screen.findByRole('table', { name: 'Open reports' })).toBeVisible();
+  expect(await screen.findByRole('list', { name: 'Reports' })).toBeVisible();
 });
 
 it.each([
-  ['Dismiss', 'DISMISS', 'Dismiss report'],
-  ['Hide', 'HIDE', 'Hide content'],
-  ['Delete', 'DELETE', 'Delete content'],
-])('confirms then sends %s as %s and refreshes the list', async (action, resolution, confirmLabel) => {
+  ['Dismiss report', 'DISMISS'],
+  ['Hide content', 'HIDE'],
+  ['Delete content', 'DELETE'],
+])('confirms "%s", sends %s and refreshes the list', async (action, resolution) => {
   mount();
-  await choose(`${action} report on comment comment-1`, confirmLabel);
+  await choose(action, action);
   expect(await screen.findByText('No open reports')).toBeVisible();
   expect(patches()).toHaveLength(1);
   expect(patches()[0][0]).toBe('/api/admin/reports/report-1');
@@ -91,7 +142,7 @@ it.each([
 
 it('sends nothing when the confirmation is cancelled', async () => {
   mount();
-  fireEvent.click(await screen.findByRole('button', { name: 'Delete report on comment comment-1' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete content' }));
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(patches()).toHaveLength(0);
@@ -100,7 +151,7 @@ it('sends nothing when the confirmation is cancelled', async () => {
 it('explains an already resolved report and refreshes', async () => {
   patch = () => { rows = []; return Response.json({ statusCode: 409, message: 'Report is already resolved' }, { status: 409 }); };
   mount();
-  await choose('Hide report on comment comment-1', 'Hide content');
+  await choose('Hide content', 'Hide content');
   expect(await screen.findByText(/already resolved/)).toBeVisible();
   expect(await screen.findByText('No open reports')).toBeVisible();
 });
@@ -108,7 +159,7 @@ it('explains an already resolved report and refreshes', async () => {
 it('does not claim an outcome after a server error', async () => {
   patch = () => Response.json({ statusCode: 500, message: 'boom' }, { status: 500 });
   mount();
-  await choose('Delete report on comment comment-1', 'Delete content');
+  await choose('Delete content', 'Delete content');
   expect(await screen.findByText(/may or may not have been resolved/)).toBeVisible();
-  expect(screen.getByRole('table', { name: 'Open reports' })).toBeVisible();
+  expect(screen.getByRole('list', { name: 'Reports' })).toBeVisible();
 });

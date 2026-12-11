@@ -323,5 +323,75 @@
     "roundTripHint": "",
     "returnPrefilled": "",
     "createReturn": ""
+  },
+  "adminReports": {
+    "title": "",
+    "description": "",
+    "filtersLabel": "",
+    "stateLabel": "",
+    "state": {
+      "OPEN": "",
+      "RESOLVED": ""
+    },
+    "typeLabel": "",
+    "allTypes": "",
+    "type": {
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    },
+    "listLabel": "",
+    "reported": "",
+    "reportedBy": "",
+    "unknownUser": "",
+    "resolved": "",
+    "reason": "",
+    "content": "",
+    "onPost": "",
+    "reviewOf": "",
+    "rating": "",
+    "writtenBy": "",
+    "noText": "",
+    "deleted": "",
+    "hidden": "",
+    "openReports": "",
+    "open": {
+      "POST": "",
+      "COMMENT": "",
+      "REVIEW": "",
+      "ITINERARY": ""
+    },
+    "status": {
+      "DISMISSED": "",
+      "HIDDEN": "",
+      "DELETED": ""
+    },
+    "empty": {
+      "OPEN": "",
+      "RESOLVED": ""
+    },
+    "emptyHint": "",
+    "actionsLabel": "",
+    "dismiss": {
+      "label": "",
+      "title": "",
+      "message": "",
+      "done": ""
+    },
+    "hide": {
+      "label": "",
+      "title": "",
+      "message": "",
+      "done": ""
+    },
+    "delete": {
+      "label": "",
+      "title": "",
+      "message": "",
+      "done": ""
+    },
+    "uncertain": "",
+    "loadFailed": ""
   }
 }
