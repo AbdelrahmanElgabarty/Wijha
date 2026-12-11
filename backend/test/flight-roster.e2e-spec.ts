@@ -455,11 +455,16 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
 
       expect(res.headers['content-type']).toMatch(/^text\/csv/);
       expect(res.headers['content-disposition']).toBe(
-        'attachment; filename="flight-MS900-passengers.csv"',
+        // <flight number>-<local departure date at the departure airport>; MS900 already names airline MS
+        'attachment; filename="MS900-2090-12-01-passengers.csv"',
       );
-      const lines = res.text.split('\r\n').filter((l) => l !== '');
+      expect(res.text.startsWith('\uFEFF')).toBe(true); // UTF-8 BOM, so spreadsheets read the names right
+      const lines = res.text
+        .replace(/^\uFEFF/, '')
+        .split('\r\n')
+        .filter((l) => l !== '');
       expect(lines[0]).toBe(
-        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seat',
+        'Booking reference,Booking status,Passenger name,Passenger type,Cabin,Seat',
       );
       expect(lines).toContain(
         'FLT-AAAAAAAAAAAA,CONFIRMED,"Hassan, Sara",ADULT,ECONOMY,12A',
@@ -484,9 +489,51 @@ describe('flight bookings view and passenger CSV (FLT-29) over HTTP (e2e)', () =
         .set('Cookie', moderator)
         .buffer(true)
         .expect(200);
-      expect(res.text.trim()).toBe(
-        'bookingReference,bookingStatus,passengerName,passengerType,cabinClass,seat',
+      expect(res.text.replace(/^\uFEFF/, '').trim()).toBe(
+        'Booking reference,Booking status,Passenger name,Passenger type,Cabin,Seat',
       );
+    });
+
+    it('puts the airline code in front of a flight number that does not start with it', async () => {
+      // New flights must start with the airline's code, but the airline can change its code later (FLT-01) and its
+      // older flights keep their numbers: here a flight still numbered for the old code "XY".
+      const other = await createFlight('MS901');
+      await db
+        .collection('flights')
+        .updateOne({ _id: new Types.ObjectId(other) }, { $set: { flightNumber: 'XY901' } });
+      const res = await http()
+        .get(EXPORT(other))
+        .set('Cookie', moderator)
+        .buffer(true)
+        .expect(200);
+      expect(res.headers['content-disposition']).toBe(
+        'attachment; filename="MS-XY901-2090-12-01-passengers.csv"',
+      );
+    });
+
+    it('starts with the UTF-8 BOM bytes and keeps an Arabic name intact', async () => {
+      await seedBooking(flightId, {
+        bookingReference: 'FLT-ARABICNAME01',
+        passengers: [passenger('سارة حسن')],
+      });
+      const res = await http()
+        .get(EXPORT(flightId))
+        .set('Cookie', moderator)
+        .buffer(true)
+        .parse((response, done) => {
+          const chunks: Buffer[] = [];
+          response.on('data', (chunk: Buffer) => chunks.push(chunk));
+          response.on('end', () => done(null, Buffer.concat(chunks)));
+        })
+        .expect(200);
+      const bytes = res.body as Buffer;
+      expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+      const text = bytes.subarray(3).toString('utf8');
+      expect(text.split('\r\n')).toContain(
+        'FLT-ARABICNAME01,CONFIRMED,سارة حسن,ADULT,ECONOMY,',
+      );
+      // The BOM appears once, at the very start, never before a later row.
+      expect(text.includes('\uFEFF')).toBe(false);
     });
   });
 
