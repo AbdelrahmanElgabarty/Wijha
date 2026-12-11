@@ -47,7 +47,8 @@
     "notificationsUnread": "Benachrichtigungen, {count} ungelesen"
   },
   "footer": {
-    "copyright": "© {year} {site}"
+    "copyright": "© {year} {site}",
+    "contributors": "Mitwirkende"
   },
   "theme": {
     "system": "System",

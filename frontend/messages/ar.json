@@ -47,7 +47,8 @@
     "notificationsUnread": "الإشعارات، {count} غير مقروءة"
   },
   "footer": {
-    "copyright": "© {year} {site}"
+    "copyright": "© {year} {site}",
+    "contributors": "المساهمون"
   },
   "theme": {
     "system": "النظام",
