@@ -42,9 +42,10 @@ const TRAVEL: NavLink[] = [
 
 const ROLE_LINKS: Record<Role, NavLink[]> = {
   USER: [HOME, ...TRAVEL, BLOG],
-  ADMIN: [HOME, BLOG, { key: 'admin', href: '/admin' }],
-  AIRLINE_MODERATOR: [HOME, BLOG, { key: 'airline', href: '/airline' }],
-  HOTEL_MODERATOR: [HOME, BLOG, { key: 'hotel', href: '/hotel' }],
+  // Admins and moderators have no Home link: their own page is their home (the public home page redirects there).
+  ADMIN: [{ key: 'admin', href: '/admin' }, BLOG],
+  AIRLINE_MODERATOR: [{ key: 'airline', href: '/airline' }, BLOG],
+  HOTEL_MODERATOR: [{ key: 'hotel', href: '/hotel' }, BLOG],
 };
 
 /** Links for the main navigation. `null` is a guest. */
