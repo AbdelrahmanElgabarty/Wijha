@@ -19,7 +19,12 @@ const airports = [
   { id: '2', iataCode: 'JFK', name: 'John F. Kennedy International Airport', city: { cityId: 'nyc', name: 'New York' }, country: { code: 'US', name: 'United States' }, timeZone: 'America/New_York' },
 ];
 
+// B2: whether the moderator's own airline is deactivated (useOwnAirline is tested with the airline area).
+let ownAirline = { airline: undefined, deactivated: false };
+vi.mock('../useOwnAirline', () => ({ useOwnAirline: () => ownAirline }));
+
 beforeEach(() => {
+  ownAirline = { airline: undefined, deactivated: false };
   createMock.mockReset();
   push.mockReset();
   toastSuccess.mockReset();
@@ -51,6 +56,29 @@ async function fillValid() {
 }
 
 describe('CreateFlightForm (FLT-03)', () => {
+  it('B2: for a deactivated airline it says so and offers no form to fill in', () => {
+    ownAirline = { airline: undefined, deactivated: true };
+    render(
+      <SWRConfig value={{ ...swrDefaults, provider: () => new Map(), dedupingInterval: 0 }}>
+        <CreateFlightForm />
+      </SWRConfig>,
+    );
+    expect(screen.getByText('You can’t create flights while your airline is deactivated.')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Flight number/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create flight' })).toBeNull();
+    expect(createMock).not.toHaveBeenCalled();
+  });
+
+  it('B2: a 403 for a deactivated airline shows the reason, not the generic no-permission text', async () => {
+    createMock.mockRejectedValue(
+      new ApiError(403, 'This airline is deactivated', [], null, { statusCode: 403, message: 'This airline is deactivated' }),
+    );
+    const user = await fillValid();
+    await user.click(screen.getByRole('button', { name: 'Create flight' }));
+    expect(await screen.findByText('Your airline is deactivated, so you can’t create new flights.')).toBeInTheDocument();
+    expect(screen.queryByText(/don’t have permission/)).toBeNull();
+  });
+
   it('shows which time zone each time box is in once its airport is chosen', async () => {
     await fillValid();
     expect(await screen.findByText(/Africa\/Cairo/)).toBeInTheDocument();

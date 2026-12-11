@@ -61,6 +61,29 @@ describe('toFriendlyError (GEN-16)', () => {
     expect(result.hint).toBeTruthy();
   });
 
+  it('B2 / ACC-15: a 403 for a deactivated airline says so, in our own words', () => {
+    const result = toFriendlyError({ status: 403, body: apiBody({ statusCode: 403, message: 'This airline is deactivated' }) });
+    expect(result).toMatchObject({ key: 'airlineDeactivated', fromServer: false, retryable: false, status: 403 });
+    expect(result.message).toBe('Your airline is deactivated, so you can’t create new flights.');
+    expect(result.hint).toMatch(/contact an admin/i);
+  });
+
+  it('a 403 for a moderator with no airline says so', () => {
+    const result = toFriendlyError({ status: 403, body: apiBody({ statusCode: 403, message: 'Only an airline moderator can create flights' }) });
+    expect(result.key).toBe('noAirlineLinked');
+    expect(result.message).toMatch(/isn’t linked to an airline/);
+  });
+
+  it.each(['Some other reason', 'This airline is deactivated!', 'this airline is deactivated', 'constructor', 'toString'])(
+    'any other 403 message (%s) keeps the generic text and never shows the server sentence',
+    (message) => {
+      const result = toFriendlyError({ status: 403, body: apiBody({ statusCode: 403, message }) });
+      expect(result.key).toBe('forbidden');
+      expect(result.fromServer).toBe(false);
+      expect(result.message).toBe('You don’t have permission to do that.');
+    },
+  );
+
   it('404: not found, with a way back', () => {
     const result = toFriendlyError({ status: 404 });
     expect(result.message).toMatch(/couldn.t find/i);

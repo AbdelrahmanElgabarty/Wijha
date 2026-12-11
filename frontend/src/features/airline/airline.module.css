@@ -37,6 +37,14 @@
   color: var(--primary-text);
 }
 
+/* B2: "New flight" while the airline is deactivated: shown, but plainly not usable. */
+.navigationLinkDisabled,
+.navigationLinkDisabled:hover {
+  background: none;
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 .navigationLink:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);

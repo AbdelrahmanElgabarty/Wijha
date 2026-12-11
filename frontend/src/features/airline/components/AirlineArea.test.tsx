@@ -14,7 +14,7 @@ let pathname = '/airline';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 vi.mock('@/components/ToastProvider', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock('@/components/ConfirmProvider', () => ({ useConfirm: () => vi.fn() }));
-let auth: { user: { airlineId?: string } | null; loading: boolean } = { user: { airlineId: 'a1' }, loading: false };
+let auth: { user: { airlineId?: string; role?: string } | null; loading: boolean } = { user: { airlineId: 'a1' }, loading: false };
 vi.mock('@/components/AuthProvider', () => ({ useAuth: () => auth }));
 
 const airline = { id: 'a1', name: 'Misr Air', code: 'MS', isActive: true, logoUrl: undefined };
@@ -41,6 +41,41 @@ describe('airline navigation (GEN-17)', () => {
     expect(screen.getByRole('link', { name: 'New flight' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'My flights' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
+  });
+});
+
+describe('a deactivated airline (B2 / ACC-15)', () => {
+  const moderator = { role: 'AIRLINE_MODERATOR', airlineId: 'a1' };
+  const answer = (isActive: boolean) =>
+    vi.mocked(fetch).mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ ...airline, isActive }), { status: 200 })));
+
+  it('shows a banner on every airline page and New flight cannot be followed', async () => {
+    auth = { user: moderator, loading: false };
+    answer(false);
+    render(swr(<AirlineAreaShell>page content</AirlineAreaShell>));
+
+    expect(await screen.findByText('Your airline is deactivated')).toBeInTheDocument();
+    expect(screen.getByText(/contact an admin to have it reactivated/i)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'New flight' })).toBeNull();
+    expect(screen.getByText('New flight')).toHaveAttribute('aria-disabled', 'true');
+    // The other pages stay reachable: editing existing flights, policies and profile is still allowed.
+    expect(screen.getByRole('link', { name: 'My flights' })).toBeInTheDocument();
+    expect(screen.getByText('page content')).toBeInTheDocument();
+  });
+
+  it('shows no banner for an active airline', async () => {
+    auth = { user: moderator, loading: false };
+    answer(true);
+    render(swr(<AirlineAreaShell>page content</AirlineAreaShell>));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.queryByText('Your airline is deactivated')).toBeNull();
+    expect(screen.getByRole('link', { name: 'New flight' })).toHaveAttribute('href', '/airline/flights/new');
+  });
+
+  it('the home page disables its New flight button', () => {
+    render(swr(<AirlineHome initial={{ airlineId: 'a1', airline: { ...airline, isActive: false } as never }} />));
+    expect(screen.getByRole('button', { name: 'New flight' })).toBeDisabled();
   });
 });
 

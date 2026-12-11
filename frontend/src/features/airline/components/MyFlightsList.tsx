@@ -12,6 +12,8 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { toFriendlyError } from '@/lib/apiError';
 import { formatInZone } from '@/lib/formatInZone';
 import { myFlightsKey, type MyFlight, type MyFlightsPage } from '../api';
+import { useOwnAirline } from '../useOwnAirline';
+import { NewFlightAction } from './AirlineDeactivated';
 import styles from '../airline.module.css';
 
 const PAGE_SIZE = 10;
@@ -22,6 +24,7 @@ export function myFlightsHref(page: number): string {
 
 export function MyFlightsList({ page, initialData }: { page: number; initialData?: MyFlightsPage }) {
   const router = useRouter();
+  const { deactivated } = useOwnAirline();
   const request = useApi<MyFlightsPage>(
     myFlightsKey({ page, limit: PAGE_SIZE }),
     initialData ? { fallbackData: initialData, revalidateOnMount: false } : undefined,
@@ -40,7 +43,7 @@ export function MyFlightsList({ page, initialData }: { page: number; initialData
       <PageHeader
         title="My flights"
         description="View all flights operated by your airline and their current status."
-        action={<Link className="btn btn-primary" href="/airline/flights/new">New flight</Link>}
+        action={<NewFlightAction deactivated={deactivated} />}
       />
 
       {!data && isLoading ? (
@@ -76,7 +79,7 @@ export function MyFlightsList({ page, initialData }: { page: number; initialData
         <EmptyState
           title="No flights yet"
           description="Flights you create for your airline will appear here."
-          action={{ label: 'Create a flight', href: '/airline/flights/new' }}
+          action={deactivated ? undefined : { label: 'Create a flight', href: '/airline/flights/new' }}
         />
       ) : null}
 

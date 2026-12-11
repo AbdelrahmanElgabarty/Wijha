@@ -12,6 +12,7 @@ import { useToast } from '@/components/ToastProvider';
 import { ApiError } from '@/lib/api';
 import { toFriendlyError, type FriendlyError } from '@/lib/apiError';
 import { createFlight } from '../api';
+import { useOwnAirline } from '../useOwnAirline';
 import { validateFlight, type FlightFormErrors, type FlightFormValues } from '../flightForm';
 import { useAirportZone } from '../useAirportZone';
 
@@ -33,6 +34,7 @@ export function CreateFlightForm() {
   const [submitting, setSubmitting] = useState(false);
   const departureZone = useAirportZone(values.departureAirport);
   const arrivalZone = useAirportZone(values.arrivalAirport);
+  const { deactivated } = useOwnAirline();
 
   const set = (field: keyof FlightFormValues) => (value: string) => setValues((current) => ({ ...current, [field]: value }));
 
@@ -68,9 +70,23 @@ export function CreateFlightForm() {
     void submit();
   }
 
+  const breadcrumbs = (
+    <Breadcrumbs items={[{ label: 'Home', href: '/airline' }, { label: 'Flights', href: '/airline/flights' }, { label: 'New flight' }]} />
+  );
+  if (deactivated) {
+    // B2: the server refuses a new flight for a deactivated airline, so the form is not offered (the banner above
+    // the page says why and what to do).
+    return (
+      <>
+        {breadcrumbs}
+        <PageHeader title="Create a flight" description="You can’t create flights while your airline is deactivated." />
+      </>
+    );
+  }
+
   return (
     <>
-      <Breadcrumbs items={[{ label: 'Home', href: '/airline' }, { label: 'Flights', href: '/airline/flights' }, { label: 'New flight' }]} />
+      {breadcrumbs}
       <PageHeader title="Create a flight" description="Enter the route and each time in the local time of its airport." />
       <form className="auth-form" onSubmit={onSubmit} noValidate>
         {formError ? (

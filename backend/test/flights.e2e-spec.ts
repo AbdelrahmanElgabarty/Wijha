@@ -365,6 +365,23 @@ describe('flights (FLT-03) over HTTP (e2e)', () => {
         .expect(403);
     });
 
+    it('B2 / ACC-15: after an admin deactivates the airline, its moderator gets 403 "This airline is deactivated"', async () => {
+      // What the admin's B2 "Deactivate" does (ACC-15, proven in provider-status.e2e-spec.ts): isActive false.
+      const airlines = connection.collection('airlines');
+      await airlines.updateOne({ _id: new Types.ObjectId(airlineB.id) }, { $set: { isActive: false } });
+      try {
+        const res = await http()
+          .post('/api/flights')
+          .set('Cookie', modOfB)
+          .send({ ...valid(), flightNumber: 'BB778' })
+          .expect(403);
+        // The exact sentence the web app maps to its own friendly text; keep them in step.
+        expect(res.body).toMatchObject({ statusCode: 403, message: 'This airline is deactivated' });
+      } finally {
+        await airlines.updateOne({ _id: new Types.ObjectId(airlineB.id) }, { $set: { isActive: true } });
+      }
+    });
+
     it('not logged in: 401', async () => {
       await http().post('/api/flights').send(valid()).expect(401);
     });
