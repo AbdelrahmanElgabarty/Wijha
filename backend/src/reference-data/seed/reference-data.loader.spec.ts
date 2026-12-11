@@ -22,9 +22,10 @@ describe('official reference CSV loading and validation', () => {
       ),
     ).toEqual({
       countries: 8,
-      cities: 8,
-      airports: 8,
-      attractions: 8,
+      // 8 official rows each, plus Luxor / LXR / Karnak Temple added for the evaluation Seed List.
+      cities: 9,
+      airports: 9,
+      attractions: 9,
       currencies: 7,
     });
     expect(official.countries[0]).toEqual({

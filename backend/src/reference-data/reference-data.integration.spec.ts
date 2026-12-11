@@ -68,7 +68,7 @@ describe('reference data with isolated MongoDB and Nest DI', () => {
 
   it('seeds real datasets twice without duplicates, with unique IDs and timestamps', async () => {
     const first = await seedReferenceData(models, data);
-    expect(first.map((r) => r.inserted)).toEqual([7, 8, 8, 8, 8]);
+    expect(first.map((r) => r.inserted)).toEqual([7, 8, 9, 9, 9]);
     const original = await models.airports
       .findOne({ iata_code: 'CAI' })
       .lean<{ _id: unknown; createdAt: Date }>();
@@ -78,7 +78,7 @@ describe('reference data with isolated MongoDB and Nest DI', () => {
     });
     const second = await seedReferenceData(models, data);
     expect(second.map((r) => r.inserted)).toEqual([0, 0, 0, 0, 0]);
-    expect(second.map((r) => r.matched)).toEqual([7, 8, 8, 8, 8]);
+    expect(second.map((r) => r.matched)).toEqual([7, 8, 9, 9, 9]);
     for (const [name, model] of Object.entries(models)) {
       expect(await model.countDocuments()).toBe(
         data[name as keyof ReferenceData].length,
@@ -167,13 +167,13 @@ describe('reference data with isolated MongoDB and Nest DI', () => {
       'simulated interruption',
     );
     expect(await models.countries.countDocuments()).toBe(8);
-    expect(await models.cities.countDocuments()).toBe(8);
+    expect(await models.cities.countDocuments()).toBe(9);
     expect(await models.airports.countDocuments()).toBe(1);
     expect(await models.attractions.countDocuments()).toBe(0);
     failure.mockRestore();
     const retry = await seedReferenceData(models, data);
-    expect(retry.map((r) => r.inserted)).toEqual([0, 0, 0, 7, 8]);
-    expect(await models.airports.countDocuments()).toBe(8);
+    expect(retry.map((r) => r.inserted)).toEqual([0, 0, 0, 8, 9]);
+    expect(await models.airports.countDocuments()).toBe(9);
   });
 
   it('rejects invalid complete input before index creation or data writes', async () => {
@@ -200,7 +200,7 @@ describe('reference data with isolated MongoDB and Nest DI', () => {
         .split('\n')
         .map((line) => JSON.parse(line) as { inserted: number });
     expect(results(first.stdout).map((r) => r.inserted)).toEqual([
-      7, 8, 8, 8, 8,
+      7, 8, 9, 9, 9,
     ]);
     expect(results(second.stdout).map((r) => r.inserted)).toEqual([
       0, 0, 0, 0, 0,

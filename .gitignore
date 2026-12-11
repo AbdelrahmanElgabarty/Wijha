@@ -11,3 +11,4 @@ CLAUDE.local.md
 uploads/
 !backend/src/uploads/
 !backend/src/uploads/**
+docs/evaluation-seed.last-run.md
